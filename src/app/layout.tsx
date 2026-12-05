@@ -5,6 +5,8 @@ import "./globals.css";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { LightField } from "@/components/light-field";
+import { PlayerProvider } from "@/components/player-provider";
+import { MiniPlayer } from "@/components/mini-player";
 import { rootMetadata, siteConfig } from "@/config/site";
 
 // Eigene Variablennamen, damit sie nicht mit den Tailwind-Theme-Tokens kollidieren.
@@ -26,10 +28,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<div className="h-16" />}>
           <SiteHeader />
         </Suspense>
-        <div id="inhalt" tabIndex={-1} className="flex-1">
-          {children}
-        </div>
-        <SiteFooter />
+        <PlayerProvider>
+          <div id="inhalt" tabIndex={-1} className="flex-1">
+            {children}
+          </div>
+          <SiteFooter />
+          <MiniPlayer />
+        </PlayerProvider>
       </body>
     </html>
   );

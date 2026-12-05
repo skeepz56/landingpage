@@ -49,6 +49,14 @@ export const texte = {
     manuell: "Link markieren und kopieren:",
   },
 
+  /** Schwebende Leiste unten, wenn ein WIP-Track läuft */
+  miniPlayer: {
+    name: "Mini-Player",
+    zumTrack: "Zum Track",
+    schliessen: "Player schließen",
+    fehler: "Audio konnte nicht geladen werden",
+  },
+
   upload: { titel: "Hochladen", intro: "Nur für skeepz. Nach dem Upload bekommst du einen Link zum Verschicken." },
 
   fusszeile: {

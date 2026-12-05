@@ -1,40 +1,45 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Waveform, formatTime } from "@/components/waveform";
 import { CopyLinkButton, ShareButton } from "@/components/share-button";
 import { BackIcon, DownloadIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, VolumeIcon } from "@/components/icons";
 import { decodeAudio } from "@/lib/waveform";
-import { reactive } from "@/lib/reactive";
+import { audioUrl, usePlayer } from "@/components/player-provider";
 import type { WaveformData, WipTrack } from "@/lib/types";
-import { siteConfig } from "@/config/site";
 
-const VOLUME_KEY = "skeepz:wip-volume";
 const SKIP = 10;
 
-const audioUrl = (slug: string) => `/ids/wip/${slug}/audio`;
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "short", year: "numeric", timeZone: "Europe/Berlin" });
 
 /** Ein Player mit großer Waveform; bei mehreren Tracks darunter die Playlist. */
 export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const autoplay = useRef(false);
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [current, setCurrent] = useState(0);
-  const [mediaDuration, setMediaDuration] = useState<number>();
-  const [volume, setVolume] = useState(0.85);
-  const [muted, setMuted] = useState(false);
+  const player = usePlayer();
+  const { cue, register, started } = player;
+  const [selected, setSelected] = useState(tracks[0].slug);
   const [decoded, setDecoded] = useState<Record<string, WaveformData>>({});
 
-  const track = tracks[Math.min(index, tracks.length - 1)];
-  const duration = mediaDuration ?? track.duration ?? 0;
+  // Läuft ein Track dieser Seite, zeigt der Player ihn; sonst den zuletzt gewählten.
+  const live = tracks.find((t) => t.slug === player.track?.slug);
+  const track = (started && live) || tracks.find((t) => t.slug === selected) || tracks[0];
+  const index = tracks.indexOf(track);
+  const active = player.track?.slug === track.slug;
+  const playing = active && player.playing;
+  const loading = active && player.loading;
+  const failed = active && player.failed;
+  const current = active ? player.current : 0;
+  const duration = active ? player.duration : (track.duration ?? 0);
   const waveform = track.waveform ?? decoded[track.slug];
-  const level = muted ? 0 : volume;
+  const { level } = player;
   const isList = tracks.length > 1;
+
+  useEffect(() => register(tracks), [register, tracks]);
+
+  // Solange noch nichts läuft: Track bereitlegen, damit Länge und Position bedienbar sind.
+  useEffect(() => {
+    if (!started) cue(tracks, track.slug);
+  }, [started, cue, tracks, track.slug]);
 
   // Ältere Uploads ohne gespeicherte Waveform einmalig im Browser analysieren.
   useEffect(() => {
@@ -50,110 +55,28 @@ export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
     return () => abort.abort();
   }, [track.slug, track.waveform, decoded]);
 
-  useEffect(() => {
-    // Nach dem Mount lesen, damit Server- und Client-HTML übereinstimmen.
-    const id = window.setTimeout(() => {
-      try {
-        const stored = Number(window.localStorage.getItem(VOLUME_KEY) ?? NaN);
-        if (stored >= 0 && stored <= 1) setVolume(stored);
-      } catch {
-        /* Speicher blockiert */
-      }
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, []);
-
-  // Metadaten (oder ein Ladefehler) können schon vor der Hydration eingetroffen sein.
-  useEffect(() => {
-    const id = window.setTimeout(() => {
-      const audio = audioRef.current;
-      if (!audio) return;
-      if (audio.readyState >= 1 && Number.isFinite(audio.duration)) setMediaDuration(audio.duration);
-      if (audio.error) setFailed(true);
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [track.slug]);
-
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.volume = volume;
-    audio.muted = muted;
-  }, [volume, muted]);
-
-  const play = useCallback(() => {
-    audioRef.current?.play().catch(() => setPlaying(false));
-  }, []);
-
-  const toggle = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (audio.paused) play();
-    else audio.pause();
-  }, [play]);
-
-  const seek = useCallback(
-    (seconds: number) => {
-      const audio = audioRef.current;
-      if (!audio) return;
-      const t = Math.min(Math.max(0, seconds), duration || seconds);
-      audio.currentTime = t;
-      setCurrent(t);
-    },
-    [duration],
-  );
-
-  const select = useCallback(
-    (next: number, andPlay: boolean) => {
-      if (next < 0 || next >= tracks.length) return;
-      autoplay.current = andPlay;
-      setIndex(next);
-      setCurrent(0);
-      setMediaDuration(undefined);
-      setFailed(false);
-    },
-    [tracks.length],
-  );
-
-  useEffect(() => {
-    if (!autoplay.current) return;
-    autoplay.current = false;
-    play();
-  }, [index, play]);
-
-  // Flüssige Positionsanzeige (timeupdate feuert nur wenige Male pro Sekunde).
-  useEffect(() => {
-    if (!playing) return;
-    let frame = requestAnimationFrame(function tick() {
-      if (audioRef.current) setCurrent(audioRef.current.currentTime);
-      frame = requestAnimationFrame(tick);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [playing]);
-
-  // Sperrbildschirm und Medientasten.
-  useEffect(() => {
-    if (!("mediaSession" in navigator)) return;
-    navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: siteConfig.name });
-    navigator.mediaSession.setActionHandler("play", play);
-    navigator.mediaSession.setActionHandler("pause", () => audioRef.current?.pause());
-    navigator.mediaSession.setActionHandler("previoustrack", () => select(index - 1, true));
-    navigator.mediaSession.setActionHandler("nexttrack", () => select(index + 1, true));
-  }, [track.title, index, play, select]);
-
-  function changeVolume(v: number) {
-    setVolume(v);
-    setMuted(false);
-    try {
-      window.localStorage.setItem(VOLUME_KEY, String(v));
-    } catch {
-      /* Speicher blockiert */
-    }
+  function select(next: number, andPlay: boolean) {
+    const target = tracks[next];
+    if (!target) return;
+    setSelected(target.slug);
+    // Ohne Autoplay nur umschalten, wenn nicht gerade ein anderer Track läuft.
+    if (!andPlay && player.playing) return;
+    cue(tracks, target.slug);
+    if (andPlay) player.play();
   }
 
-  function toggleMute() {
-    if (level === 0 && volume === 0) changeVolume(0.85);
-    else setMuted((m) => !m);
+  function toggle() {
+    if (active) return player.toggle();
+    cue(tracks, track.slug);
+    player.play();
+  }
+
+  function seek(seconds: number) {
+    if (!active) {
+      cue(tracks, track.slug);
+      player.play();
+    }
+    player.seek(seconds);
   }
 
   return (
@@ -164,7 +87,7 @@ export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
         onKeyDown={(e) => {
           const target = e.target as HTMLElement;
           if (target.closest("input, a")) return;
-          if (e.key === "m") toggleMute();
+          if (e.key === "m") player.toggleMute();
           else if (e.key === "k" || (e.key === " " && !target.closest("button"))) toggle();
           else return;
           e.preventDefault();
@@ -209,7 +132,7 @@ export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
           </div>
 
           <div className="flex items-center gap-2">
-            <button type="button" className="ctl" aria-label={level === 0 ? "Ton einschalten" : "Stummschalten"} aria-pressed={level === 0} onClick={toggleMute}>
+            <button type="button" className="ctl" aria-label={level === 0 ? "Ton einschalten" : "Stummschalten"} aria-pressed={level === 0} onClick={player.toggleMute}>
               <VolumeIcon level={level} className="size-5" />
             </button>
             <input
@@ -218,7 +141,7 @@ export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
               max={1}
               step={0.01}
               value={level}
-              onChange={(e) => changeVolume(Number(e.target.value))}
+              onChange={(e) => player.changeVolume(Number(e.target.value))}
               aria-label="Lautstärke"
               aria-valuetext={`${Math.round(level * 100)} Prozent`}
               className="volume-range w-28"
@@ -241,21 +164,6 @@ export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
             </a>
           ) : null}
         </div>
-
-        <audio
-          ref={audioRef}
-          src={audioUrl(track.slug)}
-          preload="metadata"
-          onPlay={(e) => { reactive.playing(e.currentTarget); setPlaying(true); setFailed(false); }}
-          onPause={(e) => { reactive.stopped(e.currentTarget); setPlaying(false); setLoading(false); }}
-          onWaiting={() => setLoading(true)}
-          onPlaying={() => setLoading(false)}
-          onCanPlay={() => setLoading(false)}
-          onError={() => { setFailed(true); setPlaying(false); setLoading(false); }}
-          onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setMediaDuration(e.currentTarget.duration)}
-          onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
-          onEnded={() => select(index + 1, true)}
-        />
       </section>
 
       {isList ? (
