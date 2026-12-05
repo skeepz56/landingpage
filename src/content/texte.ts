@@ -8,7 +8,7 @@ export const texte = {
   /** Beschreibung für Suchmaschinen und Link-Vorschauen */
   beschreibung: "skeepz: Beats von YouTube und unfertige Tracks zum Reinhören. Hobbyprojekt.",
 
-  menue: { start: "Start", beats: "Beats", wip: "WIP", reaktiv: "Reaktiv" },
+  menue: { start: "Start", beats: "Beats", wip: "WIP", reaktiv: "React" },
 
   start: {
     titelZeile1: "Beats,",
@@ -65,7 +65,7 @@ export const texte = {
     },
     {
       titel: "Einstellungen",
-      text: "Lautstärke und der Reaktiv-Schalter werden nur in deinem Browser gespeichert (localStorage) und nicht übertragen.",
+      text: "Lautstärke und der React-Schalter werden nur in deinem Browser gespeichert (localStorage) und nicht übertragen.",
     },
     {
       titel: "Hosting",

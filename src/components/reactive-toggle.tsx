@@ -14,7 +14,7 @@ export function ReactiveToggle() {
       aria-pressed={on}
       onClick={reactive.toggle}
       className="reactive-toggle"
-      title="Die Seite reagiert auf den laufenden WIP-Track"
+      title="Die Seite reagiert auf laufende Musik"
     >
       <span aria-hidden="true" className="reactive-bars">
         <i />

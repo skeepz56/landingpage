@@ -13,9 +13,9 @@ schwere Typo, leuchtende Ränder um große Wörter, harte Kanten. Eigenständig,
 - Überschriften ohne Kicker/Eyebrow darüber. Icons nur aus `src/components/icons.tsx`.
 - Texte nur in `src/content/texte.ts`.
 
-## Reaktiv-Modus
+## React-Modus
 Schalter in der Kopfzeile. Der Bass des laufenden WIP-Tracks setzt `--beat` (0–1) und `--hue`.
-YouTube-Videos sind nicht analysierbar. Weich an- und abklingend, kein Stroboskop;
+YouTube gibt keinen Ton heraus: dort pulsiert die Seite im Tempo aus `src/content/bpm.ts`. Weich an- und abklingend, kein Stroboskop;
 bei `prefers-reduced-motion` nur Farbwechsel, kein Pulsieren.
 
 ## Player

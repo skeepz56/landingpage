@@ -1,6 +1,7 @@
 /**
- * "Reaktiv"-Modus: Die Seite hört dem laufenden WIP-Track zu.
- * Nur eigene Audiodateien lassen sich analysieren, YouTube-iframes nicht.
+ * React-Modus: Die Seite reagiert auf laufende Musik.
+ * WIP-Tracks werden echt analysiert. YouTube-iframes geben keinen Ton heraus;
+ * dort läuft ein Puls im Tempo des Beats, synchron zu Play, Pause und Position.
  */
 const KEY = "skeepz:reaktiv";
 const listeners = new Set<() => void>();
@@ -14,6 +15,8 @@ let samples = new Float32Array(0);
 let playing: HTMLMediaElement | null = null;
 let floor = 1;
 let ceiling = 0;
+/** Laufendes YouTube-Video: Position `time` (s) zum Zeitpunkt `at` (ms). */
+let video: { id: string; time: number; at: number; bpm: number } | null = null;
 
 function connect(element: HTMLMediaElement) {
   if (!context) {
@@ -70,9 +73,21 @@ export const reactive = {
   stopped(element: HTMLMediaElement) {
     if (playing === element) playing = null;
   },
+  videoPlaying(id: string, time: number, bpm: number) {
+    video = { id, time, bpm, at: performance.now() };
+  },
+  videoStopped(id: string) {
+    if (video?.id === id) video = null;
+  },
   /** 0 bis 1: Bass-Pegel, auf seinen aktuellen Dynamikbereich gespreizt. */
   punch(): number {
-    if (!analyser || !playing || playing.paused) return 0;
+    if (!analyser || !playing || playing.paused) {
+      if (!video) return 0;
+      const seconds = video.time + (performance.now() - video.at) / 1000;
+      const beats = (seconds * video.bpm) / 60;
+      // Anschlag auf jeder Zählzeit, die Eins eines Takts am stärksten.
+      return Math.exp(-(beats % 1) * 4) * (Math.floor(beats) % 4 === 0 ? 1 : 0.65);
+    }
     analyser.getFloatTimeDomainData(samples);
     let sum = 0;
     for (const v of samples) sum += v * v;

@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { reactive } from "@/lib/reactive";
+import { bpm } from "@/content/bpm";
 import { PlayIcon } from "@/components/icons";
 
 interface Props {
@@ -14,12 +16,47 @@ interface Props {
 /** Click-to-play: das YouTube-iframe lädt erst nach Klick (youtube-nocookie). */
 export function YouTubeEmbed({ videoId, title, thumbnail, priority }: Props) {
   const [playing, setPlaying] = useState(false);
+  const frame = useRef<HTMLIFrameElement>(null);
+
+  // Status und Position des Players mitlesen (Protokoll der YouTube-iframe-API).
+  useEffect(() => {
+    if (!playing) return;
+    let state = -1;
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== frame.current?.contentWindow || typeof event.data !== "string") return;
+      let info: { playerState?: number; currentTime?: number } | undefined;
+      try {
+        info = JSON.parse(event.data).info;
+      } catch {
+        return;
+      }
+      if (!info || typeof info !== "object") return;
+      if (typeof info.playerState === "number") state = info.playerState;
+      if (state !== 1) reactive.videoStopped(videoId);
+      else if (typeof info.currentTime === "number") {
+        reactive.videoPlaying(videoId, info.currentTime, bpm.videos[videoId] || bpm.standard);
+      }
+    };
+    window.addEventListener("message", onMessage);
+    // Der Player antwortet erst, wenn er geladen ist: kurz wiederholt anmelden.
+    let tries = 0;
+    const hello = window.setInterval(() => {
+      frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: videoId }), "https://www.youtube-nocookie.com");
+      if (++tries >= 20) window.clearInterval(hello);
+    }, 500);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      window.clearInterval(hello);
+      reactive.videoStopped(videoId);
+    };
+  }, [playing, videoId]);
 
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-md bg-surface">
       {playing ? (
         <iframe
-          src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`}
+          ref={frame}
+          src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&enablejsapi=1`}
           title={title}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
