@@ -17,7 +17,7 @@ export interface Beat {
   musicalKey?: string;
 }
 
-/** Vorberechnete Waveform: je Abschnitt Spitzenwert und RMS, 0–255. */
+/** Vorberechnete Waveform je Abschnitt (0–255): peak = Außenform, rms = innerer Kern (siehe lib/waveform). */
 export interface WaveformData {
   peak: number[];
   rms: number[];
