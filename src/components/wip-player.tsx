@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Waveform, formatTime } from "@/components/waveform";
 import { CopyLinkButton, ShareButton } from "@/components/share-button";
 import { BackIcon, DownloadIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, VolumeIcon } from "@/components/icons";
@@ -16,7 +16,8 @@ const formatDate = (iso: string) =>
 /** Ein Player mit großer Waveform; bei mehreren Tracks darunter die Playlist. */
 export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
   const player = usePlayer();
-  const { cue, register, started } = player;
+  const { cue, adopt, register, started } = player;
+  const controlsRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState(tracks[0].slug);
   const [decoded, setDecoded] = useState<Record<string, WaveformData>>({});
 
@@ -34,7 +35,26 @@ export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
   const { level } = player;
   const isList = tracks.length > 1;
 
-  useEffect(() => register(tracks), [register, tracks]);
+  useEffect(() => adopt(tracks), [adopt, tracks]);
+
+  // Nur anmelden, solange die Steuerung wirklich im Bild ist (nicht unter Kopfzeile oder Mini-Leiste).
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    let unregister: (() => void) | undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        unregister?.();
+        unregister = entry.isIntersecting ? register(tracks) : undefined;
+      },
+      { rootMargin: "-64px 0px -80px 0px" },
+    );
+    observer.observe(controls);
+    return () => {
+      observer.disconnect();
+      unregister?.();
+    };
+  }, [register, tracks]);
 
   // Solange noch nichts läuft: Track bereitlegen, damit Länge und Position bedienbar sind.
   useEffect(() => {
@@ -108,7 +128,7 @@ export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 sm:justify-between">
+        <div ref={controlsRef} className="mt-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 sm:justify-between">
           <div className="flex items-center gap-1 sm:gap-2">
             {isList ? (
               <button type="button" className="ctl" aria-label="Vorheriger Track" disabled={index === 0} onClick={() => select(index - 1, playing)}>

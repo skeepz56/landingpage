@@ -9,7 +9,7 @@ import { texte } from "@/content/texte";
 
 const SKIP = 10;
 
-/** Schwebt unten, sobald ein Track läuft und sein großer Player nicht zu sehen ist. */
+/** Schwebt unten, sobald ein Track läuft und die Steuerung seines großen Players nicht im Bild ist. */
 export function MiniPlayer() {
   const { track, queue, index, started, isShown, playing, failed, current, duration, toggle, seek, step, close } = usePlayer();
   if (!started || isShown || !track) return null;
