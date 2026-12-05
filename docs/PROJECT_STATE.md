@@ -14,14 +14,14 @@ Stand: 2026-12-05
 - Produktions-Deployment live: <https://landingpage-taupe-phi.vercel.app>
 - Vercel-Agent-Skills global installiert (`~\.agents\skills`).
 - Vercel-MCP global konfiguriert (`~\.config\opencode\opencode.json`).
+- GitHub: `gh` angemeldet als `skeepz56`, Git-User gesetzt (noreply-Adresse).
+- GitHub-Repo öffentlich: <https://github.com/skeepz56/landingpage>
+- Erster Commit `7af425f` auf `main`, gepusht.
 
 ## Offen
 
-- [ ] GitHub-Account in `gh` anmelden (`gh auth login`)
-- [ ] Git-Benutzer konfigurieren (Name/E-Mail)
-- [ ] Git-Repo: ersten Commit erstellen
-- [ ] GitHub-Repo anlegen und pushen
-- [ ] Vercel-Projekt mit GitHub-Repo verbinden (Auto-Deploy bei Push)
+- [ ] Vercel-Konto mit GitHub verbinden (Login Connection), dann `vercel git connect`
+- [ ] Vercel-MCP autorisieren (`opencode mcp auth vercel`)
 - [ ] Branding/Texte durch echte Inhalte ersetzen
 - [ ] Optional: eigene Domain verbinden
 - [ ] Optional: Impressum/Datenschutz ergänzen (bei öffentlicher Seite in Deutschland relevant)

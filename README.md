@@ -31,6 +31,8 @@ npm run dev
 
 Live: <https://landingpage-taupe-phi.vercel.app>
 
+Code: <https://github.com/skeepz56/landingpage>
+
 Aktuell per Vercel CLI deployed. Für Auto-Deploy:
 
 1. GitHub-Repo erstellen und Code pushen.
