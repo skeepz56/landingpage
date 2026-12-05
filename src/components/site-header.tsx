@@ -1,49 +1,40 @@
-import Link from "next/link";
-import { siteConfig } from "@/config/site";
+"use client";
 
-function LogoMark() {
-  return (
-    <span
-      aria-hidden="true"
-      className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-bold text-white shadow-lg shadow-indigo-500/25"
-    >
-      {siteConfig.name.slice(0, 1)}
-    </span>
-  );
-}
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { siteConfig } from "@/config/site";
+import { ReactiveToggle } from "@/components/reactive-toggle";
 
 export function SiteHeader() {
+  const pathname = usePathname();
+
   return (
-    <header className="sticky top-0 z-50 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xl dark:border-zinc-800/70 dark:bg-zinc-950/80">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link
-          href="#start"
-          className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500"
-        >
-          <LogoMark />
-          <span className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-white">
-            {siteConfig.name}
-          </span>
+    <header className="sticky top-0 z-50 border-b border-line bg-bg/80 backdrop-blur-md">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <Link href="/" className="flex min-h-11 items-center">
+          <span className="brand">{siteConfig.name}</span>
         </Link>
-
-        <nav aria-label="Hauptnavigation" className="hidden items-center gap-1 md:flex">
-          {siteConfig.nav.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
-            >
-              {item.label}
-            </Link>
-          ))}
+        <nav aria-label="Hauptnavigation">
+          <ul className="flex items-center gap-1">
+            {siteConfig.nav.map((item) => {
+              const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              return (
+                <li key={item.href} className={item.href === "/" ? "hidden sm:block" : undefined}>
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className="nav-link"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+            <li>
+              <ReactiveToggle />
+            </li>
+          </ul>
         </nav>
-
-        <Link
-          href="#kontakt"
-          className="inline-flex h-9 items-center justify-center rounded-lg bg-zinc-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
-        >
-          Kontakt
-        </Link>
       </div>
     </header>
   );

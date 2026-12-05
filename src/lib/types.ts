@@ -1,0 +1,36 @@
+/** Fertiger Beat, der auf YouTube liegt. Nur verifizierbare Felder. */
+export interface Beat {
+  /** interne ID (= YouTube videoId) */
+  id: string;
+  /** URL-sicherer Slug für /beats/[slug] */
+  slug: string;
+  title: string;
+  youtubeId: string;
+  /** ISO-Datum der Veröffentlichung */
+  publishedAt: string;
+  thumbnail: string;
+  youtubeUrl: string;
+  /** Titel enthält "FREE" – keine Lizenz-Zusage, nur Hinweis aus dem Titel */
+  free: boolean;
+  genre?: string;
+  bpm?: number;
+  musicalKey?: string;
+}
+
+/** Vorberechnete Waveform je Abschnitt (0–255): peak = Außenform, rms = innerer Kern (siehe lib/waveform). */
+export interface WaveformData {
+  peak: number[];
+  rms: number[];
+}
+
+/** WIP-Track, wie er an den Browser geht (ohne Speicherpfade oder Secrets). */
+export interface WipTrack {
+  slug: string;
+  title: string;
+  format: string;
+  uploadedAt: string;
+  download: boolean;
+  notes?: string;
+  duration?: number;
+  waveform?: WaveformData;
+}

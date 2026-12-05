@@ -1,41 +1,327 @@
 @import "tailwindcss";
 
+/* skeepz: Wrapped-2026-Stimmung. Warmes Schwarz, Wärmebild-Licht, Filmkorn,
+   breite schwere Typo, harte Kanten. Keine Spotify-Assets. */
+
+@theme {
+  --color-bg: #0e0c10;
+  --color-surface: #17141b;
+  --color-line: #332e3b;
+  --color-line-strong: #4a4460;
+  --color-ink: #f6f3ff;
+  --color-muted: #b0aac2;
+  --color-accent: #a8a6ff; /* periwinkle */
+  --color-accent-2: #d2ff5a; /* lime */
+  --color-accent-3: #ffa87a; /* peach */
+  --color-accent-4: #72f2f2; /* ice */
+  --color-accent-ink: #0b0910;
+  --color-danger: #ff8a96;
+
+  --font-display: var(--font-big), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, monospace;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  color-scheme: dark;
+  scrollbar-color: var(--color-line-strong) var(--color-bg);
+  accent-color: var(--color-accent-2);
 }
 
 html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 4rem;
+  scroll-padding-top: 5rem;
+  background: var(--color-bg);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  overflow-x: clip;
+  caret-color: var(--color-accent-2);
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  h1 {
+    letter-spacing: -0.015em;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
 }
 
 ::selection {
-  background: color-mix(in oklab, #6366f1 25%, transparent);
+  background: var(--color-accent-4);
+  color: var(--color-accent-ink);
+}
+
+:where(a, button, input, textarea, [tabindex], [role="slider"]):focus-visible {
+  outline: 2px solid var(--color-accent-2);
+  outline-offset: 3px;
+}
+
+/* Lichtfeld (WebGL) hinter allem; ohne WebGL bleibt der Verlauf stehen */
+.light-field {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100lvh;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 40% at 100% 0%, rgb(168 166 255 / 0.35), transparent 70%),
+    radial-gradient(50% 35% at 0% 100%, rgb(114 242 242 / 0.2), transparent 70%),
+    var(--color-bg);
+}
+
+/* Filmkorn über der ganzen Seite */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.16;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Leuchtschrift: dunkler Kern, heller Rand, Schein in einer Farbfamilie (Violett) */
+.thermal {
+  --h: var(--hue, 0);
+  --glow: calc(1 + var(--beat, 0) * 0.7);
+  color: var(--color-bg);
+  -webkit-text-stroke: 1px hsl(calc(var(--h) + 243) 100% 92%);
+  text-shadow:
+    0 0 2px hsl(calc(var(--h) + 243) 100% 90%),
+    0 0 calc(8px * var(--glow)) hsl(calc(var(--h) + 242) 100% 80%),
+    0 0 calc(20px * var(--glow)) hsl(calc(var(--h) + 246) 100% 70%),
+    0 0 calc(42px * var(--glow)) hsl(calc(var(--h) + 252) 85% 60% / 0.9),
+    0 0 calc(80px * var(--glow)) hsl(calc(var(--h) + 255) 75% 55% / 0.6);
+}
+@media (forced-colors: active) {
+  .thermal { color: CanvasText; }
+}
+
+/* Flächen */
+.panel,
+.player {
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: rgb(23 20 27 / 0.9);
+}
+.halo {
+  border-color: hsl(calc(var(--hue, 0) + 241) 70% 74% / 0.55);
+  box-shadow:
+    0 12px calc(48px + var(--beat, 0) * 60px) hsl(calc(var(--hue, 0) + 241) 90% 62% / calc(0.22 + var(--beat, 0) * 0.35));
+}
+
+/* Kopfzeile: gerahmtes Namensschild wie auf Artist-Karten */
+.brand {
+  border: 2px solid var(--color-ink);
+  border-radius: 0.3rem;
+  padding: 0.1rem 0.5rem;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  text-transform: uppercase;
+}
+.nav-link,
+.reactive-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 0.3rem;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.nav-link:hover,
+.reactive-toggle:hover { color: var(--color-ink); }
+.nav-link[aria-current="page"] { border-color: var(--color-ink); color: var(--color-ink); }
+.reactive-toggle { border-color: var(--color-line-strong); }
+.reactive-toggle[aria-pressed="true"] {
+  border-color: var(--color-accent-2);
+  background: var(--color-accent-2);
+  color: var(--color-accent-ink);
+}
+.reactive-bars { display: flex; align-items: flex-end; gap: 2px; height: 0.9rem; }
+.reactive-bars i { width: 3px; height: 40%; background: currentColor; }
+.reactive-bars i:nth-child(2) { height: 100%; }
+.reactive-bars i:nth-child(3) { height: 65%; }
+[data-reactive] .reactive-bars i { transform-origin: bottom; transform: scaleY(calc(0.55 + var(--beat, 0) * 0.45)); }
+
+/* Im Reaktiv-Modus wandern die Akzentfarben mit */
+[data-reactive] :is(.btn-lime, .ctl-main, .eq, .player canvas, .track-row.is-active) {
+  filter: hue-rotate(calc(var(--hue, 0) * 1deg));
+}
+[data-reactive] .ctl-main { transform: scale(calc(1 + var(--beat, 0) * 0.12)); }
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.4rem;
+  border: 2px solid transparent;
+  border-radius: 0.35rem;
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  line-height: 1.2;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out), transform 180ms var(--ease-out);
+}
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.65; cursor: progress; }
+.btn-sm { min-height: 2.75rem; padding: 0 1.1rem; font-size: 0.75rem; }
+.btn-lime { background: var(--color-accent-2); color: var(--color-accent-ink); }
+.btn-lime:hover { background: #e4ff99; }
+.btn-ghost { border-color: var(--color-line-strong); background: rgb(14 12 16 / 0.7); color: var(--color-ink); }
+.btn-ghost:hover { border-color: var(--color-ink); }
+
+/* Teilen: rotierender Wärmebild-Rahmen */
+@property --spin {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.btn-share {
+  padding: 2px;
+  border-radius: 0.45rem;
+  background: conic-gradient(from var(--spin), #a8a6ff, #72f2f2, #d2ff5a, #ffa87a, #a8a6ff);
+  cursor: pointer;
+  transition: box-shadow 220ms var(--ease-out), transform 180ms var(--ease-out);
+}
+.btn-share > span {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0 1.2rem;
+  border-radius: 0.35rem;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+.btn-share:hover { animation: thermal-spin 1.8s linear infinite; box-shadow: 0 6px 28px rgb(114 242 242 / 0.4); }
+.btn-share:active { transform: scale(0.97); }
+.btn-share[data-copied] > span { background: var(--color-accent-2); color: var(--color-accent-ink); }
+.btn-share-icon > span { justify-content: center; width: 2.5rem; min-height: 2.5rem; padding: 0; }
+@keyframes thermal-spin {
+  to { --spin: 360deg; }
+}
+
+/* Formular */
+.label { display: block; margin-bottom: 0.4rem; font-weight: 600; font-size: 0.9rem; }
+.field {
+  width: 100%;
+  min-height: 3rem;
+  border: 2px solid var(--color-line);
+  border-radius: 0.35rem;
+  background: var(--color-bg);
+  padding: 0.6rem 0.9rem;
+  color: var(--color-ink);
+}
+.field:focus { border-color: var(--color-accent-2); }
+.field::placeholder { color: var(--color-muted); }
+.file-input::file-selector-button {
+  margin-right: 0.75rem;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-accent-ink);
+  padding: 0 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Player */
+.ctl,
+.ctl-main {
+  display: grid;
+  place-items: center;
+  border-radius: 0.4rem;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+}
+.ctl { width: 2.75rem; height: 2.75rem; color: var(--color-ink); }
+.ctl:hover { background: rgb(255 255 255 / 0.09); }
+.ctl:disabled { opacity: 0.3; cursor: default; background: none; }
+.ctl-main { width: 4rem; height: 4rem; background: var(--color-accent-2); color: var(--color-accent-ink); }
+.ctl-main:hover { transform: scale(1.06); }
+
+.track-row { display: flex; align-items: center; border-radius: 0.4rem; color: var(--color-ink); }
+.track-row:hover { background: var(--color-surface); }
+.track-row.is-active { background: var(--color-surface); color: var(--color-accent-2); }
+
+.volume-range { appearance: none; height: 2.75rem; background: transparent; cursor: pointer; }
+.volume-range::-webkit-slider-runnable-track {
+  height: 0.3rem;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-ink) var(--fill), var(--color-line-strong) var(--fill));
+}
+.volume-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-top: -0.3rem;
+  border-radius: 999px;
+  background: var(--color-ink);
+}
+.volume-range::-moz-range-track { height: 0.3rem; border-radius: 999px; background: var(--color-line-strong); }
+.volume-range::-moz-range-progress { height: 0.3rem; border-radius: 999px; background: var(--color-ink); }
+.volume-range::-moz-range-thumb { width: 0.9rem; height: 0.9rem; border: 0; border-radius: 999px; background: var(--color-ink); }
+
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 100;
+  border-radius: 0.5rem;
+  background: var(--color-accent-2);
+  color: var(--color-accent-ink);
+  padding: 0.6rem 0.9rem;
+  font-weight: 700;
+}
+.skip-link:focus { top: 0.5rem; }
+
+/* Ein Moment Bewegung: Equalizer-Balken im Hero */
+.eq span {
+  flex: 1;
+  transform-origin: bottom;
+  background: currentColor;
+  animation: eq 1.6s ease-in-out infinite alternate;
+}
+@keyframes eq {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

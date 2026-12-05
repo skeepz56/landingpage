@@ -1,61 +1,34 @@
-# Dein Projekt — Landingpage
+# skeepz
 
-Moderne, responsive Landingpage auf Basis von Next.js 16, React 19, TypeScript und Tailwind CSS 4. Gebaut als Startpunkt, der später zur Web-App erweitert werden kann.
+Beat-Portfolio mit YouTube-Import und Work-in-Progress-Player. Next.js 16, React 19, Tailwind 4, Vercel.
 
-## Lokal starten
+## Arbeitsablauf
+
+`main` ist Produktion (Vercel deployt jeden Push). Änderungen auf einem Branch, Pull Request,
+Vorschau-Deployment prüfen, dann mergen. Kein `vercel --prod` aus lokalen Ordnern.
 
 ```bash
-npm install
+npm ci
 npm run dev
+npm run lint
+npm run build
 ```
 
-Öffne <http://localhost:3000>.
+## Umgebungsvariablen (Vercel)
 
-## Commands
-
-| Command | Zweck |
+| Name | Zweck |
 | --- | --- |
-| `npm run dev` | Entwicklungsserver mit Hot Reload |
-| `npm run lint` | ESLint |
-| `npm run build` | Produktions-Build + Typecheck |
-| `npm run start` | Produktions-Build lokal starten |
+| `VERFIZIERUNG` | Upload-Passwort (lang und zufällig). Fallback: `IDS_UPLOAD_TOKEN` |
+| `BLOB_READ_WRITE_TOKEN` | privater Blob-Store für WIP-Tracks |
 
-## Inhalte anpassen
+Ohne diese Variablen läuft die Seite; der WIP-Bereich meldet "nicht erreichbar".
 
-- **Name, Beschreibung, E-Mail, Navigation:** `src/config/site.ts`
-- **Texte und Sektionen:** `src/app/page.tsx`
-- **Farben/Design:** Tailwind-Klassen in den Komponenten; globale Styles in `src/app/globals.css`
-- **Header/Footer:** `src/components/`
+## Inhalte
 
-## Deployment
-
-Live: <https://landingpage-taupe-phi.vercel.app>
-
-Code: <https://github.com/skeepz56/landingpage>
-
-Aktuell per Vercel CLI deployed. Für Auto-Deploy:
-
-1. GitHub-Repo erstellen und Code pushen.
-2. Vercel-Projekt mit dem Repo verbinden (Dashboard → Project → Settings → Git).
-3. Jeder Push auf `main` deployt automatisch; Branches/PRs erhalten Preview-URLs.
-
-Manuell deployen:
-
-```bash
-vercel deploy --prod
-```
-
-## Struktur
-
-```text
-src/
-├── app/            # Layout, Seite, globale Styles
-├── components/     # Header, Footer
-└── config/         # zentrale Seitenkonfiguration
-```
-
-## Dokumentation
-
-- `AGENTS.md` — Regeln und Commands für die Zusammenarbeit
-- `docs/PROJECT_STATE.md` — aktueller Stand und nächste Schritte
-- `docs/DECISIONS/ADR-0001-nextjs.md` — Warum Next.js
+- Beats kommen automatisch aus dem YouTube-RSS (stündlich). Der Feed liefert nur die neuesten 15;
+  `src/data/beats.ts` ist das Archiv, damit ältere nicht verschwinden.
+- **Texte ändern:** alles Sichtbare steht in `src/content/texte.ts`. Direkt im Browser:
+  <https://github.com/skeepz56/landingpage/edit/main/src/content/texte.ts> (Text ändern, commit, Vercel deployt).
+- **React-Modus bei YouTube:** Tempo je Beat in `src/content/bpm.ts` eintragen.
+- Privates, nicht kommerzielles Hobbyprojekt: keine Anfragen- und keine Impressumsseite.
+- WIP-Tracks: Upload unter `/ids/upload`, Details in `docs/IDS_UPLOAD.md`.
