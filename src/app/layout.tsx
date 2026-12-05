@@ -1,61 +1,51 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
+import {
+  Big_Shoulders,
+  JetBrains_Mono,
+  Schibsted_Grotesk,
+} from "next/font/google";
 import "./globals.css";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { siteConfig } from "@/config/site";
+import { rootMetadata, siteConfig } from "@/config/site";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const display = Big_Shoulders({
+  variable: "--font-display",
   subsets: ["latin"],
+  weight: ["400", "700", "800", "900"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const body = Schibsted_Grotesk({
+  variable: "--font-body",
   subsets: ["latin"],
+  display: "swap",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteConfig.url),
-  title: {
-    default: siteConfig.name,
-    template: `%s | ${siteConfig.name}`,
-  },
-  description: siteConfig.description,
-  openGraph: {
-    title: siteConfig.name,
-    description: siteConfig.description,
-    url: siteConfig.url,
-    siteName: siteConfig.name,
-    locale: "de_DE",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: siteConfig.name,
-    description: siteConfig.description,
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-};
+const mono = JetBrains_Mono({
+  variable: "--font-mono",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+export const metadata: Metadata = rootMetadata();
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="de"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      lang={siteConfig.lang}
+      className={`${display.variable} ${body.variable} ${mono.variable}`}
     >
-      <body className="flex min-h-full flex-col bg-white text-zinc-950 dark:bg-zinc-950 dark:text-zinc-50">
-        <a
-          href="#start"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-zinc-950 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
-        >
+      <body className="flex min-h-dvh flex-col bg-bg text-ink antialiased">
+        <div className="site-bg" aria-hidden="true" />
+        <a href="#inhalt" className="skip-link">
           Zum Inhalt springen
         </a>
-        <SiteHeader />
-        {children}
+        <Suspense fallback={<header className="sticky top-0 z-50 h-16 border-b border-line bg-bg" />}><SiteHeader /></Suspense>
+        <div id="inhalt" tabIndex={-1} className="flex-1">
+          {children}
+        </div>
         <SiteFooter />
       </body>
     </html>

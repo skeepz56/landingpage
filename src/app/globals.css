@@ -1,41 +1,508 @@
 @import "tailwindcss";
 
+/* ============================================================================
+   skeepz — Design system
+   Richtung: "Wrapped 2026"-Energie — dunkle Bühne, irideszierendes Licht,
+   kondensierte Display-Typo, große Zahlen, glühende Ränder.
+   Eigenständig: keine Spotify-Assets, kein Klon.
+   ============================================================================ */
+
+@theme {
+  /* Basis */
+  --color-bg: #08070b;
+  --color-surface: #121018;
+  --color-surface-2: #1a1723;
+  --color-line: #2b2735;
+  --color-line-strong: #423c55;
+  --color-ink: #f4f0ff;
+  --color-muted: #a7a2b8;
+
+  /* Akzente */
+  --color-accent: #b9b0ff; /* periwinkle */
+  --color-accent-2: #d2ff5a; /* lime */
+  --color-accent-3: #ff8f7d; /* coral */
+  --color-accent-ink: #0a0812;
+  --color-danger: #ff6b7a;
+  --color-ok: #d2ff5a;
+
+  /* Typo */
+  --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  /* Radien / Schatten */
+  --radius-sm: 0.35rem;
+  --radius-md: 0.7rem;
+  --radius-lg: 1.1rem;
+  --radius-xl: 1.6rem;
+
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 30px 70px -40px #000;
+  --shadow-glow: 0 0 0 1px rgb(185 176 255 / 0.3), 0 0 70px -12px rgb(185 176 255 / 0.45);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  color-scheme: dark;
+  --iris: linear-gradient(
+    115deg,
+    #6be36a 0%,
+    #3ee0e8 18%,
+    #4a7bff 36%,
+    #a05cff 52%,
+    #ff4fd8 68%,
+    #ff5a4d 82%,
+    #ffe45e 100%
+  );
 }
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 4rem;
+  scroll-padding-top: 5.5rem;
+  background: var(--color-bg);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  position: relative;
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+/* ---------------------------------------------------------------- Typografie */
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 0.9;
+  text-wrap: balance;
+}
+
+h1 {
+  font-style: italic;
+  letter-spacing: -0.035em;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 ::selection {
-  background: color-mix(in oklab, #6366f1 25%, transparent);
+  background: color-mix(in oklab, var(--color-accent) 45%, transparent);
+  color: var(--color-ink);
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent-2);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+/* ---------------------------------------------------------------- Bausteine */
+
+.meta {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  color: var(--color-muted);
+  text-transform: uppercase;
+}
+
+.num {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.82;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  padding: 0.34rem 0.8rem;
+  background: rgb(255 255 255 / 0.035);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.card {
+  position: relative;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-line);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.012)),
+    var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.card-hover {
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    border-color var(--dur-base),
+    box-shadow var(--dur-base);
+}
+
+.card-hover:hover {
+  transform: translateY(-4px);
+  border-color: rgb(185 176 255 / 0.42);
+  box-shadow: var(--shadow-glow);
+}
+
+/* Gradient-Ring (irideszierend) */
+.iris-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--iris);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+/* Chromatische Kante auf Display-Text */
+.chroma {
+  text-shadow:
+    0.018em 0.008em 0 rgb(62 224 232 / 0.4),
+    -0.018em -0.008em 0 rgb(255 90 77 / 0.4);
+}
+
+.iris-text {
+  background: var(--iris);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.iris-line {
+  height: 2px;
+  width: 100%;
+  background: var(--iris);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.9rem;
+  padding: 0 1.35rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1;
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    background-color var(--dur-base),
+    border-color var(--dur-base),
+    color var(--dur-base),
+    box-shadow var(--dur-base);
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  box-shadow: 0 12px 40px -14px rgb(185 176 255 / 0.85);
+}
+
+.btn-primary:hover {
+  background: #cec8ff;
+}
+
+.btn-lime {
+  background: var(--color-accent-2);
+  color: var(--color-accent-ink);
+  box-shadow: 0 12px 40px -14px rgb(210 255 90 / 0.7);
+}
+
+.btn-ghost {
+  border: 1px solid var(--color-line-strong);
+  background: rgb(255 255 255 / 0.02);
+  color: var(--color-ink);
+}
+
+.btn-ghost:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* Formular */
+.field {
+  height: 2.8rem;
+  width: 100%;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  background: rgb(0 0 0 / 0.35);
+  padding: 0 0.85rem;
+  font-size: 0.9rem;
+  color: var(--color-ink);
+  transition:
+    border-color var(--dur-base),
+    box-shadow var(--dur-base);
+}
+
+.field::placeholder {
+  color: color-mix(in oklab, var(--color-muted) 70%, transparent);
+}
+
+.field:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgb(185 176 255 / 0.18);
+}
+
+textarea.field {
+  height: auto;
+  padding: 0.65rem 0.85rem;
+}
+
+.file-input::file-selector-button {
+  margin-right: 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-base);
+}
+
+.file-input::file-selector-button:hover {
+  background: #cec8ff;
+}
+
+/* Player: Lautstärke-Regler */
+.volume-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 1rem;
+  background: transparent;
+}
+
+.volume-range::-webkit-slider-runnable-track {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--range-bg, var(--color-line-strong));
+}
+
+.volume-range::-moz-range-track {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--range-bg, var(--color-line-strong));
+}
+
+.volume-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-top: -0.275rem;
+  border-radius: 999px;
+  border: 2px solid var(--color-accent);
+  background: var(--color-ink);
+  box-shadow: 0 0 0 4px rgb(185 176 255 / 0.15);
+  cursor: pointer;
+}
+
+.volume-range::-moz-range-thumb {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 999px;
+  border: 2px solid var(--color-accent);
+  background: var(--color-ink);
+  box-shadow: 0 0 0 4px rgb(185 176 255 / 0.15);
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------------- Hintergrund */
+
+.site-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.site-bg::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  background:
+    radial-gradient(45% 38% at 8% 0%, rgb(120 92 255 / 0.28), transparent 70%),
+    radial-gradient(38% 30% at 92% 3%, rgb(210 255 90 / 0.1), transparent 70%),
+    radial-gradient(45% 40% at 80% 44%, rgb(255 79 216 / 0.09), transparent 70%),
+    radial-gradient(50% 40% at 14% 64%, rgb(62 224 232 / 0.08), transparent 70%);
+  filter: blur(8px);
+}
+
+.site-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.045;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+/* Irideszierende Aurora — als Fläche in Hero/Cards */
+.aurora {
+  position: absolute;
+  inset: -25%;
+  pointer-events: none;
+  background:
+    radial-gradient(34% 40% at 20% 26%, #6be36a 0%, transparent 62%),
+    radial-gradient(30% 36% at 42% 16%, #3ee0e8 0%, transparent 64%),
+    radial-gradient(38% 40% at 62% 28%, #4a7bff 0%, transparent 66%),
+    radial-gradient(34% 38% at 78% 50%, #a05cff 0%, transparent 64%),
+    radial-gradient(32% 34% at 58% 72%, #ff4fd8 0%, transparent 64%),
+    radial-gradient(36% 38% at 32% 78%, #ff5a4d 0%, transparent 66%),
+    radial-gradient(28% 28% at 72% 88%, #ffe45e 0%, transparent 62%);
+  filter: blur(54px) saturate(1.15);
+  opacity: 0.5;
+  animation: auroraDrift 26s ease-in-out infinite alternate;
+}
+
+/* Topografische Ringe (Audio-Ripple) */
+.rings {
+  background: repeating-radial-gradient(
+    ellipse 75% 95% at 50% 118%,
+    transparent 0 24px,
+    rgb(185 176 255 / 0.22) 24px 26px,
+    transparent 26px 52px
+  );
+  -webkit-mask-image: radial-gradient(ellipse 85% 95% at 50% 118%, #000 18%, transparent 74%);
+  mask-image: radial-gradient(ellipse 85% 95% at 50% 118%, #000 18%, transparent 74%);
+}
+
+/* ---------------------------------------------------------------- Bewegung */
+
+@keyframes auroraDrift {
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(3%, 2%, 0) scale(1.08);
+  }
+}
+
+@keyframes pulseDot {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.pulse-dot {
+  animation: pulseDot 1.6s ease-in-out infinite;
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee {
+  overflow: hidden;
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 34s linear infinite;
+}
+
+@keyframes spinSlow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin-slow {
+  animation: spinSlow 42s linear infinite;
+}
+
+@keyframes floatCard {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(-1.5deg);
+  }
+}
+
+.float-card {
+  animation: floatCard 7s ease-in-out infinite;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -3rem;
+  z-index: 100;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  transition: top var(--dur-base) var(--ease-out);
+}
+
+.skip-link:focus {
+  top: 0.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }
