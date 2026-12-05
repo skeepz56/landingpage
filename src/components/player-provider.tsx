@@ -18,7 +18,7 @@ function usePlayerState() {
   const [queue, setQueue] = useState<WipTrack[]>([]);
   /** true, sobald etwas abgespielt wurde (bis die Mini-Leiste geschlossen wird). */
   const [started, setStarted] = useState(false);
-  /** Slugs, für die gerade ein großer Player sichtbar ist. */
+  /** Slugs der großen Player, deren Steuerung gerade im Bild ist. */
   const [shown, setShown] = useState<string[][]>([]);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -81,12 +81,15 @@ function usePlayerState() {
     setStarted(false);
   }, [pause]);
 
-  /** Der große Player meldet sich an; solange er sichtbar ist, braucht es keine Mini-Leiste. */
+  /** Zurück in der Playlist: Vor/Zurück wieder über alle Tracks. */
+  const adopt = useCallback((list: WipTrack[]) => {
+    if (list.length > 1 && list.some((t) => t.slug === slugRef.current)) setQueue(list);
+  }, []);
+
+  /** Meldet einen sichtbaren großen Player an; so lange braucht es keine Mini-Leiste. */
   const register = useCallback((list: WipTrack[]) => {
     const slugs = list.map((t) => t.slug);
     setShown((all) => [...all, slugs]);
-    // Zurück in der Playlist: Vor/Zurück wieder über alle Tracks.
-    if (list.length > 1 && slugs.includes(slugRef.current ?? "")) setQueue(list);
     return () => setShown((all) => all.filter((entry) => entry !== slugs));
   }, []);
 
@@ -175,7 +178,7 @@ function usePlayerState() {
     element,
     value: {
       queue, index, track, started, isShown, playing, loading, failed, current, duration, volume, level,
-      cue, play, pause, toggle, seek, step, close, register, changeVolume, toggleMute,
+      cue, play, pause, toggle, seek, step, close, adopt, register, changeVolume, toggleMute,
     },
   };
 }
