@@ -9,18 +9,32 @@ export function formatTime(seconds?: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-/** Durchgehende Hüllkurve (oben groß, unten gespiegelt und kürzer) aus den Werten eines Arrays. */
+/**
+ * Durchgehende Hüllkurve (oben groß, unten gespiegelt und kürzer).
+ * Die Höhe wird auf den Dynamikbereich des Tracks gespreizt: Auch bei laut gemasterten
+ * Beats, deren Spitzen fast durchgehend am Maximum liegen, bleiben Kicks und Pausen sichtbar.
+ */
 function envelope(values: number[], width: number, height: number): Path2D {
   const mid = height * 0.62;
   const columns = Math.max(2, Math.round(width));
+  const sorted = [...values].sort((a, b) => a - b);
+  const low = sorted[Math.floor(sorted.length * 0.05)] ?? 0;
+  const high = sorted[sorted.length - 1] || 1;
+  const floor = low * 0.7;
   const amps: number[] = [];
   for (let x = 0; x < columns; x++) {
     const start = Math.floor((x * values.length) / columns);
     const end = Math.max(start + 1, Math.floor(((x + 1) * values.length) / columns));
     let max = 0;
-    for (let i = start; i < end; i++) max = Math.max(max, values[i] ?? 0);
-    // Exponent > 1 trennt Transienten sichtbar von der Grundlautstärke.
-    amps.push(Math.pow(max / 255, 1.35));
+    let sum = 0;
+    for (let i = start; i < end; i++) {
+      const v = values[i] ?? 0;
+      max = Math.max(max, v);
+      sum += v;
+    }
+    // Zwischen Mittelwert und Maximum: Transienten bleiben, ohne alles zu füllen.
+    const value = (max + sum / (end - start)) / 2;
+    amps.push(Math.pow(Math.max(0, value - floor) / Math.max(1, high - floor), 1.8));
   }
   const path = new Path2D();
   const px = (x: number) => (x / (columns - 1)) * width;
