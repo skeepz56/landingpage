@@ -18,6 +18,10 @@ export const siteConfig = {
   lang: "de",
   /** Kontakt – noch offen [NEEDS INPUT] */
   contactEmail: null as string | null,
+  /** Kanal-ID für den automatischen Beat-Import */
+  youtubeChannelId: "UCJ-w-ZOJ5sW75IwOrtw8LSw",
+  /** Impressum: leer = Hinweis "wird ergänzt" */
+  legal: { name: "", address: "", email: "" },
   /** YouTube-Kanal */
   youtubeChannelUrl: "https://www.youtube.com/@Skeepz",
   /** weitere Socials [NEEDS INPUT] – leer lassen statt erfinden */
@@ -53,8 +57,7 @@ export function rootMetadata(): Metadata {
       description: siteConfig.description,
       url: siteConfig.url,
     },
-    twitter: { card: "summary", title: siteConfig.name, description: siteConfig.description },
+    twitter: { card: "summary_large_image" },
     robots: { index: true, follow: true },
-    alternates: { canonical: siteConfig.url },
   };
 }

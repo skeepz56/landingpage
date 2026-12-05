@@ -23,7 +23,7 @@ unfertige Work-in-Progress-Tracks über direkten Link teilbar, Kontakt/Lizenz-An
 - **Fakt:** Titel/Datum/Video-ID/Thumbnail stammen aus dem Feed; **keine** BPM/Key/Genre erfunden.
 - **Fakt:** „FREE" im Titel = so benannt; **keine** vollständige Lizenz-Zusage.
 - **Annahme/offen:** Lizenzmodell final, Kontakt-E-Mail, Impressum/Datenschutz-Inhalte, eigene Domain.
-- **Annahme/offen:** IDs-Seite Phase-1 statisch; Owner-Upload Phase 2 (docs/IDS_UPLOAD.md).
+- **Fakt:** WIP-Upload und Playlist unter `/ids` (docs/IDS_UPLOAD.md).
 
 ## Non-Goals (Phase 1)
 Kein Cart/Kasse, kein Public-Upload durch Dritte, keine Accounts, kein Kommentar/Rating,

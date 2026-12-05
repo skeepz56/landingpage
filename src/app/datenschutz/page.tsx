@@ -3,57 +3,39 @@ import { PageHeading } from "@/components/page-heading";
 
 export const metadata = { title: "Datenschutz", alternates: { canonical: `${siteConfig.url}/datenschutz` } };
 
+const sections = [
+  {
+    title: "Grundsatz",
+    text: "Diese Seite setzt keine Tracking-Cookies, nutzt keine Analyse-Werkzeuge und hat kein Kontaktformular.",
+  },
+  {
+    title: "YouTube",
+    text: "Das YouTube-Video wird erst geladen, wenn du auf Abspielen klickst (youtube-nocookie.com). Ab dann können Daten wie deine IP-Adresse an Google übertragen werden. Vorschaubilder liefert unser eigener Server aus.",
+  },
+  {
+    title: "Player-Einstellung",
+    text: "Der WIP-Player merkt sich die Lautstärke in deinem Browser (localStorage). Sie wird nicht an uns übertragen.",
+  },
+  {
+    title: "Hosting",
+    text: "Die Seite und die Audiodateien liegen bei Vercel. Dabei können technisch notwendige Server-Logs verarbeitet werden.",
+  },
+];
+
 export default function DatenschutzPage() {
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-14 sm:px-6 lg:px-8">
-      <PageHeading eyebrow="Rechtliches" title="Datenschutz." />
-
-      <div className="card space-y-5 p-6 text-muted">
-        <p className="rounded-xl border border-dashed border-line p-4 text-sm">
-          <strong className="text-ink">[NEEDS INPUT]</strong> – vollständige Datenschutzerklärung noch
-          zu ergänzen. Keine Rechtsberatung; bitte vor Live-Gang prüfen lassen.
+    <main className="mx-auto w-full max-w-2xl px-4 py-12 sm:px-6">
+      <PageHeading title="Datenschutz" />
+      <div className="space-y-8">
+        {sections.map((s) => (
+          <section key={s.title}>
+            <h2 className="text-2xl italic">{s.title}</h2>
+            <p className="mt-2 max-w-prose text-muted">{s.text}</p>
+          </section>
+        ))}
+        <p className="border-t border-line pt-4 text-sm text-muted">
+          Die vollständige Erklärung mit Angaben zum Verantwortlichen wird noch ergänzt.
         </p>
-
-        <section className="space-y-2">
-          <h2 className="font-display text-lg font-bold text-ink">Grundsatz dieser Seite</h2>
-          <p className="text-sm">
-            Diese Seite setzt aktuell <strong className="text-ink">keine eigenen Cookies/Tracker</strong>,
-            hat <strong className="text-ink">kein Kontaktformular</strong> und speichert{" "}
-            <strong className="text-ink">keine personenbezogenen Daten</strong>.
-          </p>
-        </section>
-
-        <section className="space-y-2">
-          <h2 className="font-display text-lg font-bold text-ink">YouTube-Einbettung (Datenschutz-Hinweis)</h2>
-          <p className="text-sm">
-            Fertige Beats werden per <strong className="text-ink">YouTube</strong>-Embed gezeigt. Wir
-            laden das YouTube-iframe <strong className="text-ink">erst nach deinem Klick</strong>
-            („Abspielen“) und nutzen <strong className="text-ink">youtube-nocookie.com</strong>
-            (Privacy-Enhanced-Mode). Die angezeigten Vorschaubilder sind{" "}
-            <strong className="text-ink">selbst gehostet</strong> (kein Request an{" "}
-            <code>i.ytimg.com</code> vor Klick). <strong className="text-ink">youtube-nocookie
-            reduziert Cookies, ist aber keine Garantie für „keine Datenübermittlung“.</strong> Sobald
-            du abspielst, können Daten (z. B. IP) an YouTube/Google übermittelt werden; eigene Cookies
-            setzt unsere Seite dafür nicht. Rechtsgrundlage/Consent + AVV bitte mit rechtlicher
-            Prüfung finalisieren.
-          </p>
-        </section>
-
-        <section className="space-y-2">
-          <h2 className="font-display text-lg font-bold text-ink">Server-Logs / Hosting</h2>
-          <p className="text-sm">
-            Hosting auf <strong className="text-ink">Vercel</strong>; technisch notwendige Server-Logs
-            können verarbeitet werden. [NEEDS INPUT: Verweis/AVV nach Live-Gang.]
-          </p>
-        </section>
-
-        <section className="space-y-2">
-          <h2 className="font-display text-lg font-bold text-ink">Work in Progress (/ids)</h2>
-          <p className="text-sm">
-            Öffentlich hörbar/teilbar, aber nicht indexiert. Zugriff über direkten Link. Schutz/Rechte
-            an Audio-Dateien liegen bei skeepz.
-          </p>
-        </section>
       </div>
     </main>
   );

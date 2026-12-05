@@ -1,70 +1,74 @@
-import { createWip } from "@/lib/ids-storage";
+import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { isOwner } from "@/lib/owner-auth";
+import { saveWipMeta } from "@/lib/ids-storage";
+import { AUDIO_TYPES, MAX_UPLOAD_BYTES, formatFromName, isSlug, audioPathFor } from "@/lib/wip-format";
+import type { WaveformData } from "@/lib/types";
 
+const unauthorized = () => Response.json({ error: "Passwort falsch." }, { status: 401 });
 
-const MAX_BYTES = 50 * 1024 * 1024; // 50 MB Grenze
-const ALLOWED = new Set([
-  "audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/wave",
-  "audio/aiff", "audio/x-aiff", "audio/flac", "audio/x-flac", "audio/ogg",
-  "audio/mp4", "audio/m4a", "audio/x-m4a", "application/octet-stream", "",
-]);
-
-/** Nur Owner: Authorization: Bearer <IDS_UPLOAD_TOKEN>. KEINE öffentliche Upload-Funktion. */
-function authorized(req: Request): boolean {
-  const expected = process.env.VERFIZIERUNG ?? process.env.IDS_UPLOAD_TOKEN;
-  if (!expected) return false; // ohne gesetztes Token ist Upload komplett aus
-  const header = req.headers.get("authorization") ?? "";
-  return header === `Bearer ${expected}`;
+/**
+ * Schritt 1: kurzlebiges Upload-Token ausstellen. Die Datei geht danach direkt vom Browser
+ * in den Blob-Store (Vercel-Funktionen nehmen höchstens 4,5 MB Body an).
+ */
+export async function POST(req: Request) {
+  if (!(await isOwner(req))) return unauthorized();
+  try {
+    const body = (await req.json()) as HandleUploadBody;
+    const result = await handleUpload({
+      body,
+      request: req,
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+      onBeforeGenerateToken: async (pathname) => {
+        const [, slug] = pathname.match(/^ids\/wip\/([^/]+)\/audio\.[a-z0-9]+$/) ?? [];
+        const format = formatFromName(pathname);
+        if (!isSlug(slug) || !format || pathname !== audioPathFor(slug, format)) {
+          throw new Error("Ungültiger Pfad.");
+        }
+        return {
+          allowedContentTypes: [AUDIO_TYPES[format]],
+          maximumSizeInBytes: MAX_UPLOAD_BYTES,
+          addRandomSuffix: false,
+        };
+      },
+    });
+    return Response.json(result);
+  } catch (error) {
+    console.error("Upload-Token fehlgeschlagen", error);
+    return Response.json({ error: "Upload nicht möglich." }, { status: 400 });
+  }
 }
 
-export async function POST(req: Request) {
-  if (!authorized(req)) {
-    return Response.json({ error: "Nicht autorisiert. Nur Owner mit Verfizierung." }, { status: 401 });
-  }
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
-    return Response.json({ error: "BLOB_READ_WRITE_TOKEN nicht konfiguriert." }, { status: 503 });
-  }
+function cleanWaveform(value: unknown): WaveformData | undefined {
+  const w = value as WaveformData | undefined;
+  const ok = (a: unknown) =>
+    Array.isArray(a) && a.length > 0 && a.length <= 4000 && a.every((n) => Number.isInteger(n) && n >= 0 && n <= 255);
+  return w && ok(w.peak) && ok(w.rms) && w.peak.length === w.rms.length
+    ? { peak: w.peak, rms: w.rms }
+    : undefined;
+}
 
-  let form: FormData;
+/** Schritt 2: Titel, Notizen und Waveform speichern; erst dann erscheint der Track in der Liste. */
+export async function PUT(req: Request) {
+  if (!(await isOwner(req))) return unauthorized();
+  const body = await req.json().catch(() => null);
+  const format = typeof body?.format === "string" ? formatFromName(`x.${body.format}`) : null;
+  const title = typeof body?.title === "string" ? body.title.trim().slice(0, 200) : "";
+  if (!isSlug(body?.slug) || !format || !title) {
+    return Response.json({ error: "Angaben unvollständig." }, { status: 400 });
+  }
   try {
-    form = await req.formData();
-  } catch {
-    return Response.json({ error: "Multipart-Form-Data erwartet." }, { status: 400 });
+    await saveWipMeta({
+      slug: body.slug,
+      title,
+      format,
+      notes: typeof body.notes === "string" ? body.notes.trim().slice(0, 1000) || undefined : undefined,
+      download: body.download === true,
+      duration: Number.isFinite(body.duration) && body.duration > 0 ? body.duration : undefined,
+      waveform: cleanWaveform(body.waveform),
+    });
+  } catch (error) {
+    console.error("Speichern fehlgeschlagen", error);
+    return Response.json({ error: "Speichern fehlgeschlagen." }, { status: 500 });
   }
-
-  const file = form.get("file");
-  if (!(file instanceof File)) {
-    return Response.json({ error: "Feld 'file' (Audio) erforderlich." }, { status: 400 });
-  }
-  if (file.size <= 0) return Response.json({ error: "Leere Datei." }, { status: 400 });
-  if (file.size > MAX_BYTES) return Response.json({ error: "Datei zu groß (max. 50 MB)." }, { status: 413 });
-
-  const type = (file.type || "").toLowerCase();
-  const nameOk = /\.(mp3|wav|wave|aif|aiff|flac|ogg|oga|m4a|mp4)$/i.test(file.name);
-  if (!(ALLOWED.has(type) || nameOk)) {
-    return Response.json({ error: `Audio-Typ nicht erlaubt: ${file.type || file.name}` }, { status: 415 });
-  }
-
-  const rawTitle = form.get("title");
-  const title = (typeof rawTitle === "string" && rawTitle.trim()) ? rawTitle.trim().slice(0, 200) : file.name.replace(/\.[^.]+$/, "");
-  const notes = typeof form.get("notes") === "string" ? (form.get("notes") as string).slice(0, 1000) : undefined;
-  const download = form.get("download") !== "false";
-
-  const slug = crypto.randomUUID(); // unerratbar
-  const shareSecret = crypto.randomUUID(); // per-Track-Share-Key
-
-  try {
-    const meta = await createWip({ slug, title, file, notes, download, shareSecret });
-    const origin = new URL(req.url).origin;
-    return Response.json(
-      {
-        slug: meta.slug,
-        // Öffentlich hörbar/teilbar; kein Share-Secret mehr im Link.
-        shareUrl: `${origin}/ids/wip/${meta.slug}`,
-        // keine Token-/Storage-URLs zurückgeben
-      },
-      { status: 201 },
-    );
-  } catch {
-    return Response.json({ error: "Upload fehlgeschlagen." }, { status: 500 });
-  }
+  return Response.json({ shareUrl: `${new URL(req.url).origin}/ids/wip/${body.slug}` }, { status: 201 });
 }

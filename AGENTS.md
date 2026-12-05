@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Projekt
 
-- **Zweck:** Landingpage als Startpunkt; später ohne Stack-Wechsel zur Web-App erweiterbar.
+- **Zweck:** Beat-Portfolio mit YouTube-Import und WIP-Player (siehe README).
 - **Stack:** Next.js 16.5 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS 4.
 - **Package Manager:** npm.
 - **Hosting:** Vercel Hobby, Quelle: persönliches GitHub-Repo.
@@ -32,8 +32,9 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Struktur
 
-- `src/app/` — Layout, Seite, globale Styles
-- `src/components/` — Header und Footer
+- `src/app/` — Routen
+- `src/components/` — UI, Player
+- `src/lib/` — YouTube-Feed, Blob-Speicher, Waveform
 - `src/config/site.ts` — zentrale Inhalte: Name, Beschreibung, E-Mail, Navigation
 
 ## Konventionen
