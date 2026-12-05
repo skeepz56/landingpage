@@ -7,7 +7,7 @@ schwere Typo, leuchtende Ränder um große Wörter, harte Kanten. Eigenständig,
 ## Regeln
 - Farben als Tokens in `src/app/globals.css`: bg, surface, ink, muted, periwinkle, lime, peach, ice.
 - Schriften: Dela Gothic One (Display, Knöpfe), Schibsted Grotesk (Text), JetBrains Mono (Zeiten, Daten).
-- `.thermal` (dunkler Kern, Wärmebild-Halo) nur für Seitentitel, Hero-Zeile und Fußzeilen-Name.
+- `.thermal` (dunkler Kern, violetter Halo) nur für Seitentitel, Hero-Zeile und Fußzeilen-Name.
 - `LightField` (WebGL, 0,4-fache Auflösung) liegt hinter allem; Mitte bleibt dunkel für Text.
 - Flächen: `.panel` / `.player`, `.halo` für das wichtigste Element einer Seite. Radius 0,3–0,5 rem.
 - Überschriften ohne Kicker/Eyebrow darüber. Icons nur aus `src/components/icons.tsx`.
