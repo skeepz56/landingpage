@@ -224,10 +224,10 @@ body::after {
   font-size: 0.75rem;
   text-transform: uppercase;
 }
-.btn-share:hover { animation: spin 1.8s linear infinite; box-shadow: 0 6px 28px rgb(114 242 242 / 0.4); }
+.btn-share:hover { animation: thermal-spin 1.8s linear infinite; box-shadow: 0 6px 28px rgb(114 242 242 / 0.4); }
 .btn-share:active { transform: scale(0.97); }
 .btn-share[data-copied] > span { background: var(--color-accent-2); color: var(--color-accent-ink); }
-@keyframes spin {
+@keyframes thermal-spin {
   to { --spin: 360deg; }
 }
 

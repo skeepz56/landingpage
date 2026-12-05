@@ -27,5 +27,7 @@ Ohne diese Variablen läuft die Seite; der WIP-Bereich meldet "nicht erreichbar"
 
 - Beats kommen automatisch aus dem YouTube-RSS (stündlich). Der Feed liefert nur die neuesten 15;
   `src/data/beats.ts` ist das Archiv, damit ältere nicht verschwinden.
-- Kontakt und Impressum: `siteConfig.contactEmail` und `siteConfig.legal` in `src/config/site.ts`.
+- **Texte ändern:** alles Sichtbare steht in `src/content/texte.ts`. Direkt im Browser:
+  <https://github.com/skeepz56/landingpage/edit/main/src/content/texte.ts> (Text ändern, commit, Vercel deployt).
+- Privates, nicht kommerzielles Hobbyprojekt: keine Anfragen- und keine Impressumsseite.
 - WIP-Tracks: Upload unter `/ids/upload`, Details in `docs/IDS_UPLOAD.md`.

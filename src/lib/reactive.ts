@@ -12,14 +12,14 @@ let analyser: AnalyserNode | null = null;
 let bins = new Uint8Array(0);
 let playing: HTMLMediaElement | null = null;
 let average = 0;
-let ceiling = 0.2;
+let spread = 0.05;
 
 function connect(element: HTMLMediaElement) {
   if (!context) {
     context = new AudioContext();
     analyser = context.createAnalyser();
     analyser.fftSize = 1024;
-    analyser.smoothingTimeConstant = 0.5;
+    analyser.smoothingTimeConstant = 0.2;
     analyser.connect(context.destination);
     bins = new Uint8Array(analyser.frequencyBinCount);
   }
@@ -69,8 +69,10 @@ export const reactive = {
     if (!analyser || !playing || playing.paused) return 0;
     analyser.getByteFrequencyData(bins);
     const level = (bins[1] + bins[2] + bins[3]) / (3 * 255);
-    average += (level - average) * 0.05;
-    ceiling = Math.max(level, ceiling * 0.995);
-    return Math.max(0, Math.min(1, (level - average * 0.9) / Math.max(0.08, ceiling - average * 0.9)));
+    // Nur der Ausschlag über dem laufenden Mittel zählt, sonst klebt es bei lauten Mastern oben.
+    average += (level - average) * 0.12;
+    const rise = level - average;
+    spread = Math.max(0.04, rise, spread * 0.99);
+    return Math.max(0, Math.min(1, rise / spread));
   },
 };

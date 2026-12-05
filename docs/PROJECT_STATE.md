@@ -10,5 +10,6 @@ Stand: 2026-12-05
 ## Offen
 - [ ] Upload-Passwort `VERFIZIERUNG` in Vercel durch langen Zufallswert ersetzen
 - [ ] Upload und echte Tracks auf dem Vorschau-Deployment testen
-- [ ] Kontakt-E-Mail, Impressum, vollständige Datenschutzerklärung
+- [x] Anfragen- und Impressumsseite entfernt (Entscheidung: privates Hobbyprojekt)
+- [ ] Datenschutzerklärung: Angaben zum Verantwortlichen offen
 - [ ] Optional: eigene Domain, Tracks löschen/umbenennen

@@ -10,7 +10,7 @@ const VERTEX = "attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); 
 const FRAGMENT = `
 precision mediump float;
 uniform vec2 size;
-uniform float time, beat, hue;
+uniform float time, beat, hue, dim;
 
 vec3 thermal(float t) {
   vec3 c = vec3(0.055, 0.047, 0.063);
@@ -32,7 +32,7 @@ float source(vec2 uv, vec2 at, vec2 squash, float reach, float phase) {
   d += 0.06 * vec2(sin(d.y * 5.0 + time * 0.31 + phase), cos(d.x * 4.0 - time * 0.27 + phase));
   float r = length(d);
   float ring = 0.5 + 0.5 * sin(r * 24.0 - time * 0.55 - beat * 1.6 + phase);
-  float fall = smoothstep(reach * (1.0 + beat * 0.22), 0.0, r);
+  float fall = smoothstep(reach * (1.0 + beat * 0.1), 0.0, r);
   return fall * (0.28 + 0.72 * ring * ring);
 }
 
@@ -42,8 +42,10 @@ void main() {
   vec2 max_uv = size / unit;
   float t = source(uv, vec2(max_uv.x * 1.02, max_uv.y * 1.04), vec2(0.85, 1.25), 0.62, 0.0);
   t = max(t, 0.82 * source(uv, vec2(-0.08, max_uv.y * 0.02), vec2(1.2, 0.9), 0.46, 2.4));
-  vec3 color = thermal(t * (0.86 + beat * 0.3));
-  gl_FragColor = vec4(rotateHue(color, hue), 1.0);
+  vec3 color = thermal(t * (0.86 + beat * 0.14));
+  // Im Reaktiv-Modus gedämpft, damit Text darüber lesbar bleibt.
+  color = mix(vec3(0.055, 0.047, 0.063), rotateHue(color, hue), dim);
+  gl_FragColor = vec4(color, 1.0);
 }`;
 
 export function LightField() {
@@ -76,7 +78,7 @@ export function LightField() {
         const p = gl.getAttribLocation(program, "p");
         gl.enableVertexAttribArray(p);
         gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-        const [size, uTime, uBeat, uHue] = ["size", "time", "beat", "hue"].map((n) => gl.getUniformLocation(program!, n));
+        const [size, uTime, uBeat, uHue, uDim] = ["size", "time", "beat", "hue", "dim"].map((n) => gl.getUniformLocation(program!, n));
         draw = (time, beat, hue) => {
           // Niedrige Auflösung: weicher Look und kaum GPU-Last.
           const w = Math.max(1, Math.round(canvas.clientWidth * 0.4));
@@ -90,6 +92,7 @@ export function LightField() {
           gl.uniform1f(uTime, time);
           gl.uniform1f(uBeat, beat);
           gl.uniform1f(uHue, (hue * Math.PI) / 180);
+          gl.uniform1f(uDim, on ? 0.6 + beat * 0.15 : 0.9);
           gl.drawArrays(gl.TRIANGLES, 0, 3);
         };
       }
@@ -107,7 +110,7 @@ export function LightField() {
       last = now;
       const punch = on ? reactive.punch() : 0;
       // Schnell anschlagen, langsam ausklingen: pulsiert, ohne zu flackern.
-      beat += (punch - beat) * (punch > beat ? 0.4 : 0.1);
+      beat += (punch - beat) * (punch > beat ? 0.55 : 0.18);
       time += delta * (on ? 1 + beat * 2 : 1);
       if (on) {
         hue = (hue + delta * (4 + beat * 45)) % 360;
