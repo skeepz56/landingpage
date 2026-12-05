@@ -7,6 +7,20 @@
 export const bpm = {
   standard: 90,
   videos: {
-
+    "zqmq-A7jj2w": 0, // BLISS
+    "bveP64_Fbmo": 0, // CYPHER
+    "aC31UrFwCQ0": 0, // FREEDOM
+    "xq07S6fTAM0": 0, // ROGUE
+    "UwzMgC1UMjA": 0, // VORTEX
+    "Q1QNlgmLAmw": 0, // DEAL
+    "2qlnK6J39X8": 0, // Out on all major platforms on July 18th 2023! Hope you enjoy.
+    "E6COy03apYQ": 0, // Skeepz - Nebula
+    "_sZ3IRgnCmg": 0, // BLURRED
+    "GNLq0UKJnXY": 0, // FALLING
+    "3Id4QIZiJWM": 0, // SORROW
+    "6F8QAU9Spjc": 0, // WITHOUT YOU
+    "yU8i975vy6I": 0, // JADED
+    "YUzJPbheECY": 0, // RETURN
+    "AkZFIbqylDI": 0, // Losing
   } as Record<string, number>,
 };
