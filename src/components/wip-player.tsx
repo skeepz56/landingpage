@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Waveform, formatTime } from "@/components/waveform";
-import { ShareButton } from "@/components/share-button";
+import { CopyLinkButton, ShareButton } from "@/components/share-button";
 import { BackIcon, DownloadIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, VolumeIcon } from "@/components/icons";
 import { decodeAudio } from "@/lib/waveform";
 import { reactive } from "@/lib/reactive";
@@ -281,9 +280,7 @@ export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
                   </span>
                   {t.duration ? <span className="font-mono text-sm tabular-nums text-muted">{formatTime(t.duration)}</span> : null}
                 </button>
-                <Link href={`/ids/wip/${t.slug}`} className="shrink-0 px-3 py-3 text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
-                  Link
-                </Link>
+                <CopyLinkButton path={`/ids/wip/${t.slug}`} title={t.title} />
               </li>
             );
           })}

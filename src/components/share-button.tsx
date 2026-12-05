@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ShareIcon } from "@/components/icons";
+import { CheckIcon, LinkIcon, ShareIcon } from "@/components/icons";
 import { texte } from "@/content/texte";
 
 /** Fallback für Browser, die die Clipboard-API sperren (z. B. In-App-Browser). */
@@ -24,6 +24,41 @@ async function copy(value: string): Promise<boolean> {
   } catch {
     return copyViaSelection(value);
   }
+}
+
+/** Kleiner Knopf für die Playlist: kopiert nur den Link, ohne System-Teilen. */
+export function CopyLinkButton({ path, title }: { path: string; title: string }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  async function copyLink() {
+    const link = new URL(path, window.location.origin).href;
+    window.clearTimeout(timer.current);
+    if (await copy(link)) {
+      setCopied(true);
+      timer.current = window.setTimeout(() => setCopied(false), 2500);
+    } else {
+      window.prompt(texte.wip.manuell, link);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={copyLink}
+        className="btn-share btn-share-icon mx-2 shrink-0"
+        data-copied={copied || undefined}
+        aria-label={`${texte.wip.linkKopieren}: ${title}`}
+        title={copied ? texte.wip.kopiert : texte.wip.linkKopieren}
+      >
+        <span>{copied ? <CheckIcon /> : <LinkIcon />}</span>
+      </button>
+      <span role="status" className="sr-only">{copied ? texte.wip.kopiert : ""}</span>
+    </>
+  );
 }
 
 /** `path` statt fester Domain: der Link zeigt immer auf die Seite, auf der man gerade ist. */

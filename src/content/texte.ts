@@ -45,6 +45,7 @@ export const texte = {
     zurueck: "Alle WIP-Tracks",
     teilen: "Link teilen",
     kopiert: "Link kopiert",
+    linkKopieren: "Link kopieren",
     manuell: "Link markieren und kopieren:",
   },
 
