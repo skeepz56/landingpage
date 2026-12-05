@@ -1,3 +1,4 @@
+import { texte } from "@/content/texte";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -30,7 +31,7 @@ async function Detail({ params }: Props) {
       <h1 className="sr-only">{meta.title}, Work in Progress</h1>
       <WipPlayer key={meta.slug} tracks={[toPublicTrack(meta)]} />
       <p className="mt-6 max-w-prose text-sm text-muted">
-        Unfertiger Stand. Bitte nicht weiterveröffentlichen, die Rechte bleiben bei skeepz.
+        {texte.wip.einzelHinweis}
       </p>
     </>
   );
@@ -40,7 +41,7 @@ export default function WipPage({ params }: Props) {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
       <Link href="/ids" className="mb-6 inline-flex min-h-11 items-center text-muted underline hover:text-ink">
-        Alle WIP-Tracks
+        {texte.wip.zurueck}
       </Link>
       <Suspense fallback={<div className="player h-96 rounded-3xl" />}>
         <Detail params={params} />

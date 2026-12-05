@@ -1,3 +1,4 @@
+import { texte } from "@/content/texte";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -16,17 +17,17 @@ export const metadata: Metadata = {
 export default function IdsPage() {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-      <PageHeading title="Work in Progress">
-        <p>Unfertige Beats, Skizzen und Demos. Nicht in Suchmaschinen, aber jeder mit Link kann hören.</p>
+      <PageHeading title={texte.wip.titel}>
+        <p>{texte.wip.intro}</p>
       </PageHeading>
-      <Suspense fallback={<div className="player h-96 rounded-3xl" />}>
+      <Suspense fallback={<div className="player h-96" />}>
         <Playlist />
       </Suspense>
       <p className="mt-12 border-t border-line pt-4 text-sm text-muted">
         <Link href="/ids/upload" className="inline-flex min-h-11 items-center underline">
-          Track hochladen
+          {texte.wip.hochladen}
         </Link>{" "}
-        (nur mit Passwort)
+        {texte.wip.hochladenHinweis}
       </p>
     </main>
   );
@@ -39,10 +40,10 @@ async function Playlist() {
     return null;
   });
   if (!tracks) {
-    return <EmptyState title="Nicht erreichbar" description="Die Tracks konnten nicht geladen werden. Bitte die Seite neu laden." />;
+    return <EmptyState title={texte.wip.fehlerTitel} description={texte.wip.fehlerText} />;
   }
   if (!tracks.length) {
-    return <EmptyState title="Noch keine Tracks" description="Sobald etwas hochgeladen ist, steht es hier." />;
+    return <EmptyState title={texte.wip.leerTitel} description={texte.wip.leerText} />;
   }
   return <WipPlayer tracks={tracks.map(toPublicTrack)} />;
 }

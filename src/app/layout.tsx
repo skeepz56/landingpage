@@ -1,18 +1,19 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Big_Shoulders, JetBrains_Mono, Schibsted_Grotesk } from "next/font/google";
+import { Dela_Gothic_One, JetBrains_Mono, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { LightField } from "@/components/light-field";
 import { rootMetadata, siteConfig } from "@/config/site";
 
 // Eigene Variablennamen, damit sie nicht mit den Tailwind-Theme-Tokens kollidieren.
-const display = Big_Shoulders({ variable: "--font-big", subsets: ["latin"], style: ["normal"], display: "swap" });
+const display = Dela_Gothic_One({ variable: "--font-big", subsets: ["latin"], weight: "400", display: "swap" });
 const body = Schibsted_Grotesk({ variable: "--font-body", subsets: ["latin"], display: "swap" });
 const mono = JetBrains_Mono({ variable: "--font-code", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = rootMetadata();
-export const viewport: Viewport = { themeColor: "#0b0910" };
+export const viewport: Viewport = { themeColor: "#0e0c10" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#inhalt" className="skip-link">
           Zum Inhalt springen
         </a>
+        <LightField />
         <Suspense fallback={<div className="h-16" />}>
           <SiteHeader />
         </Suspense>

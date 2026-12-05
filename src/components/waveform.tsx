@@ -80,7 +80,7 @@ export function Waveform({ data, current, duration, label, onSeek }: Props) {
     const peak = envelope(data.peak, size.w * resolution, size.h);
     const rms = envelope(data.rms, size.w * resolution, size.h);
     const scale = 1 / resolution;
-    const paint = (from: number, to: number, peakColor: string, rmsColor: string) => {
+    const paint = (from: number, to: number, peakColor: string | CanvasGradient, rmsColor: string | CanvasGradient) => {
       ctx.save();
       ctx.beginPath();
       ctx.rect(from, 0, Math.max(0, to - from), size.h);
@@ -94,8 +94,14 @@ export function Waveform({ data, current, duration, label, onSeek }: Props) {
     };
 
     const played = size.w * progress;
-    paint(0, played, "#8fae3a", "#d2ff5a");
-    paint(played, size.w, "#4a4460", "#827a9e");
+    // Gespielter Teil im Wärmebild-Verlauf.
+    const heat = (alpha: string) => {
+      const gradient = ctx.createLinearGradient(0, 0, size.w * resolution, 0);
+      ["#a8a6ff", "#72f2f2", "#d2ff5a", "#ffa87a"].forEach((c, i) => gradient.addColorStop(i / 3, c + alpha));
+      return gradient;
+    };
+    paint(0, played, heat("99"), heat("ff"));
+    paint(played, size.w, "#463f52", "#7d7590");
     if (hover != null) {
       const x = size.w * hover;
       if (x > played) paint(played, x, "#6d6690", "#b9b0ff");

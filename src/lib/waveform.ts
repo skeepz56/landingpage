@@ -46,8 +46,13 @@ export function analyse(channels: Float32Array[], sampleRate: number, buckets = 
     }
   }
 
-  const body = stretch(full, 1.5);
-  const bass = stretch(low, 1.3);
+  // Ein Anteil linearer Pegel hält leise Intros und Outros sichtbar.
+  const keepQuiet = (values: number[], gamma: number) => {
+    const max = values.reduce((m, v) => Math.max(m, v), 0) || 1;
+    return stretch(values, gamma).map((v, i) => 0.75 * v + 0.25 * (values[i] / max));
+  };
+  const body = keepQuiet(full, 1.5);
+  const bass = keepQuiet(low, 1.3);
   const byte = (v: number) => Math.round(Math.min(1, v) * 255);
   return {
     peak: body.map((v, i) => byte(0.7 * bass[i] + 0.3 * v)),

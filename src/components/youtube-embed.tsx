@@ -16,7 +16,7 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority }: Props) {
   const [playing, setPlaying] = useState(false);
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-surface">
+    <div className="relative aspect-video w-full overflow-hidden rounded-md bg-surface">
       {playing ? (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`}
@@ -36,7 +36,7 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority }: Props) {
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
-          <span className="absolute bottom-3 left-3 grid size-12 place-items-center rounded-full bg-accent-2 text-bg">
+          <span className="absolute bottom-3 left-3 grid size-12 place-items-center rounded-md bg-accent-2 text-bg">
             <PlayIcon className="ml-0.5 size-5" />
           </span>
         </button>

@@ -1,3 +1,4 @@
+import { texte } from "@/content/texte";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -35,7 +36,7 @@ async function Detail({ params }: Props) {
 
   return (
     <>
-      <h1 className="break-words text-[clamp(2.8rem,9vw,6rem)] leading-[0.85]">{name}</h1>
+      <h1 className="thermal break-words text-[clamp(2.4rem,8vw,4.8rem)]">{name}</h1>
       {rest ? <p className="mt-3 text-lg text-muted">{rest}</p> : null}
       <p className="mt-2 font-mono text-sm text-muted">
         {formatBeatDate(beat.publishedAt)}
@@ -45,15 +46,12 @@ async function Detail({ params }: Props) {
         <YouTubeEmbed videoId={beat.youtubeId} title={beat.title} thumbnail={beat.thumbnail} priority />
       </div>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Link href="/kontakt" className="btn btn-lime">
-          Lizenz anfragen
-        </Link>
-        <a href={beat.youtubeUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
-          Auf YouTube öffnen <ExternalIcon />
+        <a href={beat.youtubeUrl} target="_blank" rel="noopener noreferrer" className="btn btn-lime">
+          {texte.beats.youtube} <ExternalIcon />
         </a>
       </div>
       <p className="mt-8 max-w-prose border-t border-line pt-4 text-sm text-muted">
-        „FREE“ im Titel ist keine vollständige Rechtezusage.
+        {texte.beats.hinweisFree}
       </p>
     </>
   );

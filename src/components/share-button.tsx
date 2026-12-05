@@ -2,37 +2,73 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ShareIcon } from "@/components/icons";
+import { texte } from "@/content/texte";
 
-export function ShareButton({ url, title }: { url: string; title: string }) {
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+/** Fallback für Browser, die die Clipboard-API sperren (z. B. In-App-Browser). */
+function copyViaSelection(value: string): boolean {
+  const area = document.createElement("textarea");
+  area.value = value;
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  const ok = document.execCommand("copy");
+  area.remove();
+  return ok;
+}
+
+async function copy(value: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(value);
+    return true;
+  } catch {
+    return copyViaSelection(value);
+  }
+}
+
+/** `path` statt fester Domain: der Link zeigt immer auf die Seite, auf der man gerade ist. */
+export function ShareButton({ path, title }: { path: string; title: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
+  const [url, setUrl] = useState("");
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   async function share() {
-    try {
-      if (navigator.share) {
-        await navigator.share({ title, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setState("copied");
-    } catch (error) {
-      if ((error as Error).name === "AbortError") return;
-      setState("failed");
-    }
+    const link = new URL(path, window.location.origin).href;
+    setUrl(link);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setState("idle"), 3000);
+    // System-Teilen nur auf Touch-Geräten; am Desktop ist Kopieren verlässlicher.
+    if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+      try {
+        await navigator.share({ title, url: link });
+        return;
+      } catch (error) {
+        if ((error as Error).name === "AbortError") return;
+      }
+    }
+    if (await copy(link)) {
+      setState("copied");
+      timer.current = window.setTimeout(() => setState("idle"), 2500);
+    } else {
+      setState("manual");
+    }
   }
 
   return (
     <>
-      <button type="button" onClick={share} className="btn btn-ghost btn-sm">
-        <ShareIcon /> {state === "copied" ? "Link kopiert" : "Teilen"}
+      <button type="button" onClick={share} className="btn-share" data-copied={state === "copied" || undefined}>
+        <span>
+          <ShareIcon /> {state === "copied" ? texte.wip.kopiert : texte.wip.teilen}
+        </span>
       </button>
-      <span role="status" className="text-sm text-muted">
-        {state === "failed" ? `Kopieren nicht möglich: ${url}` : <span className="sr-only">{state === "copied" ? "Link kopiert" : ""}</span>}
-      </span>
+      <span role="status" className="sr-only">{state === "copied" ? texte.wip.kopiert : ""}</span>
+      {state === "manual" ? (
+        <label className="block w-full text-sm text-muted">
+          {texte.wip.manuell}
+          <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} autoFocus className="field mt-1 font-mono text-sm" />
+        </label>
+      ) : null}
     </>
   );
 }

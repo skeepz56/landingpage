@@ -59,7 +59,7 @@ export function UploadForm() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? `Fehler ${res.status}`);
-      setDone({ url: body.shareUrl, title });
+      setDone({ url: new URL(new URL(body.shareUrl, location.origin).pathname, location.origin).href, title });
       form.reset();
     } catch (err) {
       console.error(err);
@@ -98,11 +98,11 @@ export function UploadForm() {
       <p role="status" className="sr-only">{busy ?? (done ? "Hochgeladen" : "")}</p>
       {error ? <p role="alert" className="text-danger">{error}</p> : null}
       {done ? (
-        <div className="rounded-2xl border border-accent-2 p-4">
+        <div className="rounded-lg border border-accent-2 p-4">
           <p className="font-semibold">Hochgeladen. Dein Link für Freunde:</p>
           <p className="mt-2 break-all font-mono text-sm text-accent-2">{done.url}</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <ShareButton url={done.url} title={done.title} />
+            <ShareButton path={new URL(done.url).pathname} title={done.title} />
             <Link href="/ids" className="btn btn-ghost btn-sm">Zur Playlist</Link>
           </div>
         </div>

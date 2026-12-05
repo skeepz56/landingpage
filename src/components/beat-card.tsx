@@ -8,7 +8,7 @@ export function BeatCard({ beat }: { beat: Beat }) {
   return (
     <article className="flex h-full flex-col">
       <YouTubeEmbed videoId={beat.youtubeId} title={beat.title} thumbnail={beat.thumbnail} />
-      <h3 className="mt-3 break-words text-3xl italic">
+      <h3 className="mt-3 break-words text-xl">
         <Link href={`/beats/${beat.slug}`} className="hover:text-accent-2">
           {name}
         </Link>
@@ -16,7 +16,7 @@ export function BeatCard({ beat }: { beat: Beat }) {
       {rest ? <p className="mt-1 line-clamp-2 text-sm text-muted">{rest}</p> : null}
       <p className="mt-auto flex items-center gap-3 pt-2 font-mono text-xs text-muted">
         {formatBeatDate(beat.publishedAt)}
-        {beat.free ? <span className="rounded-full bg-accent-2 px-2 py-0.5 font-bold text-bg">FREE</span> : null}
+        {beat.free ? <span className="rounded-sm bg-accent-2 px-1.5 py-0.5 font-bold text-bg">FREE</span> : null}
       </p>
     </article>
   );

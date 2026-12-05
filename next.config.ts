@@ -8,7 +8,11 @@ const nextConfig: NextConfig = {
     remotePatterns: [{ protocol: "https", hostname: "i.ytimg.com", pathname: "/vi/**" }],
   },
   async redirects() {
-    return [{ source: "/ids/wip", destination: "/ids", permanent: false }];
+    return [
+      { source: "/ids/wip", destination: "/ids", permanent: false },
+      { source: "/kontakt", destination: "/", permanent: false },
+      { source: "/impressum", destination: "/", permanent: false },
+    ];
   },
   async headers() {
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];

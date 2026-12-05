@@ -1,21 +1,17 @@
 import { ImageResponse } from "next/og";
+import { texte } from "@/content/texte";
 
-export const alt = "skeepz: Beats, die drücken.";
+export const alt = "skeepz Beats";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default function OpengraphImage() {
-  const bars = [30, 62, 48, 86, 56, 100, 40, 74, 52, 92, 34, 66, 80, 44, 70, 38, 88, 50, 60, 28];
+  const glow = "0 0 6px #bff6ff, 0 0 24px #5fe8ff, 0 0 52px #6dff5a, 0 0 96px #ff6a5a";
   return new ImageResponse(
     (
-      <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: "100%", height: "100%", background: "#0b0910", color: "#f6f3ff", padding: 72 }}>
-        <div style={{ display: "flex", fontSize: 190, color: "#d2ff5a" }}>skeepz</div>
-        <div style={{ display: "flex", alignItems: "flex-end", gap: 12, height: 180 }}>
-          {bars.map((h, i) => (
-            <div key={i} style={{ display: "flex", width: 41, height: `${h}%`, background: "#b9b0ff" }} />
-          ))}
-        </div>
-        <div style={{ display: "flex", fontSize: 52 }}>Beats, die drücken.</div>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 40, width: "100%", height: "100%", background: "radial-gradient(circle at 100% 0%, #5b46c9 0%, #0e0c10 55%)", color: "#f6f3ff" }}>
+        <div style={{ display: "flex", fontSize: 230, color: "#0e0c10", textShadow: glow }}>SKEEPZ</div>
+        <div style={{ display: "flex", fontSize: 54 }}>{`${texte.start.titelZeile1} ${texte.start.titelZeile2}`}</div>
       </div>
     ),
     size,

@@ -6,6 +6,7 @@ import { Waveform, formatTime } from "@/components/waveform";
 import { ShareButton } from "@/components/share-button";
 import { BackIcon, DownloadIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, VolumeIcon } from "@/components/icons";
 import { decodeAudio } from "@/lib/waveform";
+import { reactive } from "@/lib/reactive";
 import type { WaveformData, WipTrack } from "@/lib/types";
 import { siteConfig } from "@/config/site";
 
@@ -160,7 +161,7 @@ export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
     <div className="space-y-6">
       <section
         aria-label={`Player: ${track.title}`}
-        className="player rounded-3xl p-4 sm:p-7"
+        className="player halo p-4 sm:p-7"
         onKeyDown={(e) => {
           const target = e.target as HTMLElement;
           if (target.closest("input, a")) return;
@@ -171,7 +172,7 @@ export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
         }}
       >
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-          <h2 className="min-w-0 break-words text-3xl italic sm:text-5xl">{track.title}</h2>
+          <h2 className="min-w-0 break-words text-2xl sm:text-4xl">{track.title}</h2>
           <p className="font-mono text-xs text-muted">
             {track.format.toUpperCase()} · {formatDate(track.uploadedAt)}
           </p>
@@ -227,14 +228,14 @@ export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
           </div>
         </div>
 
-        <p role="status" className="mt-2 min-h-5 text-center text-sm text-muted">
+        <p role="status" className={failed || loading ? "mt-2 text-center text-sm text-muted" : "sr-only"}>
           {failed ? <span className="text-danger">Audio konnte nicht geladen werden. Seite neu laden und erneut versuchen.</span> : loading ? "Lädt…" : ""}
         </p>
 
-        {track.notes ? <p className="mt-2 max-w-prose whitespace-pre-line text-muted">{track.notes}</p> : null}
+        {track.notes ? <p className="mt-3 max-w-prose whitespace-pre-line text-muted">{track.notes}</p> : null}
 
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <ShareButton url={`${siteConfig.url}/ids/wip/${track.slug}`} title={track.title} />
+        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
+          <ShareButton path={`/ids/wip/${track.slug}`} title={track.title} />
           {track.download ? (
             <a href={`${audioUrl(track.slug)}?download=1`} className="btn btn-ghost btn-sm">
               <DownloadIcon /> Herunterladen
@@ -246,8 +247,8 @@ export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
           ref={audioRef}
           src={audioUrl(track.slug)}
           preload="metadata"
-          onPlay={() => { setPlaying(true); setFailed(false); }}
-          onPause={() => { setPlaying(false); setLoading(false); }}
+          onPlay={(e) => { reactive.playing(e.currentTarget); setPlaying(true); setFailed(false); }}
+          onPause={(e) => { reactive.stopped(e.currentTarget); setPlaying(false); setLoading(false); }}
           onWaiting={() => setLoading(true)}
           onPlaying={() => setLoading(false)}
           onCanPlay={() => setLoading(false)}
