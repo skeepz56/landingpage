@@ -17,10 +17,11 @@ Stand: 2026-12-05
 - GitHub: `gh` angemeldet als `skeepz56`, Git-User gesetzt (noreply-Adresse).
 - GitHub-Repo öffentlich: <https://github.com/skeepz56/landingpage>
 - Erster Commit `7af425f` auf `main`, gepusht.
+- Vercel-Konto mit GitHub verbunden (Login Connection + GitHub App installiert).
+- `vercel git connect` erfolgreich: **Auto-Deploy bei Push auf `main`** getestet (Push `247c653` → neuer Produktions-Build).
 
 ## Offen
 
-- [ ] Vercel-Konto mit GitHub verbinden (Login Connection), dann `vercel git connect`
 - [ ] Vercel-MCP autorisieren (`opencode mcp auth vercel`)
 - [ ] Branding/Texte durch echte Inhalte ersetzen
 - [ ] Optional: eigene Domain verbinden
