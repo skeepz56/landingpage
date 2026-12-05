@@ -272,6 +272,30 @@ body::after {
 .ctl-main { width: 4rem; height: 4rem; background: var(--color-accent-2); color: var(--color-accent-ink); }
 .ctl-main:hover { transform: scale(1.06); }
 
+/* Schwebende Mini-Leiste: eigenständige Bubble mit Abstand zum Rand */
+.mini-player {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 55;
+  width: min(38rem, calc(100% - 1.5rem));
+  translate: -50% 0;
+  border: 1px solid hsl(calc(var(--hue, 0) + 241) 70% 74% / 0.55);
+  border-radius: 1.5rem;
+  background: rgb(23 20 27 / 0.92);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 10px 30px rgb(0 0 0 / 0.55),
+    0 4px calc(32px + var(--beat, 0) * 40px) hsl(calc(var(--hue, 0) + 241) 90% 62% / calc(0.28 + var(--beat, 0) * 0.35));
+  animation: mini-in 260ms var(--ease-out);
+}
+.mini-player .ctl { border-radius: 999px; }
+.mini-player .ctl-main { width: 3rem; height: 3rem; border-radius: 999px; }
+.mini-player .volume-range { height: 1.25rem; width: 100%; }
+@keyframes mini-in {
+  from { opacity: 0; translate: -50% 1rem; }
+}
+
 .track-row { display: flex; align-items: center; border-radius: 0.4rem; color: var(--color-ink); }
 .track-row:hover { background: var(--color-surface); }
 .track-row.is-active { background: var(--color-surface); color: var(--color-accent-2); }

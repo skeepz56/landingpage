@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { reactive } from "@/lib/reactive";
 import { bpm } from "@/content/bpm";
+import { WIP_PLAY_EVENT, usePlayer } from "@/components/player-provider";
 import { PlayIcon } from "@/components/icons";
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
 export function YouTubeEmbed({ videoId, title, thumbnail, priority }: Props) {
   const [playing, setPlaying] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
+  const { pause } = usePlayer();
 
   // Status und Position des Players mitlesen (Protokoll der YouTube-iframe-API).
   useEffect(() => {
@@ -38,6 +40,11 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority }: Props) {
       }
     };
     window.addEventListener("message", onMessage);
+    // Nie zwei Quellen gleichzeitig: Video und WIP-Track pausieren sich gegenseitig.
+    pause();
+    const stopVideo = () =>
+      frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "pauseVideo", args: [] }), "https://www.youtube-nocookie.com");
+    window.addEventListener(WIP_PLAY_EVENT, stopVideo);
     // Der Player antwortet erst, wenn er geladen ist: kurz wiederholt anmelden.
     let tries = 0;
     const hello = window.setInterval(() => {
@@ -46,10 +53,11 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority }: Props) {
     }, 500);
     return () => {
       window.removeEventListener("message", onMessage);
+      window.removeEventListener(WIP_PLAY_EVENT, stopVideo);
       window.clearInterval(hello);
       reactive.videoStopped(videoId);
     };
-  }, [playing, videoId]);
+  }, [playing, videoId, pause]);
 
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-md bg-surface">
