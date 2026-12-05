@@ -19,10 +19,10 @@ Stand: 2026-12-05
 - Erster Commit `7af425f` auf `main`, gepusht.
 - Vercel-Konto mit GitHub verbunden (Login Connection + GitHub App installiert).
 - `vercel git connect` erfolgreich: **Auto-Deploy bei Push auf `main`** getestet (Push `247c653` → neuer Produktions-Build).
+- Vercel-MCP autorisiert und in OpenCode nutzbar (`tools.vercel.*`).
 
 ## Offen
 
-- [ ] Vercel-MCP autorisieren (`opencode mcp auth vercel`)
 - [ ] Branding/Texte durch echte Inhalte ersetzen
 - [ ] Optional: eigene Domain verbinden
 - [ ] Optional: Impressum/Datenschutz ergänzen (bei öffentlicher Seite in Deutschland relevant)
