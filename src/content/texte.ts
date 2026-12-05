@@ -12,13 +12,13 @@ export const texte = {
 
   start: {
     titelZeile1: "Beats,",
-    titelZeile2: "die drücken.",
-    intro: "Alles von meinem YouTube-Kanal, plus Skizzen, die noch nicht fertig sind.",
+    titelZeile2: "Musik & mehr.",
+    intro: "Alle was auf YouTube läuft und unveröffentlichte Tracks.",
     knopfBeats: "Alle Beats",
     knopfWip: "Work in Progress",
     neuesterBeat: "Neuester Beat",
     ueberschriftBeats: "Frisch vom Kanal",
-    ueberschriftWip: "Rohe Skizzen",
+    ueberschriftWip: "IDs - Work in Progress - Demos",
     textWip: "Demos und Halbfertiges. Hören, teilen, Feedback schicken.",
     knopfAlleWip: "Alle WIPs",
     wipLeer: "Gerade liegt nichts in der Werkstatt.",
@@ -34,14 +34,14 @@ export const texte = {
 
   wip: {
     titel: "Work in Progress",
-    intro: "Unfertige Beats, Skizzen und Demos. Nicht in Suchmaschinen, aber jeder mit Link kann hören.",
+    intro: "Unfertige Beats, Skizzen und Demos. Teilbar per Link.",
     hochladen: "Track hochladen",
     hochladenHinweis: "(nur mit Passwort)",
     leerTitel: "Noch keine Tracks",
     leerText: "Sobald etwas hochgeladen ist, steht es hier.",
     fehlerTitel: "Nicht erreichbar",
     fehlerText: "Die Tracks konnten nicht geladen werden. Bitte die Seite neu laden.",
-    einzelHinweis: "Unfertiger Stand. Bitte nicht weiterveröffentlichen, die Rechte bleiben bei skeepz.",
+    einzelHinweis: "Unfertiger Stand. Nicht weiterveröffentlichen, die Rechte bleiben bei skeepz.",
     zurueck: "Alle WIP-Tracks",
     teilen: "Link teilen",
     kopiert: "Link kopiert",
