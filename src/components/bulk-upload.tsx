@@ -145,6 +145,7 @@ export function BulkUpload({
         listed: row.listed,
         duration: analysis?.duration,
         waveform: analysis?.waveform,
+        loudness: analysis?.waveform.loudness,
       });
     } catch (error) {
       // Audio fehlt doch: beim nächsten Versuch neu hochladen.

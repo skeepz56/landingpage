@@ -22,6 +22,9 @@ export function analyse(channels: Float32Array[], sampleRate: number, buckets = 
   // Zweistufiger Tiefpass bei 150 Hz.
   const k = 1 - Math.exp((-2 * Math.PI * 150) / sampleRate);
   const state = channels.map(() => [0, 0]);
+  // Gesamt-RMS der ganzen Datei für die Lautheitsangleichung beim A/B-Vergleich.
+  let totalSum = 0;
+  let totalCount = 0;
 
   for (let i = 0; i < buckets; i++) {
     const start = Math.floor((i * length) / buckets);
@@ -40,6 +43,8 @@ export function analyse(channels: Float32Array[], sampleRate: number, buckets = 
         count++;
       }
     });
+    totalSum += sum;
+    totalCount += count;
     if (count) {
       full[i] = Math.sqrt(sum / count);
       low[i] = Math.sqrt(sumLow / count);
@@ -57,6 +62,7 @@ export function analyse(channels: Float32Array[], sampleRate: number, buckets = 
   return {
     peak: body.map((v, i) => byte(0.7 * bass[i] + 0.3 * v)),
     rms: body.map((v, i) => byte(0.5 * Math.min(v, 0.7 * bass[i] + 0.3 * v))),
+    loudness: totalCount ? Math.round(Math.sqrt(totalSum / totalCount) * 1e5) / 1e5 : 0,
   };
 }
 

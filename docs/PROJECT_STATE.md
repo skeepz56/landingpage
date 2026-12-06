@@ -74,7 +74,15 @@ Stand: 2026-12-06
   mindestens einen Parameter (Platzhalter `__leer__`/`0` ohne Daten, 404 per `notFound()`); „Stunden Musik“ nur, wenn jeder Beat eine Länge hat (Länge kommt nur aus der YouTube Data API;
   der Beat-Cache `site/beats-cache.json` füllt sich damit nach dem nächsten API-Lauf); Radio kennt keinen YouTube-Fehlerfall (ein nicht abspielbares Video bleibt stehen, „Nächster“ hilft).
 
+- Branch `feat/katalog-paket-i`: A/B-Vergleich zweier Versionen (zwei synchrone audio-Elemente, 10-ms-Überblendung, Taste A/B, Lautheitsangleichung über `loudness` je Version),
+  persönliche Tapes (`/t/<id>`, `ids/tapes/`, Audio über `?t=`, Hörzähler `stats:tape:<id>`, OG-Bild), Owner-Dashboard mit Kacheln und Aufräumen verwaister Uploads
+  (`POST /api/ids/cleanup`, Vorschau, Löschen erst mit `confirm`), Owner-Login per HttpOnly-Cookie (12 h, HMAC, Origin-Prüfung; Datenschutztext ergänzt) und Anhänge/Downloads je Track
+  (`files` in meta.json, `/stash/wip/<id>/files/<name>`). Daten und Routen: docs/IDS_UPLOAD.md. Lokal geprüft: Lint, tsc, Tests, Build, Statuscodes per curl.
+  Nicht gegen echten Blob-Speicher/Upstash, nicht auf echtem iPhone/Safari und nicht im Browser mit echten Versionen geprüft (A/B-Wiedergabe, Cookie-Login, Uploads von 500 MB).
+  Bewusst offen: Downloads erscheinen nur auf Einzelseiten (nicht auf `/t/`); der Beat-Angaben-Editor nutzt weiter das Passwortfeld statt des Cookies.
+
 ## Offen
+- [ ] Paket I auf dem Vorschau-Deployment prüfen: Cookie-Login (HTTPS, Abmelden), A/B-Vergleich (Chrome, Safari, iPhone), Tape anlegen/anhören/ablaufen, Anhänge hochladen/freigeben/laden, Dashboard, Aufräumen (nur mit Vorschau beginnen)
 - [ ] Paket H auf dem Vorschau-Deployment prüfen: Beat-Angaben speichern (echter Blob), Filter, Serien/Collabs, Radio mit Autoplay (Safari/iOS), Visualizer-Vollbild, Demnächst-Countdown
 - [ ] Beat-Angaben, `src/content/about.ts` und `src/content/timeline.ts` vom Owner füllen lassen
 - [ ] Paket G auf dem Vorschau-Deployment prüfen: Mini-Player mobil (Tippen, Wischen, Fokus), Waveform-Entwicklung und Playhead-Glow, Statusfilter, Marker/Lyrics, „Gerade dran“, `/feed.xml` mit echten Stash-Tracks

@@ -17,6 +17,7 @@ import {
   markersToText,
 } from "@/lib/wip-format";
 import { TrackLinks, StatLine } from "@/components/track-links";
+import { TrackFiles } from "@/components/track-files";
 import { TrackVersions } from "@/components/track-versions";
 import type { OwnerStats, OwnerTrack } from "@/lib/types";
 
@@ -286,6 +287,7 @@ function TrackItem({
       )}
       {error ? <p role="alert" className="mt-3 text-danger">{error}</p> : null}
       {mode === "view" ? <TrackVersions track={track} requirePassword={requirePassword} announce={announce} onChanged={onSaved} /> : null}
+      {mode === "view" ? <TrackFiles track={track} requirePassword={requirePassword} announce={announce} onChanged={onSaved} /> : null}
       {mode === "view" ? <TrackLinks track={track} stats={stats} requirePassword={requirePassword} announce={announce} /> : null}
     </li>
   );

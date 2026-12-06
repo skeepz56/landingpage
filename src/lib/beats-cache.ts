@@ -53,3 +53,16 @@ export async function writeBeatsCache(beats: Beat[]): Promise<void> {
     console.error("Beat-Cache nicht schreibbar", error instanceof Error ? error.message : "");
   }
 }
+
+/** Nur für das Owner-Dashboard: wann der Cache zuletzt geändert wurde (null, wenn es ihn nicht gibt). */
+export async function readBeatsCacheSavedAt(): Promise<string | null> {
+  if (!token()) return null;
+  try {
+    const res = await get(PATH, { access: "private", token: token(), useCache: false });
+    if (!res || res.statusCode !== 200) return null;
+    const value = JSON.parse(await new Response(res.stream).text()) as { savedAt?: unknown };
+    return typeof value.savedAt === "string" ? value.savedAt : null;
+  } catch {
+    return null;
+  }
+}

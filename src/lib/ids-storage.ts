@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { cacheLife, cacheTag } from "next/cache";
 import { BlobNotFoundError, del, get, head, list, put } from "@vercel/blob";
-import { AUDIO_TYPES, SHARE_PREFIX, WIP_PREFIX, audioPathFor, isSlug, versionPathFor, type WipFormat } from "@/lib/wip-format";
+import { AUDIO_TYPES, SHARE_PREFIX, WIP_PREFIX, audioPathFor, filePathFor, isFileName, isSlug, versionPathFor, fileExtOf, FILE_TYPES, type WipFormat } from "@/lib/wip-format";
 import type { Share } from "@/lib/shares";
 import type { OwnerTrack, WaveformData, WipTrack } from "@/lib/types";
 import {
@@ -10,9 +10,13 @@ import {
   parseMeta,
   serializeVersions,
   sparkline,
+  fileAccess,
   withCurrent,
+  withFile,
+  withFileDownloadable,
   withVersion,
   withVersionNote,
+  withoutFile,
   withoutVersion,
   type WipMeta,
   type WipVersion,
@@ -45,6 +49,8 @@ export function toPublicTrack(m: WipMeta, withVersions = false): WipTrack {
     // Lyrics und Credits nur auf Einzelseiten, damit die Playlist schlank bleibt.
     lyrics: withVersions ? m.lyrics : undefined,
     credits: withVersions && m.credits.length ? m.credits : undefined,
+    // Nur freigegebene Anhänge, nur auf Einzelseiten.
+    files: withVersions && m.files.some((f) => f.downloadable) ? m.files.filter((f) => f.downloadable).map(({ name, sizeBytes }) => ({ name, sizeBytes })) : undefined,
     spark: sparkline(cur.waveform),
     duration: cur.duration,
     waveform: cur.waveform,
@@ -53,7 +59,7 @@ export function toPublicTrack(m: WipMeta, withVersions = false): WipTrack {
     // Explizit angefragte Version, damit ein Wechsel der aktuellen Version nie aus dem Browser-Cache kommt.
     audioVersion: multi || cur.n !== 1 ? cur.n : undefined,
     versions: withVersions && multi
-      ? m.versions.map(({ n, format, uploadedAt, note, duration, waveform }) => ({ n, format, uploadedAt, note, duration, waveform }))
+      ? m.versions.map(({ n, format, uploadedAt, note, duration, waveform, loudness }) => ({ n, format, uploadedAt, note, duration, waveform, loudness }))
       : undefined,
   };
 }
@@ -79,6 +85,7 @@ export function toOwnerTrack(m: WipMeta): OwnerTrack {
     openLink,
     shares,
     versions: m.versions.map(({ n, format, uploadedAt, note, duration, sizeBytes }) => ({ n, format, uploadedAt, note, duration, sizeBytes })),
+    files: m.files.map(({ name, sizeBytes, downloadable }) => ({ name, sizeBytes, downloadable })),
     current: cur.n,
     nextVersion: nextVersionNumber(m),
   };
@@ -166,6 +173,7 @@ const storedBase = (m: WipMeta) => ({
   lyrics: m.lyrics,
   credits: m.credits.length ? m.credits : undefined,
   markers: m.markers.length ? m.markers : undefined,
+  files: m.files.length ? m.files : undefined,
 });
 
 /** Bestandstracks kennen den Pfad ihrer ersten Version nicht: einmal im Speicher nachsehen. */
@@ -200,6 +208,7 @@ export async function saveWipMeta(input: {
   listed: boolean;
   duration?: number;
   waveform?: WaveformData;
+  loudness?: number;
 }): Promise<boolean> {
   const path = audioPathFor(input.slug, input.format);
   let sizeBytes: number;
@@ -219,6 +228,7 @@ export async function saveWipMeta(input: {
     duration: input.duration,
     waveform: input.waveform,
     sizeBytes,
+    loudness: input.loudness,
   };
   const base: WipMeta = {
     slug: input.slug,
@@ -236,6 +246,7 @@ export async function saveWipMeta(input: {
     lyrics: previous?.lyrics,
     credits: previous?.credits ?? [],
     markers: previous?.markers ?? [],
+    files: previous?.files ?? [],
     versions: previous?.versions ?? [version],
     current: previous?.current ?? 1,
     lastN: previous?.lastN ?? 1,
@@ -260,7 +271,7 @@ async function commitVersions(raw: Record<string, unknown>, meta: WipMeta): Prom
  */
 export async function saveWipVersion(
   slug: string,
-  input: { n: number; format: WipFormat; note?: string; duration?: number; waveform?: WaveformData },
+  input: { n: number; format: WipFormat; note?: string; duration?: number; waveform?: WaveformData; loudness?: number },
 ): Promise<VersionResult> {
   const raw = await readRawMeta(slug);
   const meta = raw ? parseMeta(slug, raw) : null;
@@ -288,6 +299,7 @@ export async function saveWipVersion(
     duration: input.duration,
     waveform: input.waveform,
     sizeBytes,
+    loudness: input.loudness,
   });
   return { meta: await commitVersions(raw, next) };
 }
@@ -382,11 +394,11 @@ export async function deleteWip(slug: string, onlyOrphan = false): Promise<"dele
  * Audio-Stream aus dem privaten Store; reicht Range-Anfragen durch (Springen im Track).
  * Ohne version die aktuelle Version. null, wenn Track oder Version fehlen oder der Zugriff gesperrt ist.
  */
-export async function openWipAudio(slug: string, range: string | null, share: Share | null = null, version?: number) {
+export async function openWipAudio(slug: string, range: string | null, share: Share | null = null, version?: number, viaTape = false) {
   const meta = await readWipMeta(slug);
   if (!meta) return null;
-  // Gesperrter offener Link: nur mit gültigem persönlichem Link genau dieses Tracks (vom Aufrufer geprüft).
-  if (!meta.openLink && !share) return null;
+  // Gesperrter offener Link: nur mit gültigem persönlichem Link oder Tape genau dieses Tracks (vom Aufrufer geprüft).
+  if (!meta.openLink && !share && !viaTape) return null;
   const v = version === undefined ? currentVersion(meta) : meta.versions.find((x) => x.n === version);
   if (!v) return null;
   const pathname = await versionPath(meta, v);
@@ -403,9 +415,71 @@ export async function openWipAudio(slug: string, range: string | null, share: Sh
     contentType: AUDIO_TYPES[v.format],
     contentRange: res.headers.get("content-range"),
     contentLength: res.headers.get("content-length"),
-    // Über einen persönlichen Link entscheidet dessen Download-Freigabe.
-    downloadable: share ? share.download : meta.download,
-    viaShare: !!share,
+    // Über einen persönlichen Link entscheidet dessen Download-Freigabe; über einen Tape gibt es nie Download.
+    downloadable: share ? share.download : viaTape ? false : meta.download,
+    viaShare: !!share || viaTape,
     filename: `${name}${meta.versions.length > 1 ? `_v${v.n}` : ""}.${v.format}`,
   };
+}
+
+export type FileResult = { meta: WipMeta } | { error: "track" | "file" | "invalid" | "limit" };
+
+/** Schreibt meta.json mit den neuen Anhängen; übrige Felder aus `raw` bleiben. */
+async function commitFiles(raw: Record<string, unknown>, meta: WipMeta): Promise<WipMeta> {
+  await writeMeta(meta.slug, { ...raw, files: meta.files.length ? meta.files : undefined });
+  return meta;
+}
+
+/**
+ * Trägt einen bereits direkt hochgeladenen Anhang ein (Größe aus dem Speicher, nicht vom Browser).
+ * Wiederholbar: derselbe Name ersetzt den Eintrag und behält die Freigabe. Neu hochgeladene Dateien sind nicht freigegeben.
+ */
+export async function addWipFile(slug: string, name: string): Promise<FileResult> {
+  const ext = isFileName(name) ? fileExtOf(name) : null;
+  const raw = await readRawMeta(slug);
+  const meta = raw ? parseMeta(slug, raw) : null;
+  if (!raw || !meta) return { error: "track" };
+  if (!ext) return { error: "invalid" };
+  const path = filePathFor(slug, name);
+  let sizeBytes: number;
+  try {
+    sizeBytes = (await head(path, { token: token() })).size;
+  } catch (error) {
+    if (error instanceof BlobNotFoundError) return { error: "file" };
+    throw error;
+  }
+  const next = withFile(meta, { name, path, sizeBytes, contentType: FILE_TYPES[ext] });
+  return next ? { meta: await commitFiles(raw, next) } : { error: "limit" };
+}
+
+export async function setWipFileDownloadable(slug: string, name: string, downloadable: boolean): Promise<FileResult> {
+  const raw = await readRawMeta(slug);
+  const meta = raw ? parseMeta(slug, raw) : null;
+  if (!raw || !meta) return { error: "track" };
+  const next = withFileDownloadable(meta, name, downloadable);
+  return next ? { meta: await commitFiles(raw, next) } : { error: "file" };
+}
+
+/** Erst der Eintrag, dann die Datei: bricht es ab, bleibt höchstens eine unsichtbare Datei (der Aufräum-Lauf findet sie). */
+export async function deleteWipFile(slug: string, name: string): Promise<FileResult> {
+  const raw = await readRawMeta(slug);
+  const meta = raw ? parseMeta(slug, raw) : null;
+  if (!raw || !meta) return { error: "track" };
+  const file = meta.files.find((f) => f.name === name);
+  const next = withoutFile(meta, name);
+  if (!file || !next) return { error: "file" };
+  await commitFiles(raw, next);
+  await del(file.path, { token: token() });
+  return { meta: next };
+}
+
+/** Anhang als Stream; null, wenn es ihn nicht gibt oder der Zugang nicht reicht (Aufrufer prüft Link bzw. Tape vorher). */
+export async function openWipFile(slug: string, name: string, ctx: { shareDownload: boolean | null; tape: boolean }) {
+  if (!isSlug(slug) || !isFileName(name)) return null;
+  const meta = await readWipMeta(slug);
+  const file = meta?.files.find((f) => f.name === name);
+  if (!meta || !fileAccess(meta, file, ctx) || !file) return null;
+  const res = await get(file.path, { access: "private", token: token() });
+  if (!res || res.statusCode !== 200) return null;
+  return { stream: res.stream, contentType: file.contentType, contentLength: res.headers.get("content-length"), name: file.name };
 }

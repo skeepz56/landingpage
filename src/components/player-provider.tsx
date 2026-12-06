@@ -27,6 +27,7 @@ const KEY_TOGGLE = ["k", " "] as const;
 const KEY_MUTE = ["m"] as const;
 export const PLAYER_SHORTCUTS = [
   { action: "toggle", keys: KEY_TOGGLE },
+  { action: "ab", keys: ["a", "b"] },
   { action: "mute", keys: KEY_MUTE },
   { action: "seek", keys: ["ArrowLeft", "ArrowRight"] },
   { action: "seekBig", keys: ["PageDown", "PageUp"] },
@@ -39,15 +40,22 @@ export const WIP_PLAY_EVENT = "skeepz:wip-play";
  * Mit `k` (persönlicher Link) hängt der Token an, mit `v` die Version; ohne beides bleibt es die offene Adresse
  * (= aktuelle Version).
  */
-export const audioUrl = (slug: string, k?: string, v?: number) => {
-  const query = [k && `k=${k}`, v && `v=${v}`].filter(Boolean).join("&");
+export const audioUrl = (slug: string, k?: string, v?: number, t?: string) => {
+  const query = [k && `k=${k}`, v && `v=${v}`, t && `t=${t}`].filter(Boolean).join("&");
   return `/stash/wip/${slug}/audio${query ? `?${query}` : ""}`;
 };
 
 export const audioDownloadUrl = (slug: string, k?: string, v?: number) => `${audioUrl(slug, k, v)}${k || v ? "&" : "?"}download=1`;
 
-/** Adresse der Track-Seite: persönlicher Link oder offene Adresse. */
-export const trackPath = (t: { slug: string; shareToken?: string }) => (t.shareToken ? `/s/${t.shareToken}` : `/stash/wip/${t.slug}`);
+/** Download-Adresse eines freigegebenen Anhangs; `k` (persönlicher Link) oder `t` (Tape) belegen den Zugang, wenn der offene Link aus ist. */
+export const fileUrl = (slug: string, name: string, k?: string, t?: string) => {
+  const query = [k && `k=${k}`, t && `t=${t}`].filter(Boolean).join("&");
+  return `/stash/wip/${slug}/files/${encodeURIComponent(name)}${query ? `?${query}` : ""}`;
+};
+
+/** Adresse der Track-Seite: persönlicher Link, Tape oder offene Adresse. */
+export const trackPath = (t: { slug: string; shareToken?: string; tapeId?: string }) =>
+  t.shareToken ? `/s/${t.shareToken}` : t.tapeId ? `/t/${t.tapeId}` : `/stash/wip/${t.slug}`;
 
 /**
  * Wiedergabeposition als externer Store: Nur Zeitanzeige, Waveform und Mini-Leiste lesen sie
@@ -92,7 +100,7 @@ function usePlayerInternals() {
   const queueRef = useRef<WipTrack[]>([]);
   const lastSync = useRef(0);
   /** Hörzähler: pro geladenem Track einmal Start und je Meilenstein einmal (Seek zählt nicht). */
-  const listenRef = useRef<{ slug: string; k?: string; sent: Set<string>; last: number } | null>(null);
+  const listenRef = useRef<{ slug: string; k?: string; t?: string; sent: Set<string>; last: number } | null>(null);
   const [slug, setSlug] = useState<string | null>(null);
   const [queue, setQueue] = useState<WipTrack[]>([]);
   /** true, sobald etwas abgespielt wurde (bis die Mini-Leiste geschlossen wird). */
@@ -119,7 +127,7 @@ function usePlayerInternals() {
     queueRef.current = list;
     setQueue(list);
     const wanted = list.find((t) => t.slug === next);
-    const src = audioUrl(next, wanted?.shareToken, wanted?.audioVersion);
+    const src = audioUrl(next, wanted?.shareToken, wanted?.audioVersion, wanted?.tapeId);
     if (slugRef.current === next && srcRef.current === src && !audio.error) return;
     slugRef.current = next;
     srcRef.current = src;
@@ -128,7 +136,7 @@ function usePlayerInternals() {
     setMediaDuration(undefined);
     setFailed(false);
     setEnded(false);
-    listenRef.current = { slug: next, k: wanted?.shareToken, sent: new Set(), last: 0 };
+    listenRef.current = { slug: next, k: wanted?.shareToken, t: wanted?.tapeId, sent: new Set(), last: 0 };
     audio.src = src;
     reactive.track(wanted?.waveform);
   }, []);
@@ -300,7 +308,7 @@ function usePlayerInternals() {
         const l = listenRef.current;
         if (l && !l.sent.has("start")) {
           l.sent.add("start");
-          sendListen(l.slug, l.k, "start");
+          sendListen(l.slug, l.k, "start", l.t);
         }
         reactive.playing(e.currentTarget);
         window.dispatchEvent(new Event(WIP_PLAY_EVENT));
@@ -336,7 +344,7 @@ function usePlayerInternals() {
           for (const m of ["25", "50", "75"] as const) {
             if (currentTime / total >= Number(m) / 100 && !l.sent.has(m)) {
               l.sent.add(m);
-              if (natural) sendListen(l.slug, l.k, m);
+              if (natural) sendListen(l.slug, l.k, m, l.t);
             }
           }
         }
@@ -350,7 +358,7 @@ function usePlayerInternals() {
         const l = listenRef.current;
         if (l && !l.sent.has("100")) {
           l.sent.add("100");
-          sendListen(l.slug, l.k, "100");
+          sendListen(l.slug, l.k, "100", l.t);
         }
         const list = queueRef.current;
         const hasNext = list.findIndex((t) => t.slug === slugRef.current) < list.length - 1;

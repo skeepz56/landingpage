@@ -5,12 +5,14 @@ import { Waveform, formatTime } from "@/components/waveform";
 import { CopyLinkButton, ShareButton } from "@/components/share-button";
 import Link from "next/link";
 import { ArrowIcon, BackIcon, DownloadIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, VolumeIcon } from "@/components/icons";
+import { AbCompare } from "@/components/ab-compare";
 import { Spark } from "@/components/spark";
 import { StatusLabel } from "@/components/status-label";
 import { Equalizer } from "@/components/equalizer";
 import { texte } from "@/content/texte";
 import { ReactHint } from "@/components/now-playing";
-import { audioDownloadUrl, playerTime, usePlayer, usePlayerTime } from "@/components/player-provider";
+import { audioDownloadUrl, fileUrl, playerTime, usePlayer, usePlayerTime } from "@/components/player-provider";
+import { formatBytes } from "@/lib/wip-format";
 import type { WipTrack } from "@/lib/types";
 
 const SKIP = 10;
@@ -46,6 +48,8 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
   const player = usePlayer();
   /** Vom Hörer gewählte Version (nur Einzelseite); ohne Wahl läuft die aktuelle. */
   const [picked, setPicked] = useState<number>();
+  /** A/B-Vergleich geöffnet (nur Einzelseite mit mindestens zwei Versionen). */
+  const [abOpen, setAbOpen] = useState(false);
   const tracks = useMemo(
     () => (picked === undefined ? given : given.map((t) => withVersion(t, picked))),
     [given, picked],
@@ -68,8 +72,8 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
   const waveform = track.waveform;
   const { level } = player;
   const isList = tracks.length > 1;
-  // Persönlicher Link (/s/<token>): kein Teilen, kein Weg in den Stash.
-  const shared = !!track.shareToken;
+  // Persönlicher Link (/s/<token>) oder Tape (/t/<id>): kein Teilen, kein Weg in den Stash.
+  const shared = !!(track.shareToken || track.tapeId);
 
   useEffect(() => adopt(tracks), [adopt, tracks]);
 
@@ -252,12 +256,35 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
               {texte.visualizer.knopf} <ArrowIcon />
             </Link>
           ) : null}
+          {solo && (given[0].versions?.length ?? 0) > 1 ? (
+            <button type="button" className="btn btn-ghost btn-sm" aria-expanded={abOpen} onClick={() => setAbOpen((open) => !open)}>
+              {texte.ab.knopf}
+            </button>
+          ) : null}
           {track.download ? (
             <a href={audioDownloadUrl(track.slug, track.shareToken, track.audioVersion)} className="btn btn-ghost btn-sm">
               <DownloadIcon /> {texte.stash.download}
             </a>
           ) : null}
         </div>
+
+        {solo && abOpen && given[0].versions ? <AbCompare track={given[0]} onClose={() => setAbOpen(false)} /> : null}
+
+        {solo && track.files?.length ? (
+          <div className="mt-4 border-t border-line pt-2">
+            <h3 className="flex min-h-11 items-center text-lg">{texte.dateien.hoererTitel}</h3>
+            <ul aria-label={texte.dateien.hoererLabel} className="space-y-1">
+              {track.files.map((f) => (
+                <li key={f.name}>
+                  <a href={fileUrl(track.slug, f.name, track.shareToken, track.tapeId)} download className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-1 text-accent-2 underline">
+                    <DownloadIcon /> <span className="break-all font-mono text-sm">{f.name}</span>
+                    <span className="font-mono text-xs text-muted">{formatBytes(f.sizeBytes)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
 
         {track.versions && track.versions.length > 1 ? (
           <details className="mt-4 border-t border-line pt-2">
@@ -353,7 +380,7 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
                   {t.spark ? <Spark values={t.spark} /> : null}
                   {t.duration ? <span className="font-mono text-sm tabular-nums text-muted">{formatTime(t.duration)}</span> : null}
                 </button>
-                <CopyLinkButton path={`/stash/wip/${t.slug}`} title={t.title} />
+                {t.tapeId ? null : <CopyLinkButton path={`/stash/wip/${t.slug}`} title={t.title} />}
                 {current && active ? <RowProgress duration={duration} /> : null}
               </li>
             );

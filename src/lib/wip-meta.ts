@@ -1,5 +1,10 @@
 import {
   AUDIO_TYPES,
+  FILES_MAX,
+  FILE_TYPES,
+  fileExtOf,
+  filePathFor,
+  isFileName,
   DEFAULT_STATUS,
   LYRICS_MAX,
   MAX_VERSION,
@@ -36,6 +41,18 @@ export interface WipVersion {
   duration?: number;
   waveform?: WaveformData;
   sizeBytes?: number;
+  /** Gesamt-RMS (0–2) aus der Analyse beim Upload; fehlt bei älteren Versionen */
+  loudness?: number;
+}
+
+/** Anhang eines Tracks (WAV-Master, MP3, Stems-ZIP …); liegt unter ids/wip/<slug>/files/<name>. */
+export interface WipFile {
+  name: string;
+  path: string;
+  sizeBytes: number;
+  contentType: string;
+  /** Nur freigegebene Dateien sehen und laden Hörer */
+  downloadable: boolean;
 }
 
 export interface WipMeta {
@@ -52,6 +69,8 @@ export interface WipMeta {
   /** Index der persönlichen Links, damit der Besitzer sie ohne list() sieht */
   shares: string[];
   versions: WipVersion[];
+  /** Anhänge; fehlt das Feld in meta.json, gibt es keine */
+  files: WipFile[];
   /** Arbeitsstand; fehlt er in meta.json, gilt "arbeit" */
   status: WipStatus;
   /** YouTube-ID des fertigen Beats (nur sinnvoll bei "released") */
@@ -98,7 +117,54 @@ function parseVersion(slug: string, value: unknown): WipVersion | null {
     duration: positive(v.duration),
     waveform: isWaveform(v.waveform) ? v.waveform : undefined,
     sizeBytes: typeof v.sizeBytes === "number" ? v.sizeBytes : undefined,
+    loudness: typeof v.loudness === "number" && Number.isFinite(v.loudness) && v.loudness > 0 && v.loudness <= 2 ? v.loudness : undefined,
   };
+}
+
+/** Nachsichtig für gespeicherte Daten: Pfad und Typ werden aus Slug und Name abgeleitet, nie übernommen. */
+export function readFiles(slug: string, value: unknown): WipFile[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const out: WipFile[] = [];
+  for (const item of value) {
+    const f = item as Record<string, unknown> | null;
+    const name = f?.name;
+    if (!f || !isFileName(name) || seen.has(name)) continue;
+    const ext = fileExtOf(name);
+    if (!ext) continue;
+    seen.add(name);
+    out.push({
+      name,
+      path: filePathFor(slug, name),
+      sizeBytes: typeof f.sizeBytes === "number" && Number.isFinite(f.sizeBytes) && f.sizeBytes >= 0 ? f.sizeBytes : 0,
+      contentType: FILE_TYPES[ext],
+      downloadable: f.downloadable === true,
+    });
+  }
+  return out.slice(0, FILES_MAX);
+}
+
+/** Fügt einen Anhang hinzu oder ersetzt den gleichnamigen (Freigabe bleibt). null bei Überschreiten der Höchstzahl. */
+export function withFile(meta: WipMeta, file: Omit<WipFile, "downloadable"> & { downloadable?: boolean }): WipMeta | null {
+  const existing = meta.files.find((f) => f.name === file.name);
+  if (!existing && meta.files.length >= FILES_MAX) return null;
+  const next: WipFile = { ...file, downloadable: file.downloadable ?? existing?.downloadable ?? false };
+  return { ...meta, files: existing ? meta.files.map((f) => (f.name === file.name ? next : f)) : [...meta.files, next] };
+}
+
+export const withoutFile = (meta: WipMeta, name: string): WipMeta | null =>
+  meta.files.some((f) => f.name === name) ? { ...meta, files: meta.files.filter((f) => f.name !== name) } : null;
+
+export const withFileDownloadable = (meta: WipMeta, name: string, downloadable: boolean): WipMeta | null =>
+  meta.files.some((f) => f.name === name) ? { ...meta, files: meta.files.map((f) => (f.name === name ? { ...f, downloadable } : f)) } : null;
+
+/**
+ * Darf diese Datei geladen werden? Die Datei muss freigegeben sein UND der Zugang stimmen: offener Link,
+ * persönlicher Link mit Download-Freigabe oder gültiger Tape. (Gleiche Antwort für "gibt es nicht" und "nicht erlaubt".)
+ */
+export function fileAccess(meta: Pick<WipMeta, "openLink">, file: Pick<WipFile, "downloadable"> | undefined, ctx: { shareDownload: boolean | null; tape: boolean }): boolean {
+  if (!file?.downloadable) return false;
+  return meta.openLink || ctx.shareDownload === true || ctx.tape;
 }
 
 /** Aktuelle Version; current zeigt immer auf eine vorhandene. */
@@ -155,6 +221,7 @@ export function parseMeta(slug: string, value: unknown): WipMeta | null {
     credits: readCredits(m.credits),
     markers: readMarkers(m.markers),
     versions,
+    files: readFiles(slug, m.files),
     current,
     lastN: typeof m.lastN === "number" && Number.isInteger(m.lastN) ? Math.max(m.lastN, maxN) : maxN,
   });

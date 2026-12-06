@@ -1,4 +1,9 @@
-/** Client: Aufrufe der Besitzer-Endpunkte. Das Passwort bleibt nur im Arbeitsspeicher der Seite. */
+/**
+ * Client: Aufrufe der Besitzer-Endpunkte. Nach dem Login (POST /api/ids/login) trägt ein HttpOnly-Cookie die Anmeldung;
+ * `SESSION` steht dann anstelle des Passworts. Ein Passwort bleibt höchstens im Arbeitsspeicher der Seite, nie im Browser-Speicher.
+ */
+/** Platzhalter für "per Cookie angemeldet"; enthält ein Steuerzeichen und kann daher nie ein echtes Passwort sein. */
+export const SESSION = "\u0001session";
 
 export type ApiErrorKind = "passwort" | "netz" | "speicher" | "fehlt" | "angaben" | "konflikt";
 
@@ -11,6 +16,7 @@ export class ApiError extends Error {
 const KINDS: Record<number, ApiErrorKind> = { 400: "angaben", 401: "passwort", 404: "fehlt", 409: "konflikt" };
 
 export function authHeaders(password: string): Record<string, string> {
+  if (password === SESSION) return {};
   // HTTP-Header können nur Latin-1; andere Eingaben würden wie ein Netzfehler aussehen.
   if (/[^\x20-\xff]/.test(password)) throw new ApiError("passwort");
   return { authorization: `Bearer ${password}` };

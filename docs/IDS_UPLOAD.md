@@ -7,6 +7,7 @@
 | `/stash` | Playlist der sichtbaren WIP-Tracks |
 | `/stash/wip/<id>` | Link zu einem Track (zum Verschicken) |
 | `/s/<token>` | persönlicher Link zu einem Track (siehe unten) |
+| `/t/<id>` | persönlicher Tape: Mappe aus Tracks für eine Person (siehe „Persönliche Tapes“) |
 | `/stash/upload` | Upload und Verwaltung mit Passwort |
 
 **Sichtbarkeit je Track:** „In der Playlist zeigen“ (`listed`, Standard an; Tracks ohne das Feld
@@ -190,3 +191,78 @@ Sprünge (Seek) zählen keinen Meilenstein; ein Besitzer-Ausschluss gibt es nich
 Gelesen werden `KV_REST_API_URL`/`KV_REST_API_TOKEN` oder `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`.
 Fehlen beide, sind alle Zähler-Funktionen ohne Wirkung und die Verwaltung zeigt „Hörzähler nicht verbunden“.
 Redis-Fehler werden mit kurzem Timeout (2 s) geschluckt und nur als Meldung ohne Tokens geloggt.
+
+## Anmeldung per Cookie (Besitzer)
+
+Das Passwort wird nur noch für `POST /api/ids/login` gesendet. Danach trägt ein Cookie `skpz_owner` die Anmeldung:
+`HttpOnly; Secure; SameSite=Strict; Path=/api/ids; Max-Age=43200` (12 h), Wert `<Ablauf in ms>.<HMAC-SHA256>`. Der Schlüssel ist
+`HMAC(Owner-Secret, "owner-session")`, im Cookie steckt nie das Passwort. `isOwner` (`src/lib/owner-auth.ts`) akzeptiert weiter
+`Authorization: Bearer <Passwort>` ODER ein gültiges Cookie. Bei Cookie-Anmeldung prüfen alle schreibenden Requests (alles außer GET/HEAD/OPTIONS)
+den `Origin`-Header gegen den eigenen Host (CSRF; ohne Origin gilt `Sec-Fetch-Site: same-origin`).
+
+| Aufruf | Wirkung |
+| --- | --- |
+| `POST /api/ids/login` `{ password }` | setzt das Cookie (204), sonst 401 nach 1 s Verzögerung |
+| `POST /api/ids/logout` | löscht das Cookie (204) |
+| `GET /api/ids/session` | 200, wenn ein gültiges Cookie vorliegt, sonst 401 (ohne Verzögerung) |
+
+Im Browser liegt das Passwort nirgends (weder localStorage noch sessionStorage; es war schon vorher nur im Arbeitsspeicher). Die Seite
+`/stash/upload` fragt beim Laden `GET /api/ids/session`, meldet bei Erfolg ohne Passwort an und hat einen „Abmelden“-Knopf. Der Beat-Angaben-Editor
+(`/stash/upload/beats`) nutzt weiter das Passwortfeld (Bearer). Der Cookie ist technisch notwendig und im Datenschutztext genannt.
+
+## A/B-Vergleich
+
+Auf Einzelseiten (`/stash/wip/<id>`, `/s/<token>`) mit mindestens zwei Versionen steht neben „Teilen“ der Knopf „A/B vergleichen“ (`src/components/ab-compare.tsx`,
+reine Logik in `src/lib/ab.ts`). Zwei `<audio>`-Elemente laufen synchron (das inaktive ist `muted`, das aktive Element bestimmt die Zeit, Abweichungen über 50 ms werden
+nachgezogen). Umschalten per Knopf oder Taste **A** / **B** (nur mit Fokus im Player, wie K/M; **K** startet/pausiert den Vergleich) entmutet das andere Element an derselben
+Stelle mit einer 10-ms-Überblendung über `volume`. Kein Web-Audio-Routing (iOS-Hintergrundaudio). Auf iOS ist `volume` nicht setzbar: dort schaltet nur `muted`,
+Überblendung und Lautheitsangleichung entfallen.
+
+- **Ein Player zur Zeit:** Der Vergleichsstart pausiert den großen Player und das YouTube-Video (`WIP_PLAY_EVENT`); jeder fremde Start (großer Player, Mini-Leiste, Video) beendet den Vergleich.
+- **Hörzähler:** je Vergleichssitzung ein `start` (mit Link-/Tape-Kennung), keine Meilensteine, damit zwei Elemente nichts doppelt zählen.
+- **Lautheit:** `analyse()` (`src/lib/waveform-analyse.ts`) liefert zusätzlich den Gesamt-RMS der Datei (`loudness`, 0–1). Er wird je Version als `loudness` in `meta.json` gespeichert
+  (`PUT /api/ids/upload` akzeptiert `loudness`, 0–2). Der Schalter „Lautheit angleichen“ senkt die lautere Version auf den Pegel der leiseren ab (nie anheben, höchstens −20 dB).
+  Ältere Versionen ohne `loudness` lassen sich nicht angleichen (Schalter gesperrt, Hinweis). Rückwärtskompatibel: ohne Feld verhält sich alles wie bisher.
+
+## Persönliche Tapes
+
+Eine Mappe aus Tracks für eine Person unter `/t/<id>`: Titel (höchstens 60 Zeichen), Begrüßung (höchstens 500), Reihenfolge (1–50 Tracks), optional Ablaufdatum.
+Blob `ids/tapes/<id>.json` (`{ title, greeting, slugs, createdAt, expiresAt | null }`, id = 128 Bit base64url wie Share-Tokens), Index `ids/tapes/index.json` (`{ ids: [] }`, wird nur beim Anlegen/Löschen geschrieben).
+Modell und Prüfung: `src/lib/tape-model.ts`, Speicher: `src/lib/tapes.ts`. Die Seite zeigt Titel, Begrüßung und den Player im Playlist-Modus (ohne Teilen-/Kopieren-Knöpfe und ohne Download);
+sie ist `noindex`, `Referrer-Policy: no-referrer`, nicht in Vercel Analytics (`/t/`) und hat ein eigenes Vorschaubild (Titel plus kleine Track-Liste). Ungültig oder abgelaufen zeigt „Tape abgelaufen“.
+
+- **Audio:** `/stash/wip/<id>/audio?t=<tape>` ist erlaubt, wenn der Tape gültig, nicht abgelaufen ist und den Track enthält, auch bei gesperrtem offenem Link (`openLink` aus). Nie Download.
+- **Hörzähler:** Ereignisse mit Tape-Kennung zählen zusätzlich unter `stats:tape:<id>` (`POST /api/stash/listen` nimmt `t`).
+- **Besitzer-Routen:** `GET/POST /api/ids/tapes`, `PATCH/DELETE /api/ids/tapes/<id>` (PATCH ersetzt alle Angaben wie beim Anlegen). `GET /api/ids/stats` liefert zusätzlich `tapes`.
+- **Verwaltung:** Bereich „Tapes“ im Upload-Bereich: anlegen, bearbeiten, Reihenfolge mit Hoch/Runter-Knöpfen, Link kopieren, Ablauf, löschen, Plays.
+- Gelöschte Tracks fallen beim Anzeigen still aus dem Tape; der Tape bleibt bestehen.
+
+## Downloads (Anhänge)
+
+Pro Track mehrere Anhänge (WAV-Master, MP3, Stems-ZIP …): Feld `files: [{ name, path, sizeBytes, contentType, downloadable }]` in `meta.json` (fehlt = keine).
+Dateien liegen unter `ids/wip/<id>/files/<name>`. Name streng: `[A-Za-z0-9._-]`, beginnt mit Buchstabe/Ziffer, keine `..`, höchstens 100 Zeichen, Endung `wav`, `mp3`, `flac`, `aiff` oder `zip`
+(`sanitizeFileName` im Browser macht aus Dateinamen sichere Namen). Höchstens 10 Anhänge je Track, 500 MB je Datei. Pfad und Typ werden beim Lesen aus Slug und Name abgeleitet, nie aus der Datei übernommen.
+
+| Aufruf | Wirkung |
+| --- | --- |
+| Upload-Token `POST /api/ids/upload` | zusätzlich erlaubt: `ids/wip/<id>/files/<name>` (strenge Pfadprüfung, Track muss existieren, Endung bestimmt den Content-Type, 500 MB) |
+| `POST /api/ids/tracks/<id>/files` `{ name }` | trägt die hochgeladene Datei ein (Größe aus dem Speicher), zunächst **nicht** freigegeben |
+| `PATCH /api/ids/tracks/<id>/files/<name>` `{ downloadable }` | gibt frei oder zieht die Freigabe zurück |
+| `DELETE /api/ids/tracks/<id>/files/<name>` | entfernt Eintrag und Datei |
+| `GET /stash/wip/<id>/files/<name>` | Download (`Content-Disposition: attachment`) |
+
+Der Download antwortet nur, wenn die Datei freigegeben ist UND (`openLink` an ODER `?k=` ein gültiger persönlicher Link mit `download: true` ODER `?t=` ein gültiger Tape, der den Track enthält); sonst 404
+(auch für nicht vorhandene Dateien). Hörer sehen auf Einzelseiten die Liste „Downloads“ nur mit freigegebenen Dateien (auf `/s/<token>` nur, wenn der Link sie laden darf).
+
+## Owner-Dashboard und Aufräumen
+
+Oben im Upload-Bereich (nach dem Login): Plays gesamt, Top 5 Tracks, aktive/abgelaufene/widerrufene Links, aktive/abgelaufene Tapes, Speicherbelegung (Summe `sizeBytes` aller Versionen und Anhänge),
+Beat-Import und Schnellzugriff auf „Gerade dran“, „Demnächst“ und Beat-Angaben. Plays, Top 5 und Speicher kommen aus der schon geladenen Track-Liste und den Stats; `POST /api/ids/dashboard` `{ tokens }`
+liefert die Link- und Tape-Zahlen und die Beat-Quelle (nur einfache Lesezugriffe, kein `list()`).
+
+**Beat-Import:** Mit `YOUTUBE_API_KEY` kommt die Liste von der YouTube-Data-API, sonst aus Archiv + RSS. Ob gerade der Cache `site/beats-cache.json` einspringt, lässt sich ohne Nebenwirkung nicht erkennen;
+angezeigt wird deshalb die Quelle und der Zeitpunkt der letzten Cache-Änderung (der Cache wird nur bei geänderter Liste geschrieben).
+
+**Verwaiste Uploads:** `POST /api/ids/cleanup` listet `ids/wip/` (ein `list()`, nur auf Knopfdruck) und findet Audio- und Anhang-Blobs, deren Slug keine `meta.json` hat oder deren Pfad in keiner Version und keinem Anhang
+vorkommt. Dateien der letzten Stunde bleiben unberührt (laufender Upload), ebenso Tracks mit unlesbarer `meta.json` und Pfade außerhalb von UUID-Ordnern. Ohne Body: Vorschau `{ count, bytes, sample }`.
+Mit `{ confirm: true }`: sucht erneut und löscht (nie anhand von Angaben des Browsers); im UI erst nach einer zweiten, ausdrücklichen Bestätigung.

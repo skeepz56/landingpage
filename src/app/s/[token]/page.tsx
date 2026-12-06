@@ -38,7 +38,9 @@ async function Detail({ params }: Props) {
   if (!found) notFound();
   const { share, meta } = found;
   // Download und Audio laufen über den Token des Links; seine Freigabe ersetzt die des Tracks.
-  const track = { ...toPublicTrack(meta, true), download: share.download, shareToken: token };
+  const pub = toPublicTrack(meta, true);
+  // Anhänge nur zeigen, wenn dieser Link sie laden darf (offener Link an oder Download-Freigabe des Links).
+  const track = { ...pub, download: share.download, shareToken: token, files: meta.openLink || share.download ? pub.files : undefined };
   return (
     <>
       <h1 className="thermal break-words text-[clamp(2rem,9.5vw,5rem)] uppercase">{meta.title}</h1>

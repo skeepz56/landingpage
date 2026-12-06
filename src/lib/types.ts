@@ -32,6 +32,8 @@ export interface Beat {
 export interface WaveformData {
   peak: number[];
   rms: number[];
+  /** Gesamt-RMS der Datei (0–1), nur beim Upload berechnet; fehlt bei älteren Uploads. Wird je Version gespeichert, nicht in der Waveform. */
+  loudness?: number;
 }
 
 /** Eine Version eines Tracks für Hörer (nur auf Einzelseiten mitgeliefert). */
@@ -42,6 +44,8 @@ export interface WipVersionInfo {
   note?: string;
   duration?: number;
   waveform?: WaveformData;
+  /** Gesamt-RMS für die Lautheitsangleichung im A/B-Vergleich */
+  loudness?: number;
 }
 
 /** WIP-Track, wie er an den Browser geht (ohne Speicherpfade oder Secrets). */
@@ -70,8 +74,12 @@ export interface WipTrack {
   audioVersion?: number;
   /** Alle Versionen, nur auf Einzelseiten (mit Waveform je Version). */
   versions?: WipVersionInfo[];
+  /** Freigegebene Anhänge (nur auf Einzelseiten) */
+  files?: { name: string; sizeBytes: number }[];
   /** Gesetzt auf /s/<token>: Audio und Download laufen über den persönlichen Link. */
   shareToken?: string;
+  /** Gesetzt auf /t/<id>: Audio läuft über den Tape (nie Download). */
+  tapeId?: string;
 }
 
 /** Antwort von GET /api/ids/stats. */
@@ -79,6 +87,7 @@ export interface OwnerStats {
   connected: boolean;
   tracks: Record<string, Stat>;
   shares: Record<string, Stat>;
+  tapes?: Record<string, Stat>;
 }
 
 /** Angaben für die Verwaltung; geht nur an den angemeldeten Besitzer (ohne Waveform). */
@@ -91,7 +100,15 @@ export interface OwnerVersion {
   sizeBytes?: number;
 }
 
-export interface OwnerTrack extends Omit<WipTrack, "waveform" | "version" | "versionCount" | "audioVersion" | "versions" | "spark" | "credits" | "markers"> {
+export interface OwnerFile {
+  name: string;
+  sizeBytes: number;
+  downloadable: boolean;
+}
+
+export interface OwnerTrack extends Omit<WipTrack, "waveform" | "version" | "versionCount" | "audioVersion" | "versions" | "spark" | "credits" | "markers" | "files"> {
+  /** Alle Anhänge, auch nicht freigegebene */
+  files: OwnerFile[];
   credits: Credit[];
   markers: Marker[];
   /** Alle Versionen, älteste zuerst; ohne Waveform und Pfade */
