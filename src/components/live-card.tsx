@@ -32,6 +32,15 @@ export function LiveCard({ videoId, foil, className = "", style, children }: Pro
     el.style.setProperty("--ry", `${(x - 0.5) * 18}deg`);
   };
 
+  /** Touch: ein einmaliger Glanz-Sweep, ohne Kippen. */
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    if (loaded || e.pointerType !== "touch" || effects.still()) return;
+    const el = e.currentTarget;
+    el.removeAttribute("data-sweep");
+    void el.offsetWidth; // Animation neu starten
+    el.setAttribute("data-sweep", "");
+  };
+
   const leave = (e: PointerEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
     // Winkel auf 0 setzen statt entfernen: die Karte federt weich zurück.
@@ -47,6 +56,8 @@ export function LiveCard({ videoId, foil, className = "", style, children }: Pro
       style={style}
       data-loaded={loaded || undefined}
       data-playing={(loaded && video.playing) || undefined}
+      onPointerDown={foil ? down : undefined}
+      onAnimationEnd={foil ? (e) => e.target === e.currentTarget && e.currentTarget.removeAttribute("data-sweep") : undefined}
       onPointerMove={foil ? move : undefined}
       onPointerLeave={foil ? leave : undefined}
     >

@@ -43,6 +43,7 @@ export const texte = {
     hinweisFree: "„FREE“ steht so im Titel, ist aber keine Lizenz.",
     youtube: "Auf YouTube öffnen",
     zufall: "Zufalls-Beat",
+    free: "FREE",
     zurueckListe: "Alle Beats",
     weitere: "Weitere Beats",
     vorheriger: "Vorheriger Beat",
