@@ -5,6 +5,8 @@ import { useSyncExternalStore } from "react";
 type Video = { id: string; title?: string; playing?: boolean } | null;
 
 let current: Video = null;
+/** true, sobald in dieser Sitzung irgendein Video gestartet wurde. */
+let everStarted = false;
 const listeners = new Set<() => void>();
 const endedListeners = new Set<(id: string) => void>();
 
@@ -21,6 +23,7 @@ function subscribe(listener: () => void) {
 export const playback = {
   get: () => current,
   start(id: string, title?: string) {
+    everStarted = true;
     if (current?.id !== id) set({ id, title });
   },
   setPlaying(id: string, playing: boolean) {
@@ -38,4 +41,5 @@ export const playback = {
   },
 };
 
+export const useEverStarted = () => useSyncExternalStore(subscribe, () => everStarted, () => false);
 export const useVideo = () => useSyncExternalStore(subscribe, playback.get, () => null);

@@ -59,7 +59,16 @@ function FilterView({ beats, search }: { beats: Beat[]; search: string }) {
   /** Selbst geschriebene Adressen, die noch nicht zurückgemeldet sind. */
   const [own, setOwn] = useState<string[]>([]);
   const [visible, setVisible] = useState(STEP);
+  /** Erst nach einer Filteränderung einblenden; die erste Liste steht sofort (kein Flackern beim Laden). */
+  const [fade, setFade] = useState(false);
+  /** Wärmestrich am Listenende, kurz nach dem automatischen Nachladen. */
+  const [warm, setWarm] = useState(false);
   const list = useRef<HTMLUListElement>(null);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  /** Läuft gerade ein Thermal-Scan (Zufalls-Beat)? */
+  const scanning = useRef(false);
+  const scanTimers = useRef<number[]>([]);
   const video = useVideo();
 
   // Adresse von außen geändert (Link, Zurück): übernehmen.
@@ -91,6 +100,7 @@ function FilterView({ beats, search }: { beats: Beat[]; search: string }) {
     const written = serialize(next);
     setFilters(next);
     setVisible(STEP);
+    setFade(true);
     if (written === serialize(filters)) return;
     setOwn((all) => [...all, written]);
     window.history.replaceState(null, "", written ? `?${written}` : window.location.pathname);
@@ -108,9 +118,56 @@ function FilterView({ beats, search }: { beats: Beat[]; search: string }) {
     }, 50);
   };
 
+  /**
+   * Thermal-Scan: eine Glanzwelle läuft in ca. 400 ms über bis zu sechs Karten und landet auf dem Beat; erst dann startet er.
+   * Die Karten bekommen nur ein Attribut (kein React-Rendern pro Schritt).
+   */
+  const scan = (target: number) => {
+    if (scanning.current) return;
+    scanning.current = true;
+    // Fehlt die Karte noch (Liste ist nachgeladen), erst anzeigen.
+    if (target >= visible) setVisible(Math.ceil((target + 1) / STEP) * STEP);
+    const timer = (fn: () => void, ms: number) => scanTimers.current.push(window.setTimeout(fn, ms));
+    timer(() => {
+      const items = list.current?.children;
+      if (!items?.[target]) {
+        scanning.current = false;
+        playBeat(target);
+        return;
+      }
+      // Erst zur Zielkarte springen (ohne Fahrt), dann läuft die Welle sichtbar darüber.
+      items[target].scrollIntoView({ block: "center", behavior: "auto" });
+      const path: number[] = [];
+      for (let i = Math.max(0, target - 5); i <= target; i++) path.push(i);
+      const each = 400 / path.length;
+      path.forEach((index, n) =>
+        timer(() => {
+          if (n > 0) items[path[n - 1]]?.removeAttribute("data-scan");
+          items[index]?.setAttribute("data-scan", index === target ? "hit" : "");
+        }, n * each),
+      );
+      timer(() => {
+        scanning.current = false;
+        playBeat(target);
+      }, 400);
+      timer(() => items[target]?.removeAttribute("data-scan"), 1200);
+    }, 60);
+  };
+
+  useEffect(
+    () => () => {
+      scanTimers.current.forEach((id) => window.clearTimeout(id));
+      scanTimers.current = [];
+    },
+    [],
+  );
+
   const random = () => {
     const others = filtered.map((_, i) => i).filter((i) => filtered[i].youtubeId !== video?.id);
-    playBeat(others.length ? pick(others) : 0);
+    const target = others.length ? pick(others) : 0;
+    // Weniger Bewegung oder Effekte aus: direkt springen.
+    if (effects.still()) playBeat(target);
+    else scan(target);
   };
 
   // Läuft ein Video zu Ende, startet das nächste der Liste (sofern der Browser Autoplay erlaubt).
@@ -120,6 +177,32 @@ function FilterView({ beats, search }: { beats: Beat[]; search: string }) {
       if (index >= 0) playBeat(index + 1);
     }),
   );
+
+  // Am Listenende automatisch nachladen. Der Knopf bleibt als Rückfall; der Fokus wandert nur, wenn er auf dem Knopf liegt.
+  const total = filtered.length;
+  useEffect(() => {
+    const end = sentinel.current;
+    if (!end || visible >= total) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        if (document.activeElement === moreButton.current && visible + STEP >= total) {
+          window.requestAnimationFrame(() => list.current?.children[visible]?.querySelector<HTMLElement>("h3 a")?.focus());
+        }
+        setWarm(true);
+        setVisible(visible + STEP);
+      },
+      { rootMargin: "0px 0px 600px 0px" },
+    );
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [visible, total]);
+  useEffect(() => {
+    if (!warm) return;
+    const id = window.setTimeout(() => setWarm(false), 800);
+    return () => window.clearTimeout(id);
+  }, [warm, visible]);
 
   const more = () => {
     const next = visible + STEP;
@@ -193,7 +276,7 @@ function FilterView({ beats, search }: { beats: Beat[]; search: string }) {
           </button>
         </EmptyState>
       ) : (
-        <ul ref={list} className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+        <ul ref={list} data-fade={fade || undefined} className="beat-grid grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((b) => (
             <li key={b.id} className="min-w-0">
               <BeatCard beat={b} />
@@ -201,9 +284,10 @@ function FilterView({ beats, search }: { beats: Beat[]; search: string }) {
           ))}
         </ul>
       )}
+      {filtered.length ? <div ref={sentinel} aria-hidden="true" className="heat-line" data-on={warm || undefined} /> : null}
       {shown.length < filtered.length ? (
-        <div className="mt-10 flex justify-center">
-          <button type="button" className="btn btn-ghost" onClick={more}>
+        <div className="mt-6 flex justify-center">
+          <button ref={moreButton} type="button" className="btn btn-ghost" onClick={more}>
             {t.mehrLaden}
           </button>
         </div>

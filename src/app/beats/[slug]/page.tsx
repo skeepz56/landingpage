@@ -4,8 +4,9 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
 import { YouTubeEmbed } from "@/components/youtube-embed";
 import { LiveCard } from "@/components/live-card";
-import { NowPlaying } from "@/components/now-playing";
-import { BeatNameLink } from "@/components/beat-name-link";
+import { NowPlaying, VideoEqualizer } from "@/components/now-playing";
+import { BeatNeighbour } from "@/components/beat-neighbour";
+import { BeatPager } from "@/components/beat-pager";
 import { ExternalIcon } from "@/components/icons";
 import { JsonLd } from "@/components/json-ld";
 import { siteConfig } from "@/config/site";
@@ -48,12 +49,13 @@ async function Detail({ params }: Props) {
   const { name, rest } = beatName(beat);
   // Reihenfolge wie in der Liste: neueste zuerst.
   const neighbours = [
-    { other: beats[index - 1], label: texte.beats.vorheriger, side: "sm:col-start-1" },
-    { other: beats[index + 1], label: texte.beats.naechster, side: "sm:col-start-2 sm:row-start-1 sm:text-right" },
+    { other: beats[index - 1], label: texte.beats.vorheriger, dir: "prev" as const, side: "sm:col-start-1" },
+    { other: beats[index + 1], label: texte.beats.naechster, dir: "next" as const, side: "sm:col-start-2 sm:row-start-1" },
   ];
 
   return (
     <>
+      <BeatPager prev={beats[index - 1]?.slug} next={beats[index + 1]?.slug} />
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -73,10 +75,13 @@ async function Detail({ params }: Props) {
         </ViewTransition>
       </h1>
       {rest ? <p className="mt-3 text-lg text-muted">{rest}</p> : null}
-      <p className="mt-2 font-mono text-sm text-muted">
-        {formatBeatDate(beat.publishedAt)}
-        {beat.free ? " · „FREE“ im Titel" : ""}
-      </p>
+      <div className="mt-2 flex items-end justify-between gap-4">
+        <p className="font-mono text-sm text-muted">
+          {formatBeatDate(beat.publishedAt)}
+          {beat.free ? " · „FREE“ im Titel" : ""}
+        </p>
+        <VideoEqualizer videoId={beat.youtubeId} className="h-12 w-20" />
+      </div>
       <div className="mt-8">
         <LiveCard videoId={beat.youtubeId} className="video-frame">
           <YouTubeEmbed videoId={beat.youtubeId} title={beat.title} thumbnail={beat.thumbnail} priority hiRes />
@@ -91,17 +96,11 @@ async function Detail({ params }: Props) {
       <p className="mt-8 max-w-prose border-t border-line pt-4 text-sm text-muted">
         {texte.beats.hinweisFree}
       </p>
-      <nav aria-label={texte.beats.weitere} className="mt-10 grid gap-6 sm:grid-cols-2">
-        {neighbours.map(({ other, label, side }) =>
+      <nav aria-label={texte.beats.weitere} className="mt-10 grid gap-4 sm:grid-cols-2">
+        {neighbours.map(({ other, label, dir, side }) =>
           other ? (
-            <div key={other.id} className={`min-w-0 border-t-2 border-line-strong pt-3 ${side}`}>
-              <BeatNameLink
-                id={other.youtubeId}
-                slug={other.slug}
-                name={beatName(other).name}
-                className="block min-h-11 break-words font-display text-[clamp(1.8rem,5vw,2.8rem)] leading-tight hover:text-accent-2"
-              />
-              <p className="text-sm text-muted">{label}</p>
+            <div key={other.id} className={`min-w-0 ${side}`}>
+              <BeatNeighbour id={other.youtubeId} slug={other.slug} name={beatName(other).name} thumbnail={other.thumbnail} label={label} dir={dir} />
             </div>
           ) : null,
         )}

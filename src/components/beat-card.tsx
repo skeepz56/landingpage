@@ -4,6 +4,7 @@ import { LiveCard } from "@/components/live-card";
 import { NowPlaying } from "@/components/now-playing";
 import { BeatNameLink } from "@/components/beat-name-link";
 import { beatName, formatBeatDate } from "@/lib/beat-text";
+import { texte } from "@/content/texte";
 
 export function BeatCard({ beat }: { beat: Beat }) {
   const { name, rest } = beatName(beat);
@@ -16,7 +17,7 @@ export function BeatCard({ beat }: { beat: Beat }) {
         </h3>
         <p className="flex items-center gap-3 font-mono text-xs text-muted">
           {formatBeatDate(beat.publishedAt)}
-          {beat.free ? <span className="rounded-sm border border-line-strong px-1.5 py-0.5">FREE</span> : null}
+          {beat.free ? <span className="tape-note tape-lime">{texte.beats.free}</span> : null}
         </p>
         <NowPlaying videoId={beat.youtubeId} />
         {/* Beschreibung nur bei Zeiger oder Fokus; auf Touch steht sie auf der Detailseite. */}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckIcon, LinkIcon, ShareIcon } from "@/components/icons";
 import { texte } from "@/content/texte";
+import { tick } from "@/lib/sound";
 
 /** Fallback für Browser, die die Clipboard-API sperren (z. B. In-App-Browser). */
 function copyViaSelection(value: string): boolean {
@@ -37,6 +38,7 @@ export function CopyLinkButton({ path, title }: { path: string; title: string })
     const link = new URL(path, window.location.origin).href;
     window.clearTimeout(timer.current);
     if (await copy(link)) {
+      tick();
       setCopied(true);
       timer.current = window.setTimeout(() => setCopied(false), 2500);
     } else {
@@ -84,6 +86,7 @@ export function ShareButton({ path, title }: { path: string; title: string }) {
       }
     }
     if (await copy(link)) {
+      tick();
       setState("copied");
       timer.current = window.setTimeout(() => setState("idle"), 2500);
     } else {

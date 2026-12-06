@@ -17,6 +17,37 @@ export const texte = {
     fortsetzen: "Effekte fortsetzen",
     reaktTitel: "Die Seite tanzt zur Musik mit",
     reaktHinweis: "Die Seite tanzt jetzt zur Musik mit. Ausschalten kannst du das oben mit dem Balken-Knopf.",
+    ton: "Klicktöne",
+    tonTitel: "Kurzer Tape-Tick beim Link-Kopieren und Umschalten (nie während etwas läuft)",
+  },
+
+  /** Übersicht der Tastenkürzel (Taste ?) */
+  kuerzel: {
+    knopf: "Kürzel",
+    titel: "Tastenkürzel",
+    schliessen: "Schließen",
+    seite: "Auf der Seite",
+    player: "Im Player",
+    playerHinweis: "Die Player-Kürzel gelten nur, wenn der Fokus im Player oder in der Mini-Leiste liegt.",
+    aktiv: "Seiten-Kürzel (? und J/L) einschalten",
+    aktionen: {
+      hilfe: "Diese Übersicht",
+      beat: "Vorheriger / nächster Beat (Detailseite, auf Touch wischen)",
+      toggle: "Abspielen / Pause",
+      mute: "Stumm",
+      seek: "5 Sekunden zurück / vor",
+      seekBig: "15 Sekunden zurück / vor",
+      edges: "Zum Anfang / Ende",
+    },
+    tasten: {
+      " ": "Leertaste",
+      ArrowLeft: "←",
+      ArrowRight: "→",
+      PageUp: "Bild ↑",
+      PageDown: "Bild ↓",
+      Home: "Pos1",
+      End: "Ende",
+    } as Record<string, string>,
   },
 
   /** Anzeige unter einem gestarteten YouTube-Video */
@@ -43,6 +74,7 @@ export const texte = {
     hinweisFree: "„FREE“ steht so im Titel, ist aber keine Lizenz.",
     youtube: "Auf YouTube öffnen",
     zufall: "Zufalls-Beat",
+    free: "FREE",
     zurueckListe: "Alle Beats",
     weitere: "Weitere Beats",
     vorheriger: "Vorheriger Beat",
@@ -273,7 +305,7 @@ export const texte = {
     },
     {
       titel: "Einstellungen",
-      text: "Lautstärke, der React-Schalter und der Effekte-Schalter werden nur in deinem Browser gespeichert (localStorage) und nicht übertragen.",
+      text: "Lautstärke, der React-Schalter, der Effekte-Schalter, der Schalter für Klicktöne und der für Tastenkürzel werden nur in deinem Browser gespeichert (localStorage) und nicht übertragen.",
     },
     {
       titel: "Hosting",

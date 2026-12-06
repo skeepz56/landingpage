@@ -54,7 +54,14 @@ Stand: 2026-12-06
   umgesetzt: Mit Cache Components startet die Antwort mit dem Shell als 200, nur ein Proxy-Check (Blob-Zugriff pro Anfrage) könnte 404 liefern;
   `notFound()` rendert die 404-Seite mit `noindex`. Playzahlen: nur Gesamtsumme, kein 7-Tage-Wert (Zähler speichert keine Zeitreihe).
 
+- Branch `feat/katalog-paket-f`: Wärme-Wipe beim Seitenwechsel, Wortmarke/Kopfzeile/Sektionsüberschriften mit Wärme-Effekten, gestaffeltes
+  Hero-Intro, atmendes Play-Badge, Tape-Hover (Thermal-Outline), FREE als Lime-Mini-Tape, Touch-Glanz, Thermal-Scan beim Zufalls-Beat,
+  Filter-Einblenden, automatisches Nachladen, Nachbar-Beats mit Cover-Morph, J/L und Wischen, Equalizer auf der Detailseite,
+  Kürzel-Übersicht (`?`) mit Abschalter (WCAG 2.1.4), Klick-Töne als Opt-in. Regeln in `DESIGN.md`. Noch nicht auf echtem Handy/Safari geprüft
+  (View-Transition-Maske, `animation-timeline`).
+
 ## Offen
+- [ ] Paket F auf dem Vorschau-Deployment prüfen: Wärme-Wipe (Chrome/Safari), Wischen auf Touch, Klick-Töne (iOS braucht Nutzergeste), Kürzel-Dialog mit Screenreader
 - [ ] iOS: Hintergrundaudio bei gesperrtem Bildschirm auf echtem iPhone prüfen; Waveform-Worker und Beat-Cache (`site/beats-cache.json`) auf dem Vorschau-Deployment prüfen
 - [ ] Versionen auf dem Vorschau-Deployment testen (Bestandstrack: v1 spielt, neue Version hochladen, aktuell setzen, löschen)
 - [ ] Upstash einrichten: Vercel → Storage → Upstash for Redis zum Projekt `landingpage` hinzufügen, danach Redeploy

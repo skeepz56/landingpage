@@ -143,10 +143,12 @@ body::after {
   position: sticky;
   top: 0;
   z-index: 50;
+  min-height: 3.85rem;
   padding: 0.6rem 0.6rem 0;
   pointer-events: none;
 }
 .site-bar {
+  position: relative;
   pointer-events: auto;
   display: flex;
   align-items: center;
@@ -169,22 +171,76 @@ body::after {
     0 12px 32px rgb(0 0 0 / 0.5);
   transform: translateZ(0);
 }
+/* Dunkle Schicht, die beim Scrollen eingeblendet wird (Verläufe lassen sich nicht überblenden, Deckkraft schon) */
+.site-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgb(10 8 12 / 0.7);
+  opacity: 0;
+  pointer-events: none;
+}
+/* Ab ca. 80 px Scroll: Leiste wird kompakter und dunkler. Ohne Unterstützung bleibt sie statisch.
+   Die Kopfzeile hat eine feste Mindesthöhe, der Inhalt springt dabei nicht. */
+@keyframes bar-compact {
+  to {
+    min-height: 2.9rem;
+    padding-block: 0.05rem;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.18),
+      inset 0 0 0 1px rgb(255 255 255 / 0.06),
+      0 8px 22px rgb(0 0 0 / 0.65);
+  }
+}
+@keyframes bar-dark {
+  to { opacity: 1; }
+}
+@supports (animation-timeline: scroll()) {
+  .site-bar {
+    animation: bar-compact linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 80px;
+  }
+  .site-bar::before {
+    animation: bar-dark linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 80px;
+  }
+}
+[data-still] .site-bar,
+[data-still] .site-bar::before { animation: none; }
 @media (min-width: 40rem) {
   .site-bar { gap: 1.25rem; padding-left: 1.4rem; min-width: 30rem; }
 }
-/* Wortmarke ohne Rahmen, mit dezentem Thermal-Schein */
+/* Wortmarke ohne Rahmen, mit dezentem Thermal-Schein. Bei Hover/Fokus heizt sie kurz auf (--heat 0 bis 1)
+   und kühlt über ca. 600 ms wieder ab. */
+@property --heat {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
 .brand {
-  --glow: calc(1 + var(--beat, 0) * 0.5);
+  --glow: calc(1 + var(--beat, 0) * 0.5 + var(--heat) * 1.3);
+  --tone: calc(var(--hue, 0) + 243 - var(--heat) * 190);
+  display: inline-block;
   font-family: var(--font-display);
   font-size: 1rem;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: var(--color-ink);
+  color: color-mix(in oklab, var(--color-ink), var(--color-accent-3) calc(var(--heat) * 60%));
   text-shadow:
-    0 0 1px hsl(calc(var(--hue, 0) + 243) 100% 92%),
-    0 0 calc(7px * var(--glow)) hsl(calc(var(--hue, 0) + 243) 100% 78% / 0.75),
-    0 0 calc(18px * var(--glow)) hsl(calc(var(--hue, 0) + 250) 85% 62% / 0.55);
+    0 0 1px hsl(var(--tone) 100% 92%),
+    0 0 calc(7px * var(--glow)) hsl(var(--tone) 100% 78% / 0.75),
+    0 0 calc(18px * var(--glow)) hsl(calc(var(--tone) + 7) 85% 62% / 0.55);
+  transition: --heat 600ms var(--ease-out);
 }
+.brand-link:is(:hover, :focus-visible) .brand {
+  --heat: 1;
+  transition-duration: 120ms;
+}
+[data-still] .brand { transition: none; }
 .nav-link {
   position: relative;
   display: flex;
@@ -278,8 +334,8 @@ body::after {
 }
 [data-still] .reactive-toggle .reactive-bars i { animation: none !important; }
 
-/* Effekte: kleiner Schalter im Footer */
-.effects-toggle {
+/* Kleine Schalter im Footer (Effekte, Klicktöne, Kürzel) */
+.foot-toggle {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -291,9 +347,51 @@ body::after {
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
+  background: none;
   cursor: pointer;
 }
-.effects-toggle:hover { color: var(--color-ink); border-color: var(--color-ink); }
+.foot-toggle:hover { color: var(--color-ink); border-color: var(--color-ink); }
+.foot-toggle[aria-pressed="true"] { color: var(--color-ink); border-color: var(--color-accent-2); }
+/* Kürzel-Übersicht (Taste ?): kleines Dialog-Overlay im Tape-Stil. Kein Weichzeichner und nie über einem laufenden Video. */
+.kbd-dialog {
+  margin: auto;
+  width: min(26rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 1.75rem 1.25rem 1.25rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.6);
+}
+.kbd-dialog::backdrop { background: rgb(14 12 16 / 0.82); }
+.kbd-dialog[open] { transition: opacity 180ms var(--ease-out), translate 180ms var(--ease-out); }
+@starting-style {
+  .kbd-dialog[open] { opacity: 0; translate: 0 0.5rem; }
+}
+[data-still] .kbd-dialog[open] { transition: none; }
+.kbd-tape {
+  position: absolute;
+  top: 0.4rem;
+  left: 1rem;
+  width: 5.5rem;
+  height: 1.25rem;
+  background: var(--color-accent-3);
+  rotate: -3deg;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
+}
+.kbd {
+  min-width: 1.75rem;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--color-line-strong);
+  border-bottom-width: 2px;
+  border-radius: 0.3rem;
+  background: var(--color-bg);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  text-align: center;
+}
 @media (prefers-reduced-motion: reduce) {
   .effects-toggle { display: none; }
 }
@@ -560,6 +658,11 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
   font-size: 0.72rem;
   rotate: -2.5deg;
 }
+.tape-lime {
+  background: var(--color-accent-2);
+  rotate: 3deg;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+}
 .tape-pop {
   position: absolute;
   top: -0.9rem;
@@ -587,6 +690,49 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
   to { background-position: -50% 0, 0 0; }
 }
 [data-still] .skeleton { animation: none; }
+
+/* Nachbar-Beats auf der Detailseite: Foil-Glanz beim Darüberfahren. Cover und Text liegen über dem Glanz (Cover unverfärbt). */
+.neighbour {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 2.75rem;
+  padding: 0.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.6rem;
+  background: rgb(23 20 27 / 0.9);
+  transition: border-color 200ms, box-shadow 400ms var(--ease-out);
+}
+.neighbour[data-dir="prev"] { --dir: -1; }
+.neighbour > * { position: relative; z-index: 1; }
+.neighbour::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms;
+  mix-blend-mode: color-dodge;
+  background: repeating-linear-gradient(115deg, transparent 0 8%, rgb(168 166 255 / 0.3) 14%, rgb(114 242 242 / 0.3) 18%, rgb(210 255 90 / 0.25) 22%, transparent 30%);
+  background-size: 250% 250%;
+  background-position: 0% 50%;
+}
+.neighbour-arrow { transition: translate 180ms var(--ease-out); }
+.neighbour:is(:hover, :focus-visible) {
+  border-color: var(--color-accent);
+  box-shadow: 0 12px 36px rgb(127 107 255 / 0.35);
+}
+.neighbour:is(:hover, :focus-visible)::after { opacity: 0.7; animation: neighbour-sheen 900ms var(--ease-out) both; }
+.neighbour:is(:hover, :focus-visible) .neighbour-arrow { translate: calc(var(--dir, 1) * 4px) 0; }
+@keyframes neighbour-sheen {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+[data-still] .neighbour::after { animation: none !important; }
+[data-still] .neighbour-arrow { translate: none !important; }
 
 /* Zurück-Link: Pfeil rutscht beim Darüberfahren nach links */
 .back-link svg { transition: translate 180ms var(--ease-out); }
@@ -677,6 +823,104 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
   .hero-beat { justify-self: start; }
 }
 
+/* Gestaffeltes Hero-Intro (Text, Knöpfe, Karte): je 60 ms später, nur Deckkraft und Versatz (kein CLS).
+   @starting-style greift beim ersten Rendern; bei reduzierter Bewegung und angehaltenen Effekten steht alles sofort. */
+.intro {
+  transition: opacity 420ms var(--ease-out), translate 420ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+@starting-style {
+  .intro { opacity: 0; translate: 0 0.75rem; }
+}
+[data-still] .intro { transition: none; }
+
+/* Play-Badge im Hero: atmet langsam bis zum ersten Abspielen; bei Hover/Fokus größer mit Lime-Schein */
+.play-badge { transition: scale 180ms var(--ease-out), box-shadow 180ms var(--ease-out); }
+.play-badge[data-breathe] { animation: badge-breathe 4s ease-in-out infinite; }
+@keyframes badge-breathe {
+  0%, 100% { scale: 1; box-shadow: 0 0 0 0 rgb(210 255 90 / 0); }
+  50% { scale: 1.06; box-shadow: 0 0 22px 2px rgb(210 255 90 / 0.4); }
+}
+.hero-play:is(:hover, :focus-visible) .play-badge {
+  animation: none;
+  scale: 1.08;
+  box-shadow: 0 0 26px 4px rgb(210 255 90 / 0.6);
+}
+[data-still] .play-badge { animation: none; }
+
+/* Sektionsüberschriften der Startseite heizen beim Reinscrollen auf (scrollgekoppelt, ohne Unterstützung statisch) */
+@keyframes heat-in {
+  from {
+    opacity: 0.35;
+    filter: brightness(1.7);
+    text-shadow: 0 0 30px rgb(168 166 255 / 0.9), 0 0 4px rgb(255 255 255 / 0.8);
+  }
+  to {
+    opacity: 1;
+    filter: brightness(1);
+    text-shadow: 0 0 0 transparent, 0 0 0 transparent;
+  }
+}
+@keyframes heat-in-peach {
+  from {
+    opacity: 0.35;
+    filter: brightness(1.7);
+    text-shadow: 0 0 30px rgb(255 168 122 / 0.9), 0 0 4px rgb(255 235 220 / 0.8);
+  }
+  to {
+    opacity: 1;
+    filter: brightness(1);
+    text-shadow: 0 0 0 transparent, 0 0 0 transparent;
+  }
+}
+@supports (animation-timeline: view()) {
+  .heat-in {
+    animation: heat-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 80%;
+  }
+  .heat-in-peach { animation-name: heat-in-peach; }
+}
+[data-still] .heat-in { animation: none; }
+
+/* Filterergebnisse blenden sanft ein: nur die ersten 24 Karten, nur neu eingefügte (die anderen bleiben stehen).
+   Das Attribut data-fade setzt die Liste erst nach der ersten Filteränderung. */
+.beat-grid[data-fade] > li:nth-child(-n + 24) {
+  transition: opacity 320ms var(--ease-out), translate 320ms var(--ease-out);
+}
+@starting-style {
+  .beat-grid[data-fade] > li:nth-child(-n + 24) { opacity: 0; translate: 0 0.6rem; }
+}
+[data-still] .beat-grid > li { transition: none !important; }
+
+/* Zufalls-Beat als Thermal-Scan: die Welle (foil-sweep) springt von Karte zu Karte und landet in Lime */
+[data-scan] .foil {
+  border-color: var(--color-accent-4);
+  box-shadow: 0 0 28px rgb(114 242 242 / 0.4);
+}
+[data-scan] .foil::after { animation: foil-sweep 320ms var(--ease-out) both; }
+[data-scan="hit"] .foil {
+  border-color: var(--color-accent-2);
+  box-shadow: 0 0 40px rgb(210 255 90 / 0.55);
+}
+
+/* Wärmestrich am Listenende beim Nachladen */
+.heat-line {
+  height: 2px;
+  margin-top: 2rem;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #a8a6ff, #ffa87a 60%, #fff4e6, transparent);
+  opacity: 0;
+  transform-origin: left;
+}
+.heat-line[data-on] { animation: heat-line 800ms var(--ease-out) both; }
+@keyframes heat-line {
+  0% { opacity: 0; transform: scaleX(0.05); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+[data-still] .heat-line { animation: none; }
+
 /* Thermal-Foil-Karten: kippen und glänzen; die Cover selbst bleiben unverändert */
 .foil {
   --x: 50%;
@@ -754,6 +998,14 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
   opacity: calc(0.5 + var(--beat, 0) * 0.5);
 }
 .foil[data-loaded] { transition: none; }
+/* Touch: einmaliger Glanz-Sweep (kein Kippen); auch der Thermal-Scan des Zufalls-Beats nutzt ihn */
+@keyframes foil-sweep {
+  0% { opacity: 0; background-position: 0 0, 0% 50%; }
+  35% { opacity: 0.8; }
+  100% { opacity: 0; background-position: 0 0, 100% 50%; }
+}
+.foil[data-sweep]::after { animation: foil-sweep 650ms var(--ease-out) both; }
+[data-still] .foil[data-sweep]::after { animation: none; }
 .foil[data-loaded]::after { content: none; }
 .player[data-playing] { border-color: var(--color-accent-2); }
 [data-still] .foil { transform: none; }
@@ -795,20 +1047,52 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
 .tape:last-child { top: var(--t2); background: var(--color-accent); rotate: 2.5deg; }
 .tape-run { display: inline-block; }
 .tape-name { display: inline-flex; align-items: center; vertical-align: top; }
+/* Name unter dem Zeiger: Thermal-Outline (dunkler Kern, heller Rand, Schein). Rein visuell. */
+.tape-name[data-hot] {
+  color: var(--color-accent-ink);
+  -webkit-text-stroke: 1.5px #fff;
+  paint-order: stroke fill;
+  text-shadow: 0 0 3px #fff, 0 0 12px hsl(250 100% 72%), 0 0 26px hsl(250 90% 58%);
+}
 .tape-star { width: 0.6em; height: 0.6em; margin-inline: 0.5em; }
 
 .ctl-solo { width: 6rem; height: 6rem; }
 
+/* Seitenwechsel als Wärme-Wipe (ca. 300 ms): die alte Seite kühlt von unten nach oben aus (Maske, heller),
+   die neue glüht aus Schwarz auf. Kopfzeile und Mini-Leiste bleiben stehen (eigene Gruppe), Cover und Name
+   wandern weiter per Morph (eigene Gruppen, sie sind nicht Teil des Root-Bildes). */
+@keyframes heat-out {
+  from { mask-position: 0 100%; filter: brightness(1); }
+  to { mask-position: 0 0; filter: brightness(1.8) saturate(1.4); }
+}
+@keyframes glow-up {
+  from { filter: brightness(0); }
+  to { filter: brightness(1); }
+}
+::view-transition-old(root) {
+  animation: heat-out 300ms cubic-bezier(0.4, 0, 0.7, 1) both;
+  mask-image: linear-gradient(to bottom, transparent 0 33%, #000 66% 100%);
+  mask-size: 100% 300%;
+  mask-repeat: no-repeat;
+}
+::view-transition-new(root) {
+  animation: glow-up 240ms var(--ease-out) 60ms both;
+}
+
 /* Cover-Morph zwischen Karte und Detailseite */
 .site-header { view-transition-name: site-header; }
+.mini-player { view-transition-name: mini-player; }
 ::view-transition { pointer-events: none; }
 ::view-transition-group(.morph) {
   animation-duration: 550ms;
   animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
-::view-transition-group(site-header) { animation: none; z-index: 100; }
-::view-transition-old(site-header) { display: none; }
-::view-transition-new(site-header) { animation: none; }
+::view-transition-group(site-header),
+::view-transition-group(mini-player) { animation: none; z-index: 100; }
+::view-transition-old(site-header),
+::view-transition-old(mini-player) { display: none; }
+::view-transition-new(site-header),
+::view-transition-new(mini-player) { animation: none; }
 html[data-still]::view-transition-group(*),
 html[data-still]::view-transition-old(*),
 html[data-still]::view-transition-new(*) { animation-duration: 0s !important; }

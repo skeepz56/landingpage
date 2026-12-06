@@ -1,6 +1,6 @@
 "use client";
 
-import type { PointerEvent, ReactNode } from "react";
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { effects } from "@/lib/effects";
 import { useVideo } from "@/lib/playback";
 
@@ -8,6 +8,7 @@ interface Props {
   videoId: string;
   foil?: boolean;
   className?: string;
+  style?: CSSProperties;
   children: ReactNode;
 }
 
@@ -15,7 +16,7 @@ interface Props {
  * Rahmen um ein Video: markiert "geladen" und "läuft". Mit `foil` kippt und glänzt er unter
  * dem Zeiger, aber nie, während sein Video geladen ist.
  */
-export function LiveCard({ videoId, foil, className = "", children }: Props) {
+export function LiveCard({ videoId, foil, className = "", style, children }: Props) {
   const video = useVideo();
   const loaded = video?.id === videoId;
 
@@ -31,6 +32,15 @@ export function LiveCard({ videoId, foil, className = "", children }: Props) {
     el.style.setProperty("--ry", `${(x - 0.5) * 18}deg`);
   };
 
+  /** Touch: ein einmaliger Glanz-Sweep, ohne Kippen. */
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    if (loaded || e.pointerType !== "touch" || effects.still()) return;
+    const el = e.currentTarget;
+    el.removeAttribute("data-sweep");
+    void el.offsetWidth; // Animation neu starten
+    el.setAttribute("data-sweep", "");
+  };
+
   const leave = (e: PointerEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
     // Winkel auf 0 setzen statt entfernen: die Karte federt weich zurück.
@@ -43,8 +53,11 @@ export function LiveCard({ videoId, foil, className = "", children }: Props) {
   return (
     <div
       className={`${foil ? "foil" : ""} ${className}`}
+      style={style}
       data-loaded={loaded || undefined}
       data-playing={(loaded && video.playing) || undefined}
+      onPointerDown={foil ? down : undefined}
+      onAnimationEnd={foil ? (e) => e.target === e.currentTarget && e.currentTarget.removeAttribute("data-sweep") : undefined}
       onPointerMove={foil ? move : undefined}
       onPointerLeave={foil ? leave : undefined}
     >
