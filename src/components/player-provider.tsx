@@ -371,12 +371,12 @@ function usePlayerInternals() {
   const isShown = slug != null && shown.some((slugs) => slugs.includes(slug));
 
   const actions = useMemo(
-    () => ({ cue, play, pause, toggle, seek, step, close, adopt, register, changeVolume, toggleMute }),
-    [cue, play, pause, toggle, seek, step, close, adopt, register, changeVolume, toggleMute],
+    () => ({ cue, play, pause, toggle, seek, step, close, adopt, register, changeVolume, toggleMute, setMuted }),
+    [cue, play, pause, toggle, seek, step, close, adopt, register, changeVolume, toggleMute, setMuted],
   );
   const state = useMemo(
-    () => ({ queue, index, track, started, isShown, playing, loading, failed, ended, duration, volume, level }),
-    [queue, index, track, started, isShown, playing, loading, failed, ended, duration, volume, level],
+    () => ({ queue, index, track, started, isShown, playing, loading, failed, ended, duration, volume, muted, level }),
+    [queue, index, track, started, isShown, playing, loading, failed, ended, duration, volume, muted, level],
   );
 
   return { element, actions, state };

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { NextIcon, PlayIcon } from "@/components/icons";
+import { VideoVolume } from "@/components/video-volume";
 import { usePlayerSnapshot } from "@/components/player-provider";
 import { useVideoBridge, YOUTUBE_ORIGIN } from "@/components/use-video-bridge";
 import { texte } from "@/content/texte";
@@ -73,6 +74,7 @@ export function RadioBar() {
               {t.stopp}
             </button>
           </div>
+          <VideoVolume />
         </div>
       </section>
     </>

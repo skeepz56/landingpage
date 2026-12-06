@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { reactive } from "@/lib/reactive";
 import { bpm } from "@/content/bpm";
 import { playback } from "@/lib/playback";
-import { WIP_PLAY_EVENT, usePlayerActions } from "@/components/player-provider";
+import { WIP_PLAY_EVENT, usePlayerActions, usePlayerSnapshot } from "@/components/player-provider";
+import { differs, fromPercent, toPercent } from "@/lib/video-volume";
 
 const ORIGIN = "https://www.youtube-nocookie.com";
 export const YOUTUBE_ORIGIN = ORIGIN;
@@ -14,11 +15,34 @@ export const YOUTUBE_ORIGIN = ORIGIN;
  * ein WIP-Track pausiert das Video. Gilt für Karten und die Radio-Leiste.
  */
 export function useVideoBridge(frame: RefObject<HTMLIFrameElement | null>, videoId: string, loaded: boolean, given?: number) {
-  const { pause } = usePlayerActions();
+  const { pause, changeVolume, setMuted } = usePlayerActions();
+  const { volume, muted } = usePlayerSnapshot();
+  const heardRef = useRef(false);
+  /** Zuletzt an den Player gesendet (Echo-Schutz) und wann. */
+  const sentRef = useRef<{ percent?: number; muted?: boolean; at: number }>({ at: 0 });
+
+  /** Gemeinsame Lautstärke und Stumm-Zustand an den Player schicken. */
+  const pushVolume = useRef<() => void>(() => {});
+  useEffect(() => {
+    pushVolume.current = () => {
+      const win = frame.current?.contentWindow;
+      if (!win) return;
+      const percent = toPercent(volume);
+      const command = (func: string, args: unknown[]) =>
+        win.postMessage(JSON.stringify({ event: "command", func, args }), ORIGIN);
+      command("setVolume", [percent]);
+      command(muted ? "mute" : "unMute", []);
+      sentRef.current = { percent, muted, at: Date.now() };
+    };
+    // Ändert sich die gemeinsame Lautstärke, während das Video geladen ist und antwortet, geht sie erneut an den Player.
+    if (loaded && heardRef.current) pushVolume.current();
+  }, [volume, muted, loaded, frame]);
+
   useEffect(() => {
     if (!loaded) return;
     let state = -1;
     let heard = false;
+    heardRef.current = false;
     const send = (message: object) =>
       frame.current?.contentWindow?.postMessage(JSON.stringify(message), ORIGIN);
     const onMessage = (event: MessageEvent) => {
@@ -30,7 +54,7 @@ export function useVideoBridge(frame: RefObject<HTMLIFrameElement | null>, video
         return;
       }
       // Der Player schickt "infoDelivery" (info = Objekt) und "onStateChange" (info = Zahl).
-      let info: { playerState?: number; currentTime?: number } | undefined;
+      let info: { playerState?: number; currentTime?: number; volume?: number; muted?: boolean } | undefined;
       if (typeof data.info === "number") info = { playerState: data.info };
       else if (data.info && typeof data.info === "object") info = data.info;
       if (!info) return;
@@ -38,6 +62,19 @@ export function useVideoBridge(frame: RefObject<HTMLIFrameElement | null>, video
         heard = true;
         window.clearInterval(hello);
         send({ event: "command", func: "addEventListener", args: ["onStateChange"] });
+        heardRef.current = true;
+        pushVolume.current();
+      } else if (Date.now() - sentRef.current.at > 800) {
+        // Der Player meldet eine andere Lautstärke als gesendet: Nutzer hat YouTubes eigenen Regler benutzt.
+        const sent = sentRef.current;
+        if (typeof info.volume === "number" && differs(info.volume, sent.percent)) {
+          sentRef.current = { ...sent, percent: info.volume };
+          changeVolume(fromPercent(info.volume));
+        }
+        if (typeof info.muted === "boolean" && info.muted !== sent.muted) {
+          sentRef.current = { ...sentRef.current, muted: info.muted };
+          setMuted(info.muted);
+        }
       }
       if (typeof info.playerState === "number" && info.playerState !== state) {
         state = info.playerState;
@@ -73,8 +110,9 @@ export function useVideoBridge(frame: RefObject<HTMLIFrameElement | null>, video
       window.removeEventListener("message", onMessage);
       window.removeEventListener(WIP_PLAY_EVENT, stopVideo);
       window.clearInterval(hello);
+      heardRef.current = false;
       reactive.videoStopped(videoId);
     };
-  }, [loaded, videoId, pause, given, frame]);
+  }, [loaded, videoId, pause, given, frame, changeVolume, setMuted]);
 
 }

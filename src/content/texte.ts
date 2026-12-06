@@ -480,6 +480,14 @@ export const texte = {
     collabs: "Mit",
   },
 
+  /** Lautstärke unter YouTube-Embeds */
+  videoLautstaerke: {
+    gruppe: "Video-Lautstärke",
+    regler: "Lautstärke",
+    stumm: "Stummschalten",
+    tonAn: "Ton einschalten",
+  },
+
   /** Radio: Endloswiedergabe zufälliger Beats */
   radio: {
     knopf: "Radio",
