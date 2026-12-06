@@ -4,7 +4,7 @@ import { useRef, useState, type Dispatch, type FormEvent, type SetStateAction } 
 import { CopyLinkButton } from "@/components/share-button";
 import { texte } from "@/content/texte";
 import { errorKind, ownerFetch } from "@/lib/owner-api";
-import { NOTES_MAX, TITLE_MAX, trackId } from "@/lib/wip-format";
+import { NOTES_MAX, TITLE_MAX } from "@/lib/wip-format";
 import type { OwnerTrack } from "@/lib/types";
 
 const t = texte.verwaltung;
@@ -148,7 +148,7 @@ function TrackItem({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="break-words text-lg"><span className="font-mono text-accent-2">{t.id} {trackId(track.slug)}</span> · {track.title}</h3>
+          <h3 className="break-words text-lg">{track.title}</h3>
           <p className="mt-1 font-mono text-xs text-muted">
             {track.format.toUpperCase()} · {formatDate(track.uploadedAt)}
           </p>

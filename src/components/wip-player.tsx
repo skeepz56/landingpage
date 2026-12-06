@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Waveform, formatTime } from "@/components/waveform";
 import { CopyLinkButton, ShareButton } from "@/components/share-button";
 import { BackIcon, DownloadIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, VolumeIcon } from "@/components/icons";
-import { trackId } from "@/lib/wip-format";
 import { texte } from "@/content/texte";
 import { decodeAudio } from "@/lib/waveform";
 import { ReactHint } from "@/components/now-playing";
@@ -105,16 +104,13 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
   return (
     <div className="space-y-6">
       <section
-        aria-label={`Player: ${texte.stash.id} ${trackId(track.slug)}`}
+        aria-label={`Player: ${track.title}`}
         className="player halo p-4 sm:p-7"
         data-playing={playing || undefined}
       >
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           {solo ? null : (
-            <div className="min-w-0">
-              <h2 className="break-words font-mono text-3xl uppercase sm:text-5xl">{texte.stash.id} {trackId(track.slug)}</h2>
-              <p className="mt-1 break-words text-muted">{track.title}</p>
-            </div>
+            <h2 className="min-w-0 break-words text-2xl sm:text-4xl">{track.title}</h2>
           )}
           <p className="font-mono text-xs text-muted">
             {track.format.toUpperCase()} · {formatDate(track.uploadedAt)}
@@ -122,7 +118,7 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
         </div>
 
         <div className="mt-6">
-          <Waveform tall={solo} data={waveform} current={current} duration={duration} onSeek={seek} label={`${texte.stash.id} ${trackId(track.slug)}: Position`} />
+          <Waveform tall={solo} data={waveform} current={current} duration={duration} onSeek={seek} label={`${track.title}: Position`} />
           <div className="mt-1 flex justify-between font-mono text-xs tabular-nums text-muted">
             <span>{formatTime(current)}</span>
             <span>{formatTime(duration)}</span>
@@ -198,7 +194,7 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
                 <button
                   type="button"
                   aria-current={active ? "true" : undefined}
-                  aria-label={`${texte.stash.id} ${trackId(t.slug)}, ${t.title} ${active && playing ? "pausieren" : "abspielen"}`}
+                  aria-label={`${t.title} ${active && playing ? "pausieren" : "abspielen"}`}
                   onClick={() => (active ? toggle() : select(i, true))}
                   className="flex min-w-0 flex-1 items-center gap-4 py-3 pl-3 text-left"
                 >
@@ -206,8 +202,7 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
                     {active && playing ? <PauseIcon /> : active ? <PlayIcon /> : i + 1}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-mono font-bold">{texte.stash.id} {trackId(t.slug)}</span>
-                    <span className="block truncate text-sm text-muted">{t.title}</span>
+                    <span className="block truncate font-semibold">{t.title}</span>
                     <span className="block font-mono text-xs text-muted">{formatDate(t.uploadedAt)}</span>
                   </span>
                   {t.duration ? <span className="font-mono text-sm tabular-nums text-muted">{formatTime(t.duration)}</span> : null}
