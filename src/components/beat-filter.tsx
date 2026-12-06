@@ -1,11 +1,13 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Beat } from "@/lib/types";
 import { BeatCard } from "@/components/beat-card";
 import { EmptyState } from "@/components/empty-state";
 import { beatName, beatYear } from "@/lib/beat-text";
+import { filterOptions, inBucket } from "@/lib/beat-facts";
+import { keyIsFree, shortcuts } from "@/lib/shortcuts";
 import { effects } from "@/lib/effects";
 import { playback, useVideo } from "@/lib/playback";
 import { reactive } from "@/lib/reactive";
@@ -15,9 +17,9 @@ const STEP = 24;
 const t = texte.beats.filter;
 
 type Sort = keyof typeof t.sortierung;
-type Filters = { query: string; sort: Sort; year: string; freeOnly: boolean };
+type Filters = { query: string; sort: Sort; year: string; freeOnly: boolean; bpm: string; key: string; mood: string; series: string };
 
-/** Filter stehen in der Adresse: ?q=…&sort=…&jahr=…&free=1 */
+/** Filter stehen in der Adresse: ?q=…&sort=…&jahr=…&free=1&bpm=80-99&key=A%20Moll&stimmung=…&serie=… */
 function parse(search: string): Filters {
   const p = new URLSearchParams(search);
   const sort = p.get("sort") ?? "";
@@ -26,15 +28,23 @@ function parse(search: string): Filters {
     sort: Object.hasOwn(t.sortierung, sort) ? (sort as Sort) : "neu",
     year: p.get("jahr") ?? "",
     freeOnly: p.get("free") === "1",
+    bpm: p.get("bpm") ?? "",
+    key: p.get("key") ?? "",
+    mood: p.get("stimmung") ?? "",
+    series: p.get("serie") ?? "",
   };
 }
 
-function serialize({ query, sort, year, freeOnly }: Filters): string {
+function serialize({ query, sort, year, freeOnly, bpm, key, mood, series }: Filters): string {
   const p = new URLSearchParams();
   if (query) p.set("q", query);
   if (sort !== "neu") p.set("sort", sort);
   if (year) p.set("jahr", year);
   if (freeOnly) p.set("free", "1");
+  if (bpm) p.set("bpm", bpm);
+  if (key) p.set("key", key);
+  if (mood) p.set("stimmung", mood);
+  if (series) p.set("serie", series);
   return p.toString();
 }
 
@@ -83,12 +93,22 @@ function FilterView({ beats, search }: { beats: Beat[]; search: string }) {
     }
   }
 
-  const { query, sort, year, freeOnly } = filters;
+  const { query, sort, year, freeOnly, bpm, key, mood, series } = filters;
+  const options = useMemo(() => filterOptions(beats), [beats]);
+  const hasFacets = !!(options.buckets.length || options.keys.length || options.moods.length || options.series.length);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const years = [...new Set(beats.map((b) => beatYear(b.publishedAt)))].filter(Boolean).sort().reverse();
   const filtered = beats.filter((b) => {
     const text = `${b.name ?? ""} ${b.title}`.toLowerCase();
-    return (!freeOnly || b.free) && (!year || beatYear(b.publishedAt) === year) && words.every((w) => text.includes(w));
+    return (
+      (!freeOnly || b.free) &&
+      (!year || beatYear(b.publishedAt) === year) &&
+      (!bpm || inBucket(b.bpm, bpm)) &&
+      (!key || b.musicalKey === key) &&
+      (!mood || !!b.moods?.includes(mood)) &&
+      (!series || b.series === series) &&
+      words.every((w) => text.includes(w))
+    );
   });
   // `beats` kommt neueste zuerst an.
   if (sort === "alt") filtered.reverse();
@@ -169,6 +189,19 @@ function FilterView({ beats, search }: { beats: Beat[]; search: string }) {
     if (effects.still()) playBeat(target);
     else scan(target);
   };
+
+  // "/" springt in die Suche (nicht beim Tippen, abschaltbar wie die anderen Seiten-Kürzel).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || !shortcuts.enabled() || !keyIsFree(e)) return;
+      const input = document.getElementById("beat-suche");
+      if (!input) return;
+      e.preventDefault();
+      input.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   // Läuft ein Video zu Ende, startet das nächste der Liste (sofern der Browser Autoplay erlaubt).
   useEffect(() =>
@@ -260,6 +293,70 @@ function FilterView({ beats, search }: { beats: Beat[]; search: string }) {
           {t.nurFree}
         </label>
       </div>
+      {hasFacets ? (
+        <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {options.buckets.length ? (
+          <div className="min-w-0">
+            <label htmlFor="beat-bpm" className="label">
+              {t.bpm}
+            </label>
+            <select id="beat-bpm" value={bpm} onChange={(e) => change({ bpm: e.target.value })} className="field">
+              <option value="">{t.alleBpm}</option>
+              {options.buckets.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+        {options.keys.length ? (
+          <div className="min-w-0">
+            <label htmlFor="beat-tonart" className="label">
+              {t.tonart}
+            </label>
+            <select id="beat-tonart" value={key} onChange={(e) => change({ key: e.target.value })} className="field">
+              <option value="">{t.alleTonarten}</option>
+              {options.keys.map((o) => (
+                <option key={o} value={o}>
+                  {o}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+        {options.moods.length ? (
+          <div className="min-w-0">
+            <label htmlFor="beat-stimmung" className="label">
+              {t.stimmung}
+            </label>
+            <select id="beat-stimmung" value={mood} onChange={(e) => change({ mood: e.target.value })} className="field">
+              <option value="">{t.alleStimmungen}</option>
+              {options.moods.map((o) => (
+                <option key={o} value={o}>
+                  {o}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+        {options.series.length ? (
+          <div className="min-w-0">
+            <label htmlFor="beat-serie" className="label">
+              {t.serie}
+            </label>
+            <select id="beat-serie" value={series} onChange={(e) => change({ series: e.target.value })} className="field">
+              <option value="">{t.alleSerien}</option>
+              {options.series.map((o) => (
+                <option key={o} value={o}>
+                  {o}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+        </div>
+      ) : null}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted" aria-live="polite">
           {filtered.length} {t.von} {beats.length} Beats

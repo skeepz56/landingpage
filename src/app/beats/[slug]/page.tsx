@@ -8,6 +8,7 @@ import { YouTubeEmbed } from "@/components/youtube-embed";
 import { LiveCard } from "@/components/live-card";
 import { NowPlaying, VideoEqualizer } from "@/components/now-playing";
 import { BeatNeighbour } from "@/components/beat-neighbour";
+import { BeatFacts } from "@/components/beat-facts";
 import { BeatPager } from "@/components/beat-pager";
 import { ArrowIcon, ExternalIcon } from "@/components/icons";
 import { JsonLd } from "@/components/json-ld";
@@ -99,6 +100,7 @@ async function Detail({ params }: Props) {
         </p>
         <VideoEqualizer videoId={beat.youtubeId} className="h-12 w-20" />
       </div>
+      <BeatFacts beat={beat} className="mt-2 text-sm" />
       <div className="mt-8">
         <LiveCard videoId={beat.youtubeId} className="video-frame">
           <YouTubeEmbed videoId={beat.youtubeId} title={beat.title} thumbnail={beat.thumbnail} priority hiRes bpm={beat.bpm} />
