@@ -13,7 +13,7 @@ export const siteConfig = {
   /** kurze Beschreibung für Meta (Text: src/content/texte.ts) */
   description: texte.beschreibung,
   /** kanonische URL; Platzhalter bis eigene Domain verbunden ist */
-  url: "https://landingpage-skeepz.vercel.app",
+  url: "https://skpz.de",
   /** Sprache */
   lang: "de",
   /** Kanal-ID für den automatischen Beat-Import */
