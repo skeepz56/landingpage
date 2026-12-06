@@ -16,6 +16,12 @@ schwere Typo, leuchtende Ränder um große Wörter, harte Kanten. Eigenständig,
 - Flächen: `.panel` / `.player`, `.halo` für das wichtigste Element einer Seite. Radius 0,3–0,5 rem.
 - Überschriften ohne Kicker/Eyebrow darüber. Icons nur aus `src/components/icons.tsx`.
 - Texte nur in `src/content/texte.ts`.
+- Stash ist ein eigener Raum in Peach: `data-zone="stash"` am `main` von `/stash` und `/stash/wip/*` verschiebt
+  Halo, `.thermal` und Player-Akzent (Play-Knopf, aktive Zeile, Equalizer) von Violett/Lime nach Peach.
+- Tape-Schnipsel (`.tape-note`, schräges Peach-Klebeband) auch für „NEU“, „KOPIERT“ und den „nicht weitergeben“-Hinweis
+  am Player; Tape-Bänder als Trenner bleiben nur auf der Startseite.
+- Ladeplatzhalter: `.skeleton` (Wärmeverlauf zieht durch, statisch bei reduzierter Bewegung).
+- Vorschaubilder (`opengraph-image`) je Stash-Track und Beat, `icon`/`apple-icon` und `manifest` per ImageResponse.
 
 ## Effekte
 - Startseite oben: Titel als Wärmekamera (`hero-title.tsx`); ohne JavaScript/Canvas steht die Leuchtschrift.
