@@ -1,6 +1,6 @@
-import { get, head, list, put } from "@vercel/blob";
+import { BlobNotFoundError, del, get, head, list, put } from "@vercel/blob";
 import { AUDIO_TYPES, WIP_PREFIX, audioPathFor, isSlug, type WipFormat } from "@/lib/wip-format";
-import type { WaveformData, WipTrack } from "@/lib/types";
+import type { OwnerTrack, WaveformData, WipTrack } from "@/lib/types";
 
 /** Server-only. Privater Blob-Store, keine Datenbank: ids/wip/<slug>/{audio.*,meta.json} */
 function token(): string | undefined {
@@ -9,6 +9,8 @@ function token(): string | undefined {
 
 export interface WipMeta extends WipTrack {
   format: WipFormat;
+  /** false = "nur per Link" */
+  listed: boolean;
   sizeBytes?: number;
   audioPath: string;
 }
@@ -30,6 +32,8 @@ function parseMeta(slug: string, value: unknown): WipMeta | null {
     format,
     uploadedAt: m.uploadedAt,
     download: m.download === true,
+    // Ältere Uploads haben das Feld nicht und bleiben sichtbar.
+    listed: m.listed !== false,
     notes: typeof m.notes === "string" ? m.notes : undefined,
     duration: typeof m.duration === "number" ? m.duration : undefined,
     waveform: isWaveform(m.waveform) ? m.waveform : undefined,
@@ -45,18 +49,48 @@ export function toPublicTrack(m: WipMeta): WipTrack {
   return { slug, title, format, uploadedAt, download, notes, duration, waveform };
 }
 
-export async function readWipMeta(slug: string): Promise<WipMeta | null> {
+/** Nur für den Besitzer. */
+export function toOwnerTrack(m: WipMeta): OwnerTrack {
+  const { slug, title, format, uploadedAt, download, notes, duration, listed } = m;
+  return { slug, title, format, uploadedAt, download, notes, duration, listed };
+}
+
+const metaPath = (slug: string) => `${WIP_PREFIX}/${slug}/meta.json`;
+
+/** Gespeichertes JSON unverändert; null, wenn es fehlt oder unlesbar ist. */
+async function readRawMeta(slug: string): Promise<Record<string, unknown> | null> {
   if (!isSlug(slug) || !token()) return null;
-  const res = await get(`${WIP_PREFIX}/${slug}/meta.json`, { access: "private", token: token() });
+  // useCache: false, sonst zeigt der CDN-Cache nach Bearbeiten oder Löschen noch den alten Stand.
+  const res = await get(metaPath(slug), { access: "private", token: token(), useCache: false });
   if (!res || res.statusCode !== 200) return null;
   try {
-    return parseMeta(slug, JSON.parse(await new Response(res.stream).text()));
+    const value: unknown = JSON.parse(await new Response(res.stream).text());
+    return value && typeof value === "object" ? (value as Record<string, unknown>) : null;
   } catch {
     return null;
   }
 }
 
-/** Alle WIPs, neueste zuerst. Wirft bei Speicherfehlern, damit "leer" nie "kaputt" bedeutet. */
+async function writeMeta(slug: string, value: object): Promise<void> {
+  await put(metaPath(slug), JSON.stringify(value), {
+    access: "private",
+    contentType: "application/json",
+    token: token(),
+    addRandomSuffix: false,
+    allowOverwrite: true,
+    cacheControlMaxAge: 60,
+  });
+}
+
+export async function readWipMeta(slug: string): Promise<WipMeta | null> {
+  return parseMeta(slug, await readRawMeta(slug));
+}
+
+/**
+ * Alle WIPs inklusive "nur per Link", neueste zuerst. Nur für den Besitzer;
+ * für Besucher listPublicWip() benutzen.
+ * Wirft bei Speicherfehlern, damit "leer" nie "kaputt" bedeutet.
+ */
 export async function listWip(): Promise<WipMeta[]> {
   if (!token()) throw new Error("BLOB_READ_WRITE_TOKEN fehlt");
   const slugs: string[] = [];
@@ -76,24 +110,78 @@ export async function listWip(): Promise<WipMeta[]> {
     .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
 }
 
-/** Schreibt meta.json zu einer bereits direkt hochgeladenen Audiodatei. */
+/** Was Besucher in Listen sehen dürfen: ohne "nur per Link". */
+export async function listPublicWip(): Promise<WipMeta[]> {
+  return (await listWip()).filter((m) => m.listed);
+}
+
+/**
+ * Schreibt meta.json zu einer bereits direkt hochgeladenen Audiodatei.
+ * Wiederholbar: ein zweiter Aufruf behält das ursprüngliche Upload-Datum.
+ * Gibt false zurück, wenn die Audiodatei fehlt.
+ */
 export async function saveWipMeta(
   input: Omit<WipMeta, "audioPath" | "sizeBytes" | "uploadedAt">,
-): Promise<void> {
+): Promise<boolean> {
   const audioPath = audioPathFor(input.slug, input.format);
-  const blob = await head(audioPath, { token: token() }); // wirft, wenn die Datei fehlt
+  let sizeBytes: number;
+  try {
+    sizeBytes = (await head(audioPath, { token: token() })).size;
+  } catch (error) {
+    if (error instanceof BlobNotFoundError) return false;
+    throw error;
+  }
+  const previous = await readWipMeta(input.slug);
   const meta: WipMeta = {
     ...input,
     audioPath,
-    sizeBytes: blob.size,
-    uploadedAt: new Date().toISOString(),
+    sizeBytes,
+    uploadedAt: previous?.uploadedAt ?? new Date().toISOString(),
   };
-  await put(`${WIP_PREFIX}/${input.slug}/meta.json`, JSON.stringify(meta), {
-    access: "private",
-    contentType: "application/json",
-    token: token(),
-    addRandomSuffix: false,
-  });
+  await writeMeta(input.slug, meta);
+  return true;
+}
+
+export type WipChanges = Partial<Pick<WipMeta, "title" | "notes" | "download" | "listed">>;
+
+/**
+ * Ändert nur die übergebenen Felder; Upload-Datum, Waveform und alles Übrige bleiben.
+ * Eine leere Notiz entfernt die Notiz. null, wenn es den Track nicht gibt.
+ */
+export async function updateWipMeta(slug: string, changes: WipChanges): Promise<WipMeta | null> {
+  const raw = await readRawMeta(slug);
+  if (!raw || !parseMeta(slug, raw)) return null;
+  const next: Record<string, unknown> = { ...raw, ...changes };
+  if (!next.notes) delete next.notes;
+  await writeMeta(slug, next);
+  return parseMeta(slug, next);
+}
+
+/**
+ * Löscht alle Dateien eines Tracks. Mit onlyOrphan nur Reste eines abgebrochenen Uploads
+ * (Audio ohne meta.json), nie einen fertig gespeicherten Track.
+ */
+export async function deleteWip(slug: string, onlyOrphan = false): Promise<"deleted" | "missing" | "exists"> {
+  if (!isSlug(slug)) return "missing";
+  if (!token()) throw new Error("BLOB_READ_WRITE_TOKEN fehlt");
+  const paths: string[] = [];
+  let cursor: string | undefined;
+  do {
+    // Der Schrägstrich am Ende begrenzt das Löschen auf genau diesen Ordner.
+    const page = await list({ prefix: `${WIP_PREFIX}/${slug}/`, token: token(), cursor });
+    paths.push(...page.blobs.map((b) => b.pathname));
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
+
+  if (!paths.length) return "missing";
+  const meta = metaPath(slug);
+  if (onlyOrphan && paths.includes(meta)) return "exists";
+  // Erst Audio, dann meta.json: bricht es dazwischen ab, steht der Track noch in der Liste
+  // und lässt sich erneut löschen, statt unsichtbare Dateien zu hinterlassen.
+  const files = paths.filter((p) => p !== meta);
+  if (files.length) await del(files, { token: token() });
+  if (paths.includes(meta)) await del(meta, { token: token() });
+  return "deleted";
 }
 
 /** Audio-Stream aus dem privaten Store; reicht Range-Anfragen durch (Springen im Track). */

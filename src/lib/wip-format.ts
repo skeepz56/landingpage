@@ -1,6 +1,8 @@
 /** Von Client und Server genutzt. */
 export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 export const WIP_PREFIX = "ids/wip";
+export const TITLE_MAX = 200;
+export const NOTES_MAX = 1000;
 
 export const AUDIO_TYPES = {
   mp3: "audio/mpeg",

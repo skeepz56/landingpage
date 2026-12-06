@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { listWip, toPublicTrack } from "@/lib/ids-storage";
+import { listPublicWip, toPublicTrack } from "@/lib/ids-storage";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyState } from "@/components/empty-state";
 import { WipPlayer } from "@/components/wip-player";
@@ -35,7 +35,7 @@ export default function IdsPage() {
 
 async function Playlist() {
   await connection(); // bei jedem Aufruf frisch aus dem Speicher
-  const tracks = await listWip().catch((error) => {
+  const tracks = await listPublicWip().catch((error) => {
     console.error("WIP-Liste nicht ladbar", error);
     return null;
   });

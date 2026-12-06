@@ -2,7 +2,7 @@ import { texte } from "@/content/texte";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { listWip, toPublicTrack } from "@/lib/ids-storage";
+import { listPublicWip, toPublicTrack } from "@/lib/ids-storage";
 import { getBeats } from "@/lib/youtube";
 import { beatName } from "@/lib/beat-text";
 import { BeatCard } from "@/components/beat-card";
@@ -110,7 +110,7 @@ export default async function Home() {
 
 async function LatestWip() {
   await connection();
-  const tracks = await listWip().catch((error) => {
+  const tracks = await listPublicWip().catch((error) => {
     console.error("WIP-Liste nicht ladbar", error);
     return null;
   });

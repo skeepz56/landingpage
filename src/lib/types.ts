@@ -36,3 +36,9 @@ export interface WipTrack {
   duration?: number;
   waveform?: WaveformData;
 }
+
+/** Angaben für die Verwaltung; geht nur an den angemeldeten Besitzer (ohne Waveform). */
+export interface OwnerTrack extends Omit<WipTrack, "waveform"> {
+  /** false = "nur per Link": erscheint in keiner Liste */
+  listed: boolean;
+}

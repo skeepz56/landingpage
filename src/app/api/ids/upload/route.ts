@@ -1,10 +1,9 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
-import { isOwner } from "@/lib/owner-auth";
+import { isOwner, unauthorized } from "@/lib/owner-auth";
 import { saveWipMeta } from "@/lib/ids-storage";
-import { AUDIO_TYPES, MAX_UPLOAD_BYTES, formatFromName, isSlug, audioPathFor } from "@/lib/wip-format";
+import { AUDIO_TYPES, MAX_UPLOAD_BYTES, formatFromName, isSlug, audioPathFor, type WipFormat } from "@/lib/wip-format";
+import { parseFields } from "@/lib/wip-input";
 import type { WaveformData } from "@/lib/types";
-
-const unauthorized = () => Response.json({ error: "Passwort falsch." }, { status: 401 });
 
 /**
  * Schritt 1: kurzlebiges Upload-Token ausstellen. Die Datei geht danach direkt vom Browser
@@ -28,6 +27,8 @@ export async function POST(req: Request) {
           allowedContentTypes: [AUDIO_TYPES[format]],
           maximumSizeInBytes: MAX_UPLOAD_BYTES,
           addRandomSuffix: false,
+          // Ein neuer Versuch schreibt auf denselben Pfad, statt eine zweite Datei anzulegen.
+          allowOverwrite: true,
         };
       },
     });
@@ -51,24 +52,26 @@ function cleanWaveform(value: unknown): WaveformData | undefined {
 export async function PUT(req: Request) {
   if (!(await isOwner(req))) return unauthorized();
   const body = await req.json().catch(() => null);
-  const format = typeof body?.format === "string" ? formatFromName(`x.${body.format}`) : null;
-  const title = typeof body?.title === "string" ? body.title.trim().slice(0, 200) : "";
-  if (!isSlug(body?.slug) || !format || !title) {
-    return Response.json({ error: "Angaben unvollständig." }, { status: 400 });
+  const { slug, format, duration, waveform, ...rest } = (body ?? {}) as Record<string, unknown>;
+  const fields = parseFields(rest);
+  if (!isSlug(slug) || typeof format !== "string" || !Object.hasOwn(AUDIO_TYPES, format) || !fields?.title) {
+    return Response.json({ error: "Angaben unvollständig oder ungültig." }, { status: 400 });
   }
   try {
-    await saveWipMeta({
-      slug: body.slug,
-      title,
-      format,
-      notes: typeof body.notes === "string" ? body.notes.trim().slice(0, 1000) || undefined : undefined,
-      download: body.download === true,
-      duration: Number.isFinite(body.duration) && body.duration > 0 ? body.duration : undefined,
-      waveform: cleanWaveform(body.waveform),
+    const saved = await saveWipMeta({
+      slug,
+      title: fields.title,
+      format: format as WipFormat,
+      notes: fields.notes || undefined,
+      download: fields.download ?? false,
+      listed: fields.listed ?? true,
+      duration: typeof duration === "number" && Number.isFinite(duration) && duration > 0 ? duration : undefined,
+      waveform: cleanWaveform(waveform),
     });
+    if (!saved) return Response.json({ error: "Audiodatei fehlt im Speicher." }, { status: 409 });
   } catch (error) {
     console.error("Speichern fehlgeschlagen", error);
     return Response.json({ error: "Speichern fehlgeschlagen." }, { status: 500 });
   }
-  return Response.json({ shareUrl: `${new URL(req.url).origin}/ids/wip/${body.slug}` }, { status: 201 });
+  return Response.json({ shareUrl: `${new URL(req.url).origin}/ids/wip/${slug}` }, { status: 201 });
 }

@@ -1,5 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
+export const unauthorized = () => Response.json({ error: "Passwort falsch." }, { status: 401 });
+
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
 /** Prüft "Authorization: Bearer <Passwort>". Ohne gesetztes Passwort ist alles gesperrt. */

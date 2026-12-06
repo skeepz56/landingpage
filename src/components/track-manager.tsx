@@ -1,0 +1,216 @@
+"use client";
+
+import { useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { CopyLinkButton } from "@/components/share-button";
+import { texte } from "@/content/texte";
+import { errorKind, ownerFetch } from "@/lib/owner-api";
+import { NOTES_MAX, TITLE_MAX } from "@/lib/wip-format";
+import type { OwnerTrack } from "@/lib/types";
+
+const t = texte.verwaltung;
+
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "short", year: "numeric", timeZone: "Europe/Berlin" });
+
+function message(error: unknown): string {
+  const kind = errorKind(error);
+  return kind === "konflikt" ? t.fehler.speicher : t.fehler[kind];
+}
+
+interface Props {
+  tracks: OwnerTrack[] | null;
+  setTracks: Dispatch<SetStateAction<OwnerTrack[] | null>>;
+  requirePassword: () => string | null;
+}
+
+export function TrackManager({ tracks, setTracks, requirePassword }: Props) {
+  const [announcement, setAnnouncement] = useState("");
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  return (
+    <section aria-labelledby="tracks-heading" className="player p-5 sm:p-7">
+      <h2 id="tracks-heading" ref={headingRef} tabIndex={-1} className="text-2xl">
+        {t.titel}
+        {tracks ? ` (${tracks.length})` : ""}
+      </h2>
+      {!tracks ? (
+        <p className="mt-3 text-muted">{t.hinweis}</p>
+      ) : !tracks.length ? (
+        <p className="mt-3 text-muted">{t.leer}</p>
+      ) : (
+        <ul className="mt-5 space-y-4">
+          {tracks.map((track) => (
+            <TrackItem
+              key={track.slug}
+              track={track}
+              requirePassword={requirePassword}
+              announce={setAnnouncement}
+              onSaved={(next) => setTracks((all) => all?.map((x) => (x.slug === next.slug ? next : x)) ?? all)}
+              onDeleted={() => {
+                setTracks((all) => all?.filter((x) => x.slug !== track.slug) ?? all);
+                // Der Knopf mit dem Fokus verschwindet mit dem Eintrag.
+                headingRef.current?.focus();
+              }}
+            />
+          ))}
+        </ul>
+      )}
+      <p role="status" className="sr-only">{announcement}</p>
+    </section>
+  );
+}
+
+function TrackItem({
+  track,
+  requirePassword,
+  announce,
+  onSaved,
+  onDeleted,
+}: {
+  track: OwnerTrack;
+  requirePassword: () => string | null;
+  announce: (text: string) => void;
+  onSaved: (track: OwnerTrack) => void;
+  onDeleted: () => void;
+}) {
+  const [mode, setMode] = useState<"view" | "edit" | "delete">("view");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  /** Welcher Knopf nach dem Schließen wieder den Fokus bekommt. */
+  const returnTo = useRef<"edit" | "delete" | null>(null);
+  const path = `/ids/wip/${track.slug}`;
+
+  const restoreFocus = (name: "edit" | "delete") => (button: HTMLButtonElement | null) => {
+    if (button && returnTo.current === name) {
+      returnTo.current = null;
+      button.focus();
+    }
+  };
+
+  function close() {
+    returnTo.current = mode === "view" ? null : mode;
+    setMode("view");
+    setError(null);
+  }
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const secret = requirePassword();
+    if (!secret) return;
+    const data = new FormData(e.currentTarget);
+    const title = String(data.get("title")).trim();
+    if (!title) return setError(t.fehler.angaben);
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await ownerFetch(`/api/ids/tracks/${track.slug}`, secret, "PATCH", {
+        title,
+        notes: String(data.get("notes")),
+        download: data.get("download") === "on",
+        listed: data.get("listed") === "on",
+      });
+      const body = (await res.json()) as { track: OwnerTrack };
+      onSaved(body.track);
+      announce(`${t.gespeichert}: ${body.track.title}`);
+      close();
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    const secret = requirePassword();
+    if (!secret) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await ownerFetch(`/api/ids/tracks/${track.slug}`, secret, "DELETE");
+    } catch (err) {
+      // Schon weg ist auch gelöscht.
+      if (errorKind(err) !== "fehlt") {
+        setError(message(err));
+        setBusy(false);
+        return;
+      }
+    }
+    announce(`${t.geloescht}: ${track.title}`);
+    onDeleted();
+  }
+
+  return (
+    <li
+      className="panel p-4"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && mode !== "view" && !busy) close();
+      }}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <h3 className="break-words text-lg">{track.title}</h3>
+          <p className="mt-1 font-mono text-xs text-muted">
+            {track.format.toUpperCase()} · {formatDate(track.uploadedAt)}
+          </p>
+          <p className="mt-1 text-sm">
+            <span className={track.listed ? "text-muted" : "font-semibold text-accent-3"}>{track.listed ? t.inPlaylist : t.nurLink}</span>
+            {track.download ? <span className="text-muted"> · {t.mitDownload}</span> : null}
+          </p>
+        </div>
+        <CopyLinkButton path={path} title={track.title} />
+      </div>
+      <a href={path} className="inline-flex min-h-11 items-center break-all font-mono text-xs text-accent-2 underline">
+        {path}
+      </a>
+
+      {mode === "edit" ? (
+        <form onSubmit={save} className="mt-3 space-y-3 border-t border-line pt-4">
+          <label className="block">
+            <span className="label">{texte.upload.titelFeld}</span>
+            <input name="title" defaultValue={track.title} maxLength={TITLE_MAX} autoFocus required className="field" />
+          </label>
+          <label className="block">
+            <span className="label">{texte.upload.notiz}</span>
+            <textarea name="notes" defaultValue={track.notes ?? ""} rows={3} maxLength={NOTES_MAX} className="field" />
+          </label>
+          <div className="flex flex-wrap gap-x-6">
+            <label className="flex min-h-11 items-center gap-3">
+              <input name="download" type="checkbox" defaultChecked={track.download} className="size-5" />
+              {texte.upload.download}
+            </label>
+            <label className="flex min-h-11 items-center gap-3">
+              <input name="listed" type="checkbox" defaultChecked={track.listed} className="size-5" />
+              {texte.upload.sichtbar}
+            </label>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <button type="submit" disabled={busy} className="btn btn-sm btn-lime">{t.speichern}</button>
+            <button type="button" disabled={busy} className="btn btn-sm btn-ghost" onClick={close}>{t.abbrechen}</button>
+          </div>
+        </form>
+      ) : mode === "delete" ? (
+        <div role="group" aria-labelledby={`del-${track.slug}`} aria-describedby={`del-info-${track.slug}`} className="mt-3 rounded-lg border border-danger p-4">
+          <p id={`del-${track.slug}`} className="break-words font-semibold">
+            „{track.title}“ {t.loeschenFrage}
+          </p>
+          <p id={`del-info-${track.slug}`} className="mt-1 text-sm text-muted">{t.loeschenFolge}</p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            {/* Fokus auf "Abbrechen": ein versehentliches Enter löscht nichts. */}
+            <button type="button" autoFocus disabled={busy} className="btn btn-sm btn-ghost" onClick={close}>{t.abbrechen}</button>
+            <button type="button" disabled={busy} className="btn btn-sm bg-danger text-accent-ink" onClick={remove}>{t.loeschenJa}</button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-2 flex flex-wrap gap-3">
+          <button ref={restoreFocus("edit")} type="button" className="btn btn-sm btn-ghost" aria-label={`${t.bearbeiten}: ${track.title}`} onClick={() => setMode("edit")}>
+            {t.bearbeiten}
+          </button>
+          <button ref={restoreFocus("delete")} type="button" className="btn btn-sm btn-ghost" aria-label={`${t.loeschen}: ${track.title}`} onClick={() => setMode("delete")}>
+            {t.loeschen}
+          </button>
+        </div>
+      )}
+      {error ? <p role="alert" className="mt-3 text-danger">{error}</p> : null}
+    </li>
+  );
+}
