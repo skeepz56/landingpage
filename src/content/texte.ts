@@ -304,6 +304,37 @@ export const texte = {
     },
   },
 
+  /** Beat-Angaben pflegen (/stash/upload/beats) */
+  beatMeta: {
+    titel: "Beat-Angaben",
+    seitenTitel: "Beat-Angaben pflegen",
+    intro: "Nur für skeepz. Tempo, Tonart, Stimmungen, Serie und Collabs je Beat. Leere Felder werden auf der Seite nicht angezeigt.",
+    zurueck: "Zurück zur Verwaltung",
+    link: "Beat-Angaben pflegen",
+    suche: "Beat suchen",
+    suchePlatzhalter: "Name oder Titel",
+    laden: "Angaben laden",
+    neuLaden: "Neu laden",
+    hinweis: "Gib oben das Passwort ein und lade die Angaben, dann lassen sich die Beats bearbeiten.",
+    anzahl: "Beats",
+    keine: "Kein Beat gefunden.",
+    bearbeiten: "Bearbeiten",
+    zuklappen: "Zuklappen",
+    bpm: "BPM (40 bis 220)",
+    tonart: "Tonart",
+    tonartKeine: "Keine Angabe",
+    stimmungen: "Stimmungen (höchstens 5)",
+    serie: "Serie (höchstens 40 Zeichen)",
+    collabs: "Collabs (höchstens 5)",
+    collabName: "Name",
+    collabUrl: "Link (nur https, optional)",
+    speichern: "Speichern",
+    gespeichert: "Gespeichert",
+    leer: "Noch nichts gepflegt",
+    fehlerAngaben: "Angaben ungültig: BPM 40 bis 220, höchstens 5 Stimmungen, Serie höchstens 40 Zeichen, Collab-Links nur mit https.",
+    fehlerZuViele: "Zu viele Stimmungen: höchstens 5.",
+  },
+
   /** Seite für Adressen, die es nicht gibt */
   fehler: {
     titel: "Da ist was schiefgelaufen",

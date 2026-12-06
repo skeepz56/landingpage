@@ -17,12 +17,14 @@ interface Props {
   hiRes?: boolean;
   /** Hero-Karte: Play-Badge atmet bis zum ersten Abspielen, bei Hover/Fokus wächst es mit Lime-Schein. */
   hero?: boolean;
+  /** Tempo aus den Beat-Angaben; ohne Wert gilt src/content/bpm.ts, sonst weiches Schwellen. */
+  bpm?: number;
 }
 
 const ORIGIN = "https://www.youtube-nocookie.com";
 
 /** Click-to-play: das YouTube-iframe lädt erst nach Klick (youtube-nocookie). */
-export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes, hero }: Props) {
+export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes, hero, bpm: given }: Props) {
   const video = useVideo();
   const everStarted = useEverStarted();
   /** Seite liegt versteckt im Hintergrund (React Activity): dann nie ein iframe halten. */
@@ -96,7 +98,7 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes, hero 
       else {
         // Ohne currentTime (z. B. direkt nach onStateChange) läuft die Position ab der letzten bekannten Zeit weiter.
         const time = typeof info.currentTime === "number" ? info.currentTime : undefined;
-        reactive.videoPlaying(videoId, time, bpm.videos[videoId] || 0);
+        reactive.videoPlaying(videoId, time, given || bpm.videos[videoId] || 0);
       }
     };
     // Nie zwei Quellen gleichzeitig: Video und WIP-Track pausieren sich gegenseitig.
@@ -117,7 +119,7 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes, hero 
       window.clearInterval(hello);
       reactive.videoStopped(videoId);
     };
-  }, [loaded, videoId, pause]);
+  }, [loaded, videoId, pause, given]);
 
   return (
     <ViewTransition name={`beat-cover-${videoId}`} share="morph" default="none">

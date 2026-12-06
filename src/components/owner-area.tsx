@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { BulkUpload } from "@/components/bulk-upload";
 import { NowEditor } from "@/components/now-editor";
 import { TrackManager } from "@/components/track-manager";
@@ -81,6 +82,12 @@ export function OwnerArea() {
         </div>
         {error ? <p role="alert" className="mt-3 text-danger">{error}</p> : null}
       </form>
+
+      <p>
+        <Link href="/stash/upload/beats" className="inline-flex min-h-11 items-center text-accent-3 underline">
+          {texte.beatMeta.link}
+        </Link>
+      </p>
 
       {tracks ? <NowEditor now={now} tracks={tracks} requirePassword={requirePassword} onSaved={setNow} /> : null}
 

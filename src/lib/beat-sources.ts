@@ -1,6 +1,8 @@
 /** Beats aus YouTube-Daten bauen (RSS und Data API). Ohne Next-Abhängigkeiten. */
 import { beatsAuswahl } from "@/content/beats-auswahl";
+import { bpm as bpmFallback } from "@/content/bpm";
 import { hasFreeHint } from "@/lib/beat-text";
+import type { BeatMetaMap } from "@/lib/beat-meta";
 import type { Beat } from "@/lib/types";
 
 /** Ein Video, wie es von YouTube kommt. Die Dauer kennt nur die Data API. */
@@ -138,7 +140,7 @@ export async function fetchUploads(apiKey: string, channelId: string, request: t
  * Thumbnail, der Titel kommt von YouTube. Neue Slugs sind eindeutig: der ältere Upload
  * bekommt den kurzen, spätere gleichnamige zusätzlich die Video-ID.
  */
-export function buildBeats(archive: Beat[], live: Video[]): Beat[] {
+export function buildBeats(archive: Beat[], live: Video[], meta: BeatMetaMap = {}): Beat[] {
   const liveById = new Map(live.map((v) => [v.id, v]));
   const known = new Set(archive.map((b) => b.id));
   const taken = new Set(archive.map((b) => b.slug));
@@ -146,13 +148,13 @@ export function buildBeats(archive: Beat[], live: Video[]): Beat[] {
   const old = archive.flatMap((beat) => {
     const video = liveById.get(beat.id);
     const title = video?.title ?? beat.title;
-    return isBeat({ ...video, id: beat.id, title }) ? [{ ...beat, title }] : [];
+    return isBeat({ ...video, id: beat.id, title }) ? [{ ...beat, title, ...(video?.seconds ? { seconds: video.seconds } : {}) }] : [];
   });
 
   const added = [...liveById.values()]
     .filter((v) => !known.has(v.id) && isBeat(v))
     .sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt) || a.id.localeCompare(b.id))
-    .map(({ id, title, publishedAt }): Beat => {
+    .map(({ id, title, publishedAt, seconds }): Beat => {
       const base = slugify(title, id);
       const slug = taken.has(base) ? `${base}-${id}` : base;
       taken.add(slug);
@@ -165,12 +167,34 @@ export function buildBeats(archive: Beat[], live: Video[]): Beat[] {
         thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
         youtubeUrl: `https://www.youtube.com/watch?v=${id}`,
         free: false,
+        ...(seconds ? { seconds } : {}),
       };
     });
 
-  return [...old, ...added]
-    .map((beat) => ({ ...beat, free: hasFreeHint(beat.title), name: beatsAuswahl.namen[beat.id] }))
-    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  return applyBeatMeta(
+    [...old, ...added]
+      .map((beat) => ({ ...beat, free: hasFreeHint(beat.title), name: beatsAuswahl.namen[beat.id] }))
+      .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)),
+    meta,
+  );
+}
+
+/**
+ * Von Hand gepflegte Angaben auf die Beats legen. BPM: Eintrag im Upload-Bereich, sonst src/content/bpm.ts (0 = unbekannt).
+ * Ohne Angabe bleibt das Feld ungesetzt, nichts wird erfunden.
+ */
+export function applyBeatMeta(beats: Beat[], meta: BeatMetaMap): Beat[] {
+  return beats.map((beat) => {
+    const entry = meta[beat.id];
+    const bpm = entry?.bpm ?? (bpmFallback.videos[beat.id] || undefined);
+    const next: Beat = { ...beat };
+    if (bpm) next.bpm = bpm;
+    if (entry?.key) next.musicalKey = entry.key;
+    if (entry?.moods?.length) next.moods = entry.moods;
+    if (entry?.series) next.series = entry.series;
+    if (entry?.collaborators?.length) next.collaborators = entry.collaborators;
+    return next;
+  });
 }
 
 /** Stabile Adresse eines Beats: bleibt gleich, auch wenn sich der Titel (und damit der Slug) ändert. */

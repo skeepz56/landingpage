@@ -54,7 +54,7 @@ export default async function Home() {
 
           {newest ? (
             <LiveCard videoId={newest.youtubeId} className="hero-beat intro halo panel min-w-0 p-2.5 sm:p-3" style={intro(2)}>
-              <YouTubeEmbed videoId={newest.youtubeId} title={newest.title} thumbnail={newest.thumbnail} priority hero />
+              <YouTubeEmbed videoId={newest.youtubeId} title={newest.title} thumbnail={newest.thumbnail} priority hero bpm={newest.bpm} />
               <div className="flex items-end justify-between gap-4 px-1 pt-3">
                 <div className="min-w-0">
                   <h2 className="break-words text-3xl">

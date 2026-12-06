@@ -101,7 +101,7 @@ async function Detail({ params }: Props) {
       </div>
       <div className="mt-8">
         <LiveCard videoId={beat.youtubeId} className="video-frame">
-          <YouTubeEmbed videoId={beat.youtubeId} title={beat.title} thumbnail={beat.thumbnail} priority hiRes />
+          <YouTubeEmbed videoId={beat.youtubeId} title={beat.title} thumbnail={beat.thumbnail} priority hiRes bpm={beat.bpm} />
         </LiveCard>
         <NowPlaying videoId={beat.youtubeId} />
       </div>

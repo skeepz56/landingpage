@@ -11,7 +11,7 @@ export function BeatCard({ beat }: { beat: Beat }) {
   return (
     <article className="h-full">
       <LiveCard videoId={beat.youtubeId} foil className="flex h-full flex-col">
-        <YouTubeEmbed videoId={beat.youtubeId} title={beat.title} thumbnail={beat.thumbnail} />
+        <YouTubeEmbed videoId={beat.youtubeId} title={beat.title} thumbnail={beat.thumbnail} bpm={beat.bpm} />
         <h3 className="mt-2 break-words text-xl">
           <BeatNameLink id={beat.youtubeId} slug={beat.slug} name={name} className="flex min-h-11 items-center hover:text-accent-2" />
         </h3>
