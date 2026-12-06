@@ -245,6 +245,43 @@ body::after {
 }
 .field:focus { border-color: var(--color-accent-2); }
 .field::placeholder { color: var(--color-muted); }
+/* Dropdowns im Seiten-Look. Browser ohne base-select behalten ihr eigenes Menü, nur dunkel. */
+select.field { cursor: pointer; }
+select.field option { background: var(--color-surface); color: var(--color-ink); }
+@supports (appearance: base-select) {
+  select.field,
+  select.field::picker(select) { appearance: base-select; }
+  select.field { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  select.field:hover { border-color: var(--color-line-strong); }
+  select.field:open { border-color: var(--color-accent-2); }
+  select.field::picker-icon { color: var(--color-accent-2); transition: rotate 180ms var(--ease-out); }
+  select.field:open::picker-icon { rotate: 180deg; }
+  select.field::picker(select) {
+    min-width: anchor-size(width);
+    max-height: min(20rem, 50vh);
+    margin-block: 0.35rem;
+    overflow-y: auto;
+    padding: 0.3rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.5rem;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: 0 12px 40px rgb(0 0 0 / 0.55), 0 4px 32px rgb(168 166 255 / 0.22);
+  }
+  select.field option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.7rem;
+    border-radius: 0.35rem;
+    cursor: pointer;
+  }
+  select.field option:hover,
+  select.field option:focus-visible { background: var(--color-line); }
+  select.field option:checked { background: var(--color-accent-2); color: var(--color-accent-ink); font-weight: 700; }
+  select.field option::checkmark { order: 1; margin-left: auto; }
+}
 .file-input::file-selector-button {
   margin-right: 0.75rem;
   min-height: 2.75rem;
