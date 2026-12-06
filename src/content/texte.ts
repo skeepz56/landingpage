@@ -31,6 +31,7 @@ export const texte = {
     playerHinweis: "Die Player-Kürzel gelten nur, wenn der Fokus im Player oder in der Mini-Leiste liegt.",
     aktiv: "Seiten-Kürzel (? und J/L) einschalten",
     aktionen: {
+      ab: "A/B-Vergleich: auf Version A / B umschalten",
       hilfe: "Diese Übersicht",
       suche: "Suche auf der Beat-Liste fokussieren",
       beat: "Vorheriger / nächster Beat (Detailseite, auf Touch wischen)",
@@ -168,6 +169,27 @@ export const texte = {
 
   /** Text in den automatisch erzeugten Vorschaubildern (Link-Vorschau) */
   og: { stempel: "UNRELEASED", beat: "BEAT" },
+
+  /** A/B-Vergleich zweier Versionen auf Einzelseiten */
+  ab: {
+    knopf: "A/B vergleichen",
+    titel: "A/B-Vergleich",
+    hinweis: "Beide Versionen laufen synchron, du hörst eine. Umschalten springt an dieselbe Stelle.",
+    version: "Version",
+    hoeren: "hören",
+    abspielen: "Vergleich abspielen",
+    pause: "Vergleich pausieren",
+    position: "Position im Vergleich",
+    von: "von",
+    aktiv: "Aktiv",
+    lautheit: "Lautheit angleichen",
+    lautheitHinweis: "Senkt die lautere Version auf den Pegel der leiseren ab, damit „lauter“ nicht „besser“ klingt.",
+    lautheitFehlt: "Für eine der Versionen fehlt die Lautheit (ältere Uploads), die Angleichung ist nicht möglich.",
+    lautheitGeraet: "Dieses Gerät lässt keine Lautstärkeregelung per Browser zu (z. B. iPhone), die Angleichung ist nicht möglich.",
+    kuerzel: "Tasten A und B schalten um, K startet und pausiert (nur mit Fokus im Player).",
+    fehler: "Der Vergleich lässt sich gerade nicht abspielen. Versuch es nochmal.",
+    schliessen: "Vergleich schließen",
+  },
 
   /** Startbereich der Verwaltung */
   dashboard: {

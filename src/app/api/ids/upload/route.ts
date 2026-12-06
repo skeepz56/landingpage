@@ -61,7 +61,8 @@ function cleanWaveform(value: unknown): WaveformData | undefined {
 export async function PUT(req: Request) {
   if (!(await isOwner(req))) return unauthorized();
   const body = await req.json().catch(() => null);
-  const { slug, format, duration, waveform, version, note, ...rest } = (body ?? {}) as Record<string, unknown>;
+  const { slug, format, duration, waveform, loudness, version, note, ...rest } = (body ?? {}) as Record<string, unknown>;
+  const cleanLoudness = typeof loudness === "number" && Number.isFinite(loudness) && loudness > 0 && loudness <= 2 ? loudness : undefined;
   const cleanDuration = typeof duration === "number" && Number.isFinite(duration) && duration > 0 ? duration : undefined;
 
   // Neue Version eines vorhandenen Tracks (n >= 2): nur Notiz, Länge und Waveform kommen mit.
@@ -83,6 +84,7 @@ export async function PUT(req: Request) {
         note: noteText || undefined,
         duration: cleanDuration,
         waveform: cleanWaveform(waveform),
+        loudness: cleanLoudness,
       });
       if ("error" in result) {
         const status = result.error === "track" ? 404 : result.error === "audio" ? 409 : 400;
@@ -110,6 +112,7 @@ export async function PUT(req: Request) {
       listed: fields.listed ?? true,
       duration: cleanDuration,
       waveform: cleanWaveform(waveform),
+      loudness: cleanLoudness,
     });
     if (!saved) return Response.json({ error: "Audiodatei fehlt im Speicher." }, { status: 409 });
     revalidateTag("wip", { expire: 0 });

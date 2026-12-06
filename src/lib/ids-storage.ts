@@ -59,7 +59,7 @@ export function toPublicTrack(m: WipMeta, withVersions = false): WipTrack {
     // Explizit angefragte Version, damit ein Wechsel der aktuellen Version nie aus dem Browser-Cache kommt.
     audioVersion: multi || cur.n !== 1 ? cur.n : undefined,
     versions: withVersions && multi
-      ? m.versions.map(({ n, format, uploadedAt, note, duration, waveform }) => ({ n, format, uploadedAt, note, duration, waveform }))
+      ? m.versions.map(({ n, format, uploadedAt, note, duration, waveform, loudness }) => ({ n, format, uploadedAt, note, duration, waveform, loudness }))
       : undefined,
   };
 }
@@ -208,6 +208,7 @@ export async function saveWipMeta(input: {
   listed: boolean;
   duration?: number;
   waveform?: WaveformData;
+  loudness?: number;
 }): Promise<boolean> {
   const path = audioPathFor(input.slug, input.format);
   let sizeBytes: number;
@@ -227,6 +228,7 @@ export async function saveWipMeta(input: {
     duration: input.duration,
     waveform: input.waveform,
     sizeBytes,
+    loudness: input.loudness,
   };
   const base: WipMeta = {
     slug: input.slug,
@@ -269,7 +271,7 @@ async function commitVersions(raw: Record<string, unknown>, meta: WipMeta): Prom
  */
 export async function saveWipVersion(
   slug: string,
-  input: { n: number; format: WipFormat; note?: string; duration?: number; waveform?: WaveformData },
+  input: { n: number; format: WipFormat; note?: string; duration?: number; waveform?: WaveformData; loudness?: number },
 ): Promise<VersionResult> {
   const raw = await readRawMeta(slug);
   const meta = raw ? parseMeta(slug, raw) : null;
@@ -297,6 +299,7 @@ export async function saveWipVersion(
     duration: input.duration,
     waveform: input.waveform,
     sizeBytes,
+    loudness: input.loudness,
   });
   return { meta: await commitVersions(raw, next) };
 }

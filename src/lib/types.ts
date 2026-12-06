@@ -32,6 +32,8 @@ export interface Beat {
 export interface WaveformData {
   peak: number[];
   rms: number[];
+  /** Gesamt-RMS der Datei (0–1), nur beim Upload berechnet; fehlt bei älteren Uploads. Wird je Version gespeichert, nicht in der Waveform. */
+  loudness?: number;
 }
 
 /** Eine Version eines Tracks für Hörer (nur auf Einzelseiten mitgeliefert). */
@@ -42,6 +44,8 @@ export interface WipVersionInfo {
   note?: string;
   duration?: number;
   waveform?: WaveformData;
+  /** Gesamt-RMS für die Lautheitsangleichung im A/B-Vergleich */
+  loudness?: number;
 }
 
 /** WIP-Track, wie er an den Browser geht (ohne Speicherpfade oder Secrets). */

@@ -41,6 +41,8 @@ export interface WipVersion {
   duration?: number;
   waveform?: WaveformData;
   sizeBytes?: number;
+  /** Gesamt-RMS (0–2) aus der Analyse beim Upload; fehlt bei älteren Versionen */
+  loudness?: number;
 }
 
 /** Anhang eines Tracks (WAV-Master, MP3, Stems-ZIP …); liegt unter ids/wip/<slug>/files/<name>. */
@@ -115,6 +117,7 @@ function parseVersion(slug: string, value: unknown): WipVersion | null {
     duration: positive(v.duration),
     waveform: isWaveform(v.waveform) ? v.waveform : undefined,
     sizeBytes: typeof v.sizeBytes === "number" ? v.sizeBytes : undefined,
+    loudness: typeof v.loudness === "number" && Number.isFinite(v.loudness) && v.loudness > 0 && v.loudness <= 2 ? v.loudness : undefined,
   };
 }
 

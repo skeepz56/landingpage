@@ -27,6 +27,7 @@ const KEY_TOGGLE = ["k", " "] as const;
 const KEY_MUTE = ["m"] as const;
 export const PLAYER_SHORTCUTS = [
   { action: "toggle", keys: KEY_TOGGLE },
+  { action: "ab", keys: ["a", "b"] },
   { action: "mute", keys: KEY_MUTE },
   { action: "seek", keys: ["ArrowLeft", "ArrowRight"] },
   { action: "seekBig", keys: ["PageDown", "PageUp"] },

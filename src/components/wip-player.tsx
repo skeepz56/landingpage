@@ -5,6 +5,7 @@ import { Waveform, formatTime } from "@/components/waveform";
 import { CopyLinkButton, ShareButton } from "@/components/share-button";
 import Link from "next/link";
 import { ArrowIcon, BackIcon, DownloadIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, VolumeIcon } from "@/components/icons";
+import { AbCompare } from "@/components/ab-compare";
 import { Spark } from "@/components/spark";
 import { StatusLabel } from "@/components/status-label";
 import { Equalizer } from "@/components/equalizer";
@@ -47,6 +48,8 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
   const player = usePlayer();
   /** Vom Hörer gewählte Version (nur Einzelseite); ohne Wahl läuft die aktuelle. */
   const [picked, setPicked] = useState<number>();
+  /** A/B-Vergleich geöffnet (nur Einzelseite mit mindestens zwei Versionen). */
+  const [abOpen, setAbOpen] = useState(false);
   const tracks = useMemo(
     () => (picked === undefined ? given : given.map((t) => withVersion(t, picked))),
     [given, picked],
@@ -253,12 +256,19 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
               {texte.visualizer.knopf} <ArrowIcon />
             </Link>
           ) : null}
+          {solo && (given[0].versions?.length ?? 0) > 1 ? (
+            <button type="button" className="btn btn-ghost btn-sm" aria-expanded={abOpen} onClick={() => setAbOpen((open) => !open)}>
+              {texte.ab.knopf}
+            </button>
+          ) : null}
           {track.download ? (
             <a href={audioDownloadUrl(track.slug, track.shareToken, track.audioVersion)} className="btn btn-ghost btn-sm">
               <DownloadIcon /> {texte.stash.download}
             </a>
           ) : null}
         </div>
+
+        {solo && abOpen && given[0].versions ? <AbCompare track={given[0]} onClose={() => setAbOpen(false)} /> : null}
 
         {solo && track.files?.length ? (
           <div className="mt-4 border-t border-line pt-2">

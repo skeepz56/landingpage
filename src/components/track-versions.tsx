@@ -98,6 +98,7 @@ export function TrackVersions({
         note,
         duration: analysis?.duration,
         waveform: analysis?.waveform,
+        loudness: analysis?.waveform.loudness,
       });
       const body = (await res.json()) as { track: OwnerTrack };
       onChanged(body.track);
