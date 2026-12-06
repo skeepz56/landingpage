@@ -1,24 +1,21 @@
 /**
  * React-Modus: Die Seite reagiert auf laufende Musik.
- * WIP-Tracks werden echt analysiert. YouTube-iframes geben keinen Ton heraus;
+ * WIP-Tracks: Puls aus der gespeicherten Waveform (Bassband) an der Abspielposition. YouTube-iframes geben keinen Ton heraus;
  * dort läuft ein Puls im Tempo des Beats, synchron zu Play, Pause und Position.
  */
 import { effects } from "@/lib/effects";
+import type { WaveformData } from "@/lib/types";
 
 const KEY = "skeepz:reaktiv";
 const listeners = new Set<() => void>();
-const connected = new WeakSet<HTMLMediaElement>();
 
 let enabled: boolean | undefined;
 /** true: beim Abspielen von selbst angegangen (dann erklärt die Seite den Schalter). */
 let automatic = false;
-let context: AudioContext | null = null;
-let input: BiquadFilterNode | null = null;
-let analyser: AnalyserNode | null = null;
-let samples = new Float32Array(0);
 let playing: HTMLMediaElement | null = null;
-let floor = 1;
-let ceiling = 0;
+/** Gespeicherte Waveform des laufenden WIP-Tracks (Bassband), daraus kommt der Puls. */
+let waveform: WaveformData | undefined;
+let smoothed = 0;
 const stored = (): string | null => {
   try {
     return window.localStorage.getItem(KEY);
@@ -37,25 +34,18 @@ let video: { id: string; time: number; at: number; bpm: number } | null = null;
 /** Zuletzt bekannte Position des Videos, falls der Player nach einer Pause keine Zeit mehr liefert. */
 let lastKnown: { id: string; time: number } | null = null;
 
-function connect(element: HTMLMediaElement) {
-  if (!context) {
-    context = new AudioContext();
-    // Messzweig: Tiefpass auf Kicks und 808, wird nicht ausgegeben.
-    input = context.createBiquadFilter();
-    input.type = "lowpass";
-    input.frequency.value = 150;
-    analyser = context.createAnalyser();
-    analyser.fftSize = 2048;
-    input.connect(analyser);
-    samples = new Float32Array(analyser.fftSize);
-  }
-  if (!connected.has(element)) {
-    const source = context.createMediaElementSource(element);
-    source.connect(context.destination);
-    source.connect(input!);
-    connected.add(element);
-  }
-  void context.resume();
+/**
+ * Puls aus der gespeicherten Waveform an der Abspielposition: kein Web-Audio-Umweg, damit iOS im Hintergrund
+ * und bei gesperrtem Bildschirm weiterspielt. Anschlag sofort, Abklingen weich.
+ */
+function waveformPunch(audio: HTMLMediaElement): number {
+  const peak = waveform!.peak;
+  const pos = Math.min(peak.length - 1, Math.max(0, (audio.currentTime / audio.duration) * peak.length - 0.5));
+  const i = Math.floor(pos);
+  const value = (peak[i] + (peak[Math.min(peak.length - 1, i + 1)] - peak[i]) * (pos - i)) / 255;
+  const hit = Math.pow(value, 2);
+  smoothed = Math.max(hit, smoothed * 0.9);
+  return smoothed;
 }
 
 export const reactive = {
@@ -74,7 +64,6 @@ export const reactive = {
     if (reactive.enabled() || stored() !== null || effects.still()) return;
     enabled = true;
     automatic = true;
-    if (playing) connect(playing);
     listeners.forEach((l) => l());
   },
   toggle() {
@@ -87,15 +76,17 @@ export const reactive = {
     } catch {
       /* Speicher blockiert */
     }
-    if (enabled && playing) connect(playing);
     listeners.forEach((l) => l());
   },
   /** Vom Player bei jedem Start aufgerufen. */
   playing(element: HTMLMediaElement) {
     playing = element;
     reactive.autoOn();
-    // Einmal verbundene Elemente laufen immer über den AudioContext.
-    if (connected.has(element) || reactive.enabled()) connect(element);
+  },
+  /** Waveform des bereitgelegten Tracks (oder undefined). */
+  track(data: WaveformData | undefined) {
+    waveform = data;
+    smoothed = 0;
   },
   stopped(element: HTMLMediaElement) {
     if (playing === element) playing = null;
@@ -121,7 +112,7 @@ export const reactive = {
   /** 0 bis 1: Bass-Pegel, auf seinen aktuellen Dynamikbereich gespreizt. bpm 0 = Tempo unbekannt. */
   punch(): number {
     if (effects.paused()) return 0;
-    if (!analyser || !playing || playing.paused) {
+    if (!waveform || !playing || playing.paused || !(playing.duration > 0)) {
       if (!video) return 0;
       const seconds = video.time + (performance.now() - video.at) / 1000;
       // Unbekanntes Tempo (0): Standardtempo, etwas gedämpft, damit der Puls spürbar bleibt.
@@ -131,13 +122,6 @@ export const reactive = {
       const hit = Math.exp(-(beats % 1) * 4) * (Math.floor(beats) % 4 === 0 ? 1 : 0.65);
       return known ? hit : hit * GUESSED_GAIN;
     }
-    analyser.getFloatTimeDomainData(samples);
-    let sum = 0;
-    for (const v of samples) sum += v * v;
-    const level = Math.sqrt(sum / samples.length);
-    floor = Math.min(level, floor + 0.002);
-    ceiling = Math.max(level, ceiling * 0.994);
-    const range = ceiling - floor;
-    return range > 0.01 ? Math.pow((level - floor) / range, 2) : 0;
+    return waveformPunch(playing);
   },
 };
