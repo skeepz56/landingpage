@@ -1,5 +1,5 @@
 import { texte } from "@/content/texte";
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
 import { YouTubeEmbed } from "@/components/youtube-embed";
@@ -7,6 +7,7 @@ import { LiveCard } from "@/components/live-card";
 import { NowPlaying } from "@/components/now-playing";
 import { BeatNameLink } from "@/components/beat-name-link";
 import { ExternalIcon } from "@/components/icons";
+import { JsonLd } from "@/components/json-ld";
 import { siteConfig } from "@/config/site";
 import { getBeats } from "@/lib/youtube";
 import { beatName, formatBeatDate } from "@/lib/beat-text";
@@ -47,6 +48,17 @@ async function Detail({ params }: Props) {
 
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "VideoObject",
+          name: beat.title,
+          description: `${beat.title} – Beat von ${siteConfig.name}.`,
+          thumbnailUrl: beat.thumbnail.startsWith("/") ? `${siteConfig.url}${beat.thumbnail}` : beat.thumbnail,
+          uploadDate: beat.publishedAt,
+          embedUrl: `https://www.youtube-nocookie.com/embed/${beat.youtubeId}`,
+        }}
+      />
       <h1 className="thermal break-words text-[clamp(2.4rem,8vw,4.8rem)]">
         <ViewTransition name={`beat-name-${beat.youtubeId}`} share="morph" default="none">
           <span className="inline-block max-w-full">{name}</span>
@@ -93,10 +105,8 @@ async function Detail({ params }: Props) {
 export default function BeatDetailPage({ params }: Props) {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-      <Link href="/beats" className="mb-6 inline-flex min-h-11 items-center text-muted underline hover:text-ink">
-        Alle Beats
-      </Link>
-      <Suspense fallback={<div className="player h-96 rounded-3xl" />}>
+      <BackLink href="/beats">{texte.beats.zurueckListe}</BackLink>
+      <Suspense fallback={<div className="skeleton h-96" />}>
         <Detail params={params} />
       </Suspense>
     </main>

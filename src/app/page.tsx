@@ -14,6 +14,8 @@ import { LiveCard } from "@/components/live-card";
 import { NowPlaying, VideoEqualizer } from "@/components/now-playing";
 import { BeatNameLink } from "@/components/beat-name-link";
 import { ArrowIcon } from "@/components/icons";
+import { JsonLd } from "@/components/json-ld";
+import { siteConfig } from "@/config/site";
 
 const shell = "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8";
 const heading = "text-[clamp(2rem,6vw,3.8rem)]";
@@ -26,6 +28,7 @@ export default async function Home() {
 
   return (
     <main>
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "Person", name: siteConfig.name, url: siteConfig.url, sameAs: [siteConfig.youtubeChannelUrl] }} />
       <section>
         <HeroTitle lines={[texte.start.titelZeile1, texte.start.titelZeile2]} />
         <div className={`${shell} grid items-center gap-8 mt-8 pb-14 sm:mt-12 sm:pb-20 lg:mt-16 lg:grid-cols-[minmax(0,24rem)_minmax(0,29rem)] lg:justify-center lg:gap-14`}>
@@ -96,7 +99,7 @@ export default async function Home() {
             </Link>
           </div>
           <div className="mt-8 sm:mt-10">
-            <Suspense fallback={<div className="player h-80 rounded-3xl" />}>
+            <Suspense fallback={<div className="skeleton h-80" />}>
               <LatestWip />
             </Suspense>
           </div>
