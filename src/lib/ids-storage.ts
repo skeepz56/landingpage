@@ -9,6 +9,7 @@ import {
   nextVersionNumber,
   parseMeta,
   serializeVersions,
+  sparkline,
   withCurrent,
   withVersion,
   withVersionNote,
@@ -38,6 +39,13 @@ export function toPublicTrack(m: WipMeta, withVersions = false): WipTrack {
     uploadedAt: cur.uploadedAt,
     download: m.download,
     notes: m.notes,
+    status: m.status,
+    releasedVideoId: m.releasedVideoId,
+    markers: m.markers.length ? m.markers : undefined,
+    // Lyrics und Credits nur auf Einzelseiten, damit die Playlist schlank bleibt.
+    lyrics: withVersions ? m.lyrics : undefined,
+    credits: withVersions && m.credits.length ? m.credits : undefined,
+    spark: sparkline(cur.waveform),
     duration: cur.duration,
     waveform: cur.waveform,
     version: cur.n,
@@ -52,7 +60,7 @@ export function toPublicTrack(m: WipMeta, withVersions = false): WipTrack {
 
 /** Nur für den Besitzer. */
 export function toOwnerTrack(m: WipMeta): OwnerTrack {
-  const { slug, title, uploadedAt, download, notes, listed, openLink, shares } = m;
+  const { slug, title, uploadedAt, download, notes, listed, openLink, shares, status, releasedVideoId, lyrics, credits, markers } = m;
   const cur = currentVersion(m);
   return {
     slug,
@@ -61,6 +69,11 @@ export function toOwnerTrack(m: WipMeta): OwnerTrack {
     uploadedAt,
     download,
     notes,
+    status,
+    releasedVideoId,
+    lyrics,
+    credits,
+    markers,
     duration: cur.duration,
     listed,
     openLink,
@@ -148,6 +161,11 @@ const storedBase = (m: WipMeta) => ({
   listed: m.listed,
   openLink: m.openLink,
   shares: m.shares,
+  status: m.status,
+  releasedVideoId: m.releasedVideoId,
+  lyrics: m.lyrics,
+  credits: m.credits.length ? m.credits : undefined,
+  markers: m.markers.length ? m.markers : undefined,
 });
 
 /** Bestandstracks kennen den Pfad ihrer ersten Version nicht: einmal im Speicher nachsehen. */
@@ -212,6 +230,12 @@ export async function saveWipMeta(input: {
     // Ein erneutes Speichern darf persönliche Links und die Sperre des offenen Links nicht verlieren.
     openLink: previous?.openLink ?? true,
     shares: previous?.shares ?? [],
+    // Erneutes Speichern darf Status, Texte und Marker nicht verlieren.
+    status: previous?.status ?? "arbeit",
+    releasedVideoId: previous?.releasedVideoId,
+    lyrics: previous?.lyrics,
+    credits: previous?.credits ?? [],
+    markers: previous?.markers ?? [],
     versions: previous?.versions ?? [version],
     current: previous?.current ?? 1,
     lastN: previous?.lastN ?? 1,
@@ -305,7 +329,9 @@ export async function deleteWipVersion(slug: string, n: number): Promise<Version
   return { meta: next };
 }
 
-export type WipChanges = Partial<Pick<WipMeta, "title" | "notes" | "download" | "listed" | "openLink">>;
+export type WipChanges = Partial<
+  Pick<WipMeta, "title" | "notes" | "download" | "listed" | "openLink" | "status" | "releasedVideoId" | "lyrics" | "credits" | "markers">
+>;
 
 /**
  * Ändert nur die übergebenen Felder; Upload-Datum, Waveform und alles Übrige bleiben.
@@ -315,7 +341,9 @@ export async function updateWipMeta(slug: string, changes: WipChanges): Promise<
   const raw = await readRawMeta(slug);
   if (!raw || !parseMeta(slug, raw)) return null;
   const next: Record<string, unknown> = { ...raw, ...changes };
-  if (!next.notes) delete next.notes;
+  // Leere Werte entfernen das Feld (rückwärtskompatibel: fehlendes Feld = Standard).
+  for (const key of ["notes", "releasedVideoId", "lyrics"]) if (!next[key]) delete next[key];
+  for (const key of ["credits", "markers"]) if (Array.isArray(next[key]) && !(next[key] as unknown[]).length) delete next[key];
   await writeMeta(slug, next);
   return parseMeta(slug, next);
 }

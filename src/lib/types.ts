@@ -1,4 +1,5 @@
 import type { Stat } from "@/lib/stats-marks";
+import type { Credit, Marker, WipStatus } from "@/lib/wip-format";
 
 /** Fertiger Beat, der auf YouTube liegt. Nur verifizierbare Felder. */
 export interface Beat {
@@ -45,6 +46,15 @@ export interface WipTrack {
   uploadedAt: string;
   download: boolean;
   notes?: string;
+  status: WipStatus;
+  /** YouTube-ID des fertigen Beats (Link /beats/v/<id>) */
+  releasedVideoId?: string;
+  /** Nur auf Einzelseiten */
+  lyrics?: string;
+  credits?: Credit[];
+  markers?: Marker[];
+  /** ~60 Peak-Werte (0–255) für die Mini-Waveform in der Playlist */
+  spark?: number[];
   duration?: number;
   waveform?: WaveformData;
   /** Aktuelle Version (n); Format, Datum, Länge und Waveform oben gehören zu ihr. */
@@ -75,7 +85,9 @@ export interface OwnerVersion {
   sizeBytes?: number;
 }
 
-export interface OwnerTrack extends Omit<WipTrack, "waveform" | "version" | "versionCount" | "audioVersion" | "versions"> {
+export interface OwnerTrack extends Omit<WipTrack, "waveform" | "version" | "versionCount" | "audioVersion" | "versions" | "spark" | "credits" | "markers"> {
+  credits: Credit[];
+  markers: Marker[];
   /** Alle Versionen, älteste zuerst; ohne Waveform und Pfade */
   versions: OwnerVersion[];
   /** n der aktuellen Version */

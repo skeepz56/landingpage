@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseFields } from "@/lib/wip-input";
-import { isSlug, isToken, parseVersionPath, versionPathFor } from "@/lib/wip-format";
-import { currentVersion, nextVersionNumber, parseMeta, withCurrent, withVersion, withoutVersion } from "@/lib/wip-meta";
+import { creditsFromText, creditsToText, isSlug, isToken, markersFromText, markersToText, parseClock, parseVersionPath, versionPathFor } from "@/lib/wip-format";
+import { currentVersion, nextVersionNumber, parseMeta, sparkline, withCurrent, withVersion, withoutVersion } from "@/lib/wip-meta";
 import { parseShareInput, shareStatus, type Share } from "@/lib/shares";
 import { ohneWip } from "@/components/analytics";
 
@@ -141,5 +141,69 @@ describe("ohneWip (Analytics-Filter)", () => {
   it("lässt öffentliche Seiten durch", () => {
     expect(ohneWip(event("https://skpz.de/beats"))).not.toBeNull();
     expect(ohneWip(event("https://skpz.de/stashing"))).not.toBeNull();
+  });
+});
+
+describe("Status, Lyrics, Credits, Marker (rückwärtskompatibel)", () => {
+  const legacy = { title: "T", uploadedAt: "2024-01-01T00:00:00Z", format: "wav" };
+  it("alte meta.json: Status arbeit, keine Zusatzfelder", () => {
+    const meta = parseMeta(SLUG, legacy)!;
+    expect(meta.status).toBe("arbeit");
+    expect(meta.releasedVideoId).toBeUndefined();
+    expect(meta.lyrics).toBeUndefined();
+    expect(meta.credits).toEqual([]);
+    expect(meta.markers).toEqual([]);
+  });
+  it("liest Felder und verwirft Ungültiges", () => {
+    const meta = parseMeta(SLUG, {
+      ...legacy,
+      status: "released",
+      releasedVideoId: "dQw4w9WgXcQ",
+      lyrics: "Zeile",
+      credits: [{ rolle: "Mix", name: "A" }, { rolle: "", name: "B" }, 5],
+      markers: [{ t: 30, label: "Drop" }, { t: 5, label: "Intro" }, { t: -1, label: "x" }, { t: 3 }],
+    })!;
+    expect(meta.status).toBe("released");
+    expect(meta.releasedVideoId).toBe("dQw4w9WgXcQ");
+    expect(meta.credits).toEqual([{ rolle: "Mix", name: "A" }]);
+    expect(meta.markers).toEqual([{ t: 5, label: "Intro" }, { t: 30, label: "Drop" }]);
+    expect(parseMeta(SLUG, { ...legacy, status: "kaputt", releasedVideoId: "zu-kurz" })).toMatchObject({ status: "arbeit", releasedVideoId: undefined });
+  });
+  it("parseFields: Status, Video-ID, Lyrics", () => {
+    expect(parseFields({ status: "mix", releasedVideoId: " dQw4w9WgXcQ ", lyrics: " la " })).toEqual({ status: "mix", releasedVideoId: "dQw4w9WgXcQ", lyrics: "la" });
+    expect(parseFields({ releasedVideoId: "" })).toEqual({ releasedVideoId: "" });
+    expect(parseFields({ status: "fast" })).toBeNull();
+    expect(parseFields({ releasedVideoId: "kurz" })).toBeNull();
+    expect(parseFields({ lyrics: "x".repeat(5001) })).toBeNull();
+    expect(parseFields({ lyrics: "x".repeat(5000) })).toEqual({ lyrics: "x".repeat(5000) });
+  });
+  it("parseFields: Credits und Marker mit Grenzen", () => {
+    expect(parseFields({ credits: [{ rolle: " Mix ", name: "A" }] })).toEqual({ credits: [{ rolle: "Mix", name: "A" }] });
+    expect(parseFields({ credits: Array.from({ length: 11 }, () => ({ rolle: "r", name: "n" })) })).toBeNull();
+    expect(parseFields({ credits: [{ rolle: "r" }] })).toBeNull();
+    expect(parseFields({ markers: [{ t: 9, label: "b" }, { t: 2, label: "a" }] })).toEqual({ markers: [{ t: 2, label: "a" }, { t: 9, label: "b" }] });
+    expect(parseFields({ markers: Array.from({ length: 21 }, (_, i) => ({ t: i, label: "x" })) })).toBeNull();
+    expect(parseFields({ markers: [{ t: -1, label: "x" }] })).toBeNull();
+    expect(parseFields({ markers: [{ t: 1, label: "x".repeat(41) }] })).toBeNull();
+    expect(parseFields({ markers: "nein" })).toBeNull();
+  });
+  it("Textfelder: Credits und Marker hin und zurück", () => {
+    expect(creditsFromText("Mix: Anna\n\n Master : Bo ")).toEqual([{ rolle: "Mix", name: "Anna" }, { rolle: "Master", name: "Bo" }]);
+    expect(creditsFromText("ohne Doppelpunkt")).toBeNull();
+    expect(creditsToText([{ rolle: "Mix", name: "Anna" }])).toBe("Mix: Anna");
+    expect(markersFromText("1:24 Drop\n0:05 Intro")).toEqual([{ t: 5, label: "Intro" }, { t: 84, label: "Drop" }]);
+    expect(markersFromText("90 Bridge")).toEqual([{ t: 90, label: "Bridge" }]);
+    expect(markersFromText("1:99 Quatsch")).toBeNull();
+    expect(markersFromText("nur")).toBeNull();
+    expect(markersToText([{ t: 84, label: "Drop" }])).toBe("1:24 Drop");
+    expect(parseClock("2:05.5")).toBe(125.5);
+  });
+  it("sparkline: ~60 Punkte, Maximum je Abschnitt", () => {
+    const peak = Array.from({ length: 1200 }, (_, i) => (i === 10 ? 200 : 5));
+    const spark = sparkline({ peak, rms: peak })!;
+    expect(spark).toHaveLength(60);
+    expect(spark[0]).toBe(200);
+    expect(spark[1]).toBe(5);
+    expect(sparkline(undefined)).toBeUndefined();
   });
 });

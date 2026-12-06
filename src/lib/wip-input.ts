@@ -1,4 +1,4 @@
-import { NOTES_MAX, TITLE_MAX } from "@/lib/wip-format";
+import { LYRICS_MAX, NOTES_MAX, TITLE_MAX, isStatus, isVideoId, parseCredits, parseMarkers } from "@/lib/wip-format";
 import type { WipChanges } from "@/lib/ids-storage";
 
 /**
@@ -17,6 +17,25 @@ export function parseFields(value: unknown): WipChanges | null {
       const notes = field.trim();
       if (notes.length > NOTES_MAX) return null;
       out.notes = notes;
+    } else if (key === "status" && isStatus(field)) {
+      out.status = field;
+    } else if (key === "releasedVideoId" && typeof field === "string") {
+      // Leer = Verknüpfung entfernen.
+      const id = field.trim();
+      if (id && !isVideoId(id)) return null;
+      out.releasedVideoId = id;
+    } else if (key === "lyrics" && typeof field === "string") {
+      const lyrics = field.trim();
+      if (lyrics.length > LYRICS_MAX) return null;
+      out.lyrics = lyrics;
+    } else if (key === "credits") {
+      const credits = parseCredits(field);
+      if (!credits) return null;
+      out.credits = credits;
+    } else if (key === "markers") {
+      const markers = parseMarkers(field);
+      if (!markers) return null;
+      out.markers = markers;
     } else if ((key === "download" || key === "listed" || key === "openLink") && typeof field === "boolean") {
       out[key] = field;
     } else {
