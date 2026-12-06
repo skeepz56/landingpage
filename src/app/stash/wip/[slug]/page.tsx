@@ -39,7 +39,7 @@ async function Detail({ params }: Props) {
       {/* Klebeband an der oberen Ecke des Players; der Text bleibt normaler Fließtext für Screenreader. */}
       <div className="relative pt-9 sm:pt-[1.15rem]">
         <p className="tape-note tape-corner">{texte.stash.einzelHinweis}</p>
-        <WipPlayer key={meta.slug} tracks={[toPublicTrack(meta)]} solo />
+        <WipPlayer key={meta.slug} tracks={[toPublicTrack(meta, true)]} solo />
       </div>
     </>
   );

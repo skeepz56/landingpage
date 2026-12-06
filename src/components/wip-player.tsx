@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Waveform, formatTime } from "@/components/waveform";
 import { CopyLinkButton, ShareButton } from "@/components/share-button";
 import Link from "next/link";
@@ -20,6 +20,12 @@ const isNew = (iso: string) => Date.now() - new Date(iso).getTime() < NEW_DAYS *
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "short", year: "numeric", timeZone: "Europe/Berlin" });
 
+/** Der Track mit den Angaben einer anderen Version (Format, Datum, Länge, Waveform, Audio-Adresse). */
+function withVersion(track: WipTrack, n: number): WipTrack {
+  const v = track.versions?.find((x) => x.n === n);
+  return v ? { ...track, format: v.format, uploadedAt: v.uploadedAt, duration: v.duration, waveform: v.waveform, version: v.n, audioVersion: v.n } : track;
+}
+
 /** Verstrichene Zeit; nur diese Zeile rendert pro Frame. */
 function Elapsed({ live }: { live: boolean }) {
   const time = usePlayerTime();
@@ -34,8 +40,14 @@ function RowProgress({ duration }: { duration: number }) {
 }
 
 /** Ein Player mit großer Waveform; bei mehreren Tracks darunter die Playlist. */
-export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseite: Name steht darüber, alles größer. */ solo?: boolean }) {
+export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Einzelseite: Name steht darüber, alles größer. */ solo?: boolean }) {
   const player = usePlayer();
+  /** Vom Hörer gewählte Version (nur Einzelseite); ohne Wahl läuft die aktuelle. */
+  const [picked, setPicked] = useState<number>();
+  const tracks = useMemo(
+    () => (picked === undefined ? given : given.map((t) => withVersion(t, picked))),
+    [given, picked],
+  );
   const { cue, adopt, register, started } = player;
   const controlsRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState(tracks[0].slug);
@@ -93,6 +105,14 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
     if (andPlay) player.play();
   }
 
+  /** Spielt eine bestimmte Version des Einzeltracks; ein Klick auf die gewählte pausiert oder startet sie. */
+  function pickVersion(n: number) {
+    if (n === track.version) return toggle();
+    setPicked(n);
+    cue(given.map((t) => withVersion(t, n)), track.slug);
+    player.play();
+  }
+
   function toggle() {
     if (active) return player.toggle();
     cue(tracks, track.slug);
@@ -119,6 +139,7 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
             <h2 className="min-w-0 break-words text-2xl sm:text-4xl">{track.title}</h2>
           )}
           <p className="font-mono text-xs text-muted">
+            {(track.versionCount ?? 1) > 1 ? `v${track.version} · ` : ""}
             {track.format.toUpperCase()} · {formatDate(track.uploadedAt)}
           </p>
         </div>
@@ -201,11 +222,49 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
           {(solo && ended) || shared ? null : <ShareButton path={`/stash/wip/${track.slug}`} title={track.title} />}
           {track.download ? (
-            <a href={audioDownloadUrl(track.slug, track.shareToken)} className="btn btn-ghost btn-sm">
+            <a href={audioDownloadUrl(track.slug, track.shareToken, track.audioVersion)} className="btn btn-ghost btn-sm">
               <DownloadIcon /> {texte.stash.download}
             </a>
           ) : null}
         </div>
+
+        {track.versions && track.versions.length > 1 ? (
+          <details className="mt-4 border-t border-line pt-2">
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+              {texte.stash.versionen} ({track.versions.length})
+            </summary>
+            <ol aria-label={texte.stash.versionen} className="mt-1 space-y-1">
+              {[...track.versions].reverse().map((v) => {
+                const selected = v.n === track.version;
+                const current = v.n === given[0].version;
+                return (
+                  <li key={v.n} className={`track-row ${selected ? "is-active" : ""}`}>
+                    <button
+                      type="button"
+                      aria-current={selected ? "true" : undefined}
+                      aria-label={`${texte.stash.versionWaehlen}: v${v.n}${v.note ? `, ${v.note}` : ""}`}
+                      onClick={() => pickVersion(v.n)}
+                      className="flex min-w-0 flex-1 items-center gap-4 py-3 pl-3 text-left"
+                    >
+                      <span className="grid w-7 shrink-0 place-items-center font-mono text-sm text-muted">
+                        {selected && playing ? <Equalizer on count={5} className="h-4 w-5" /> : selected ? <PlayIcon /> : null}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-2">
+                          <span className="font-mono font-semibold">v{v.n}</span>
+                          {current ? <span className="font-mono text-xs text-accent-2">{texte.stash.versionAktuell}</span> : null}
+                        </span>
+                        <span className="block font-mono text-xs text-muted">{formatDate(v.uploadedAt)}</span>
+                        {v.note ? <span className="block break-words text-sm text-muted">{v.note}</span> : null}
+                      </span>
+                      {v.duration ? <span className="font-mono text-sm tabular-nums text-muted">{formatTime(v.duration)}</span> : null}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </details>
+        ) : null}
       </section>
 
       {isList ? (
@@ -227,6 +286,7 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
                       <span className="truncate font-semibold">{t.title}</span>
+                      {(t.versionCount ?? 1) > 1 ? <span className="shrink-0 font-mono text-xs text-muted">v{t.version}</span> : null}
                       {isNew(t.uploadedAt) ? <span className="tape-note shrink-0">{texte.stash.neu}</span> : null}
                     </span>
                     <span className="block font-mono text-xs text-muted">{formatDate(t.uploadedAt)}</span>
