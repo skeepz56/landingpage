@@ -202,7 +202,7 @@ function usePlayerInternals() {
     session.metadata = new MediaMetadata({
       title: track.title,
       artist: siteConfig.name,
-      artwork: [{ src: "/opengraph-image", sizes: "1200x630", type: "image/png" }],
+      artwork: [{ src: `/stash/wip/${track.slug}/opengraph-image`, sizes: "1200x630", type: "image/png" }],
     });
     const handlers: [MediaSessionAction, MediaSessionActionHandler | null][] = [
       ["play", play],

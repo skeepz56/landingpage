@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props) {
     title: beat.title,
     description,
     alternates: { canonical: url },
-    openGraph: { title: beat.title, description, url, images: ["/opengraph-image"] },
+    openGraph: { title: beat.title, description, url },
   };
 }
 

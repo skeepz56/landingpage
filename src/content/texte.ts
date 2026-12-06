@@ -43,6 +43,7 @@ export const texte = {
     hinweisFree: "„FREE“ steht so im Titel, ist aber keine Lizenz.",
     youtube: "Auf YouTube öffnen",
     zufall: "Zufalls-Beat",
+    zurueckListe: "Alle Beats",
     weitere: "Weitere Beats",
     vorheriger: "Vorheriger Beat",
     naechster: "Nächster Beat",
@@ -84,7 +85,16 @@ export const texte = {
     kopiert: "Link kopiert",
     linkKopieren: "Link kopieren",
     manuell: "Link markieren und kopieren:",
+    neu: "NEU",
+    kopiertTape: "KOPIERT",
+    nochmal: "Nochmal hören",
+    mehr: "Mehr aus dem Stash",
+    endeTitel: "Das war's",
+    neuLaden: "Neu laden",
   },
+
+  /** Text in den automatisch erzeugten Vorschaubildern (Link-Vorschau) */
+  og: { stempel: "UNRELEASED", beat: "BEAT" },
 
   /** Schwebende Leiste unten, wenn ein Stash-Track läuft */
   miniPlayer: {
@@ -177,6 +187,7 @@ export const texte = {
     text: "Diese Seite gibt es nicht. Vielleicht ist der Link alt oder hat einen Tippfehler.",
     start: "Zur Startseite",
     beats: "Alle Beats",
+    stash: "Zum Stash",
   },
 
   fusszeile: {

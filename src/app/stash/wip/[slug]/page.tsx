@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     // Vorschau im Messenger zeigt den Tracknamen; Suchmaschinen bleiben draußen.
-    openGraph: { title, description, images: ["/opengraph-image"] },
+    openGraph: { title, description },
     robots: { index: false, follow: false },
   };
 }
