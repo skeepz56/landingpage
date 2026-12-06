@@ -169,6 +169,34 @@ export const texte = {
   /** Text in den automatisch erzeugten Vorschaubildern (Link-Vorschau) */
   og: { stempel: "UNRELEASED", beat: "BEAT" },
 
+  /** Startbereich der Verwaltung */
+  dashboard: {
+    titel: "Überblick",
+    plays: "Plays gesamt",
+    top: "Meistgehörte Tracks",
+    links: "Persönliche Links",
+    tapes: "Tapes",
+    speicher: "Speicher",
+    speicherHinweis: "Summe aller Versionen und Dateien.",
+    beatImport: "Beat-Import",
+    quelleApi: "Quelle: YouTube-API (bei Ausfall der Cache)",
+    quelleRss: "Quelle: Archiv und RSS (kein API-Schlüssel)",
+    cacheStand: "Cache zuletzt geändert",
+    schnellzugriff: "Schnellzugriff",
+    verwaist: "Verwaiste Uploads",
+    verwaistHinweis: "Dateien im Speicher, die zu keinem Track gehören, zum Beispiel nach einem abgebrochenen Upload. Dateien der letzten Stunde bleiben unberührt. Gesucht wird nur auf Knopfdruck.",
+    suchen: "Verwaiste Uploads suchen",
+    sucht: "Sucht…",
+    keine: "Keine verwaisten Dateien gefunden.",
+    dateien: "Dateien",
+    loeschen: "Löschen…",
+    loeschenFrage: "Diese Dateien endgültig löschen?",
+    loeschenFolge: "Das lässt sich nicht rückgängig machen.",
+    loeschenJa: "Ja, endgültig löschen",
+    geloescht: "gelöscht",
+    aufraeumenFehler: "Das hat nicht geklappt. Bitte erneut versuchen.",
+  },
+
   /** Anhänge eines Tracks (Downloads) */
   dateien: {
     titel: "Downloads",

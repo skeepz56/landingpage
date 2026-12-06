@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { BulkUpload } from "@/components/bulk-upload";
 import { NowEditor } from "@/components/now-editor";
+import { OwnerDashboard } from "@/components/owner-dashboard";
 import { UpcomingEditor } from "@/components/upcoming-editor";
 import { TapesManager } from "@/components/tapes-manager";
 import { TrackManager } from "@/components/track-manager";
@@ -162,6 +163,8 @@ export function OwnerArea() {
           {texte.beatMeta.link}
         </Link>
       </p>
+
+      {tracks ? <OwnerDashboard tracks={tracks} stats={stats} requirePassword={requirePassword} /> : null}
 
       {tracks ? <NowEditor now={now} tracks={tracks} requirePassword={requirePassword} onSaved={setNow} /> : null}
 
