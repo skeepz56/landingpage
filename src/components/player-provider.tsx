@@ -18,6 +18,20 @@ import type { WipTrack } from "@/lib/types";
 import { siteConfig } from "@/config/site";
 
 const VOLUME_KEY = "skeepz:wip-volume";
+
+/**
+ * Player-Kürzel. Sie gelten nur mit Fokus im Player oder in der Mini-Leiste (WCAG 2.1.4). Die Kürzel-Übersicht (`?`)
+ * leitet ihre Liste hieraus ab; die Seek-Tasten setzt `waveform.tsx` um, hier stehen sie nur für die Anzeige.
+ */
+const KEY_TOGGLE = ["k", " "] as const;
+const KEY_MUTE = ["m"] as const;
+export const PLAYER_SHORTCUTS = [
+  { action: "toggle", keys: KEY_TOGGLE },
+  { action: "mute", keys: KEY_MUTE },
+  { action: "seek", keys: ["ArrowLeft", "ArrowRight"] },
+  { action: "seekBig", keys: ["PageDown", "PageUp"] },
+  { action: "edges", keys: ["Home", "End"] },
+] as const;
 /** Wird beim Start eines WIP-Tracks gefeuert, damit YouTube-Videos pausieren. */
 export const WIP_PLAY_EVENT = "skeepz:wip-play";
 
@@ -260,7 +274,9 @@ function usePlayerInternals() {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       const key = e.key.toLowerCase();
-      if ((key !== "k" && key !== "m" && key !== " ") || playback.get()?.playing) return;
+      const isToggle = (KEY_TOGGLE as readonly string[]).includes(key);
+      const isMute = (KEY_MUTE as readonly string[]).includes(key);
+      if ((!isToggle && !isMute) || playback.get()?.playing) return;
       const target = e.target as Element;
       if (!target.closest?.(".player, .mini-player")) return;
       const control = target.closest(
@@ -268,7 +284,7 @@ function usePlayerInternals() {
       );
       // Auf Links und Eingabefeldern gehört die Taste dem Element; Leertaste auf Knöpfen löst den Knopf aus.
       if (control && (control.matches("a, input, textarea, select") || (key === " " && control.matches("button")))) return;
-      if (key === "m") toggleMute();
+      if (isMute) toggleMute();
       else toggle();
       e.preventDefault();
     };

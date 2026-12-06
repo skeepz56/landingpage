@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { reactive } from "@/lib/reactive";
 import { texte } from "@/content/texte";
+import { tick } from "@/lib/sound";
 
 export const useReactive = () => useSyncExternalStore(reactive.subscribe, reactive.enabled, () => false);
 
@@ -14,7 +15,10 @@ export function ReactiveToggle() {
       type="button"
       aria-pressed={on}
       aria-label={texte.menue.reaktiv}
-      onClick={reactive.toggle}
+      onClick={() => {
+        reactive.toggle();
+        tick();
+      }}
       className="reactive-toggle"
       title={texte.effekte.reaktTitel}
     >

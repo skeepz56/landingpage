@@ -2,6 +2,8 @@ import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { texte } from "@/content/texte";
 import { EffectsToggle } from "@/components/effects-toggle";
+import { ShortcutsButton } from "@/components/shortcuts-dialog";
+import { SoundToggle } from "@/components/sound-toggle";
 import { ExternalIcon } from "@/components/icons";
 
 async function currentYear(): Promise<number> {
@@ -25,6 +27,8 @@ export async function SiteFooter() {
           </a>
           <Link href="/datenschutz" className={link}>Datenschutz</Link>
           <EffectsToggle />
+          <SoundToggle />
+          <ShortcutsButton />
         </nav>
         <p className="mt-2 max-w-prose text-sm text-muted">
           © {year} {siteConfig.name}. {texte.fusszeile.hinweis}

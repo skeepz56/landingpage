@@ -8,6 +8,7 @@ import { LightField } from "@/components/light-field";
 import { PlayerProvider } from "@/components/player-provider";
 import { MiniPlayer } from "@/components/mini-player";
 import { TabTitle } from "@/components/tab-title";
+import { ShortcutsDialog } from "@/components/shortcuts-dialog";
 import { SiteAnalytics } from "@/components/analytics";
 import { rootMetadata, siteConfig } from "@/config/site";
 
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteFooter />
           <MiniPlayer />
           <TabTitle />
+          <ShortcutsDialog />
         </PlayerProvider>
         <SiteAnalytics />
       </body>
