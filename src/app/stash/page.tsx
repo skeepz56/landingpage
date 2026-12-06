@@ -48,7 +48,7 @@ async function Playlist() {
     );
   }
   if (!tracks.length) {
-    return <EmptyState title={texte.stash.leerTitel} description={texte.stash.leerText} />;
+    return <EmptyState cold title={texte.stash.leerTitel} description={texte.stash.leerText} />;
   }
   return <StashFilter tracks={tracks.map((m) => toPublicTrack(m))} />;
 }

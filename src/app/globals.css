@@ -115,6 +115,9 @@ body::after {
 @media (forced-colors: active) {
   .thermal { color: CanvasText; }
 }
+/* Eisblaue Variante für den leeren Stash (Farbton um 190 statt Violett/Peach) */
+.thermal-ice { --zone: -53; }
+.cold-line { color: var(--color-accent-4); filter: drop-shadow(0 0 5px rgb(114 242 242 / 0.55)); }
 
 /* Flächen */
 .panel,
