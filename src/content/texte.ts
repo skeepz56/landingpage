@@ -8,7 +8,7 @@ export const texte = {
   /** Beschreibung für Suchmaschinen und Link-Vorschauen */
   beschreibung: "skeepz: Beats von YouTube und unfertige Tracks zum Reinhören. Hobbyprojekt.",
 
-  menue: { start: "Start", beats: "Beats", wip: "WIP", reaktiv: "React" },
+  menue: { start: "Start", beats: "Beats", wip: "Tracks", reaktiv: "React" },
 
   start: {
     titelZeile1: "Beats,",
