@@ -226,7 +226,10 @@ export const texte = {
     laden: "Tracks anzeigen",
     neuLaden: "Liste neu laden",
     laedt: "Lädt…",
-    hinweis: "Gib oben das Passwort ein, um alle Tracks zu sehen.",
+    hinweis: "Melde dich oben an, um alle Tracks zu sehen.",
+    anmelden: "Anmelden",
+    angemeldet: "Angemeldet (12 Stunden, dann neu anmelden).",
+    abmelden: "Abmelden",
     leer: "Noch keine Tracks.",
     nurLink: "Nur per Link",
     inPlaylist: "Im Stash",
@@ -494,7 +497,7 @@ export const texte = {
     },
     {
       titel: "Statistik",
-      text: "Wenn du die Seite besuchst, erfasst Vercel Web Analytics ohne Cookies zum Beispiel Seitenaufrufe, Zeitpunkt, verweisende Seite (Referrer), ungefähren Standort (Land, Region, Stadt), Gerätetyp, Betriebssystem und Browser. Vercel verarbeitet diese Daten und zeigt sie als zusammengefasste Statistik. Die Stash-Seiten unter /stash und persönliche Links unter /s/ werden dabei nicht gezählt.",
+      text: "Wenn du die Seite besuchst, erfasst Vercel Web Analytics ohne Cookies zum Beispiel Seitenaufrufe, Zeitpunkt, verweisende Seite (Referrer), ungefähren Standort (Land, Region, Stadt), Gerätetyp, Betriebssystem und Browser. Vercel verarbeitet diese Daten und zeigt sie als zusammengefasste Statistik. Die Stash-Seiten unter /stash und persönliche Links unter /s/ und Tapes unter /t/ werden dabei nicht gezählt.",
     },
     {
       titel: "Hörzähler im Stash",
@@ -503,6 +506,10 @@ export const texte = {
     {
       titel: "YouTube",
       text: "Das YouTube-Video wird erst geladen, wenn du auf Abspielen klickst (youtube-nocookie.com). Ab dann können Daten wie deine IP-Adresse an Google übertragen werden. Auf der Beats-Seite startet nach dem Ende eines Videos automatisch das nächste. Vorschaubilder liefert der eigene Server aus.",
+    },
+    {
+      titel: "Anmeldung des Betreibers",
+      text: "Nur der Betreiber meldet sich im Verwaltungsbereich an. Dafür setzt die Seite nach dem Login ein technisch notwendiges Cookie (HttpOnly, Secure, SameSite=Strict, 12 Stunden gültig, enthält nur einen signierten Ablaufzeitpunkt, nie das Passwort). Besucher erhalten dieses Cookie nicht.",
     },
     {
       titel: "Einstellungen",
