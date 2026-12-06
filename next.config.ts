@@ -27,6 +27,8 @@ const nextConfig: NextConfig = {
       { source: "/stash/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
       { source: "/s/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
       { source: "/s/:path*", headers: noindex },
+      { source: "/t/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
+      { source: "/t/:path*", headers: noindex },
       { source: "/stash", headers: noindex },
       { source: "/stash/:path*", headers: noindex },
       { source: "/ids", headers: noindex },

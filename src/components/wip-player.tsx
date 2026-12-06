@@ -68,8 +68,8 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
   const waveform = track.waveform;
   const { level } = player;
   const isList = tracks.length > 1;
-  // Persönlicher Link (/s/<token>): kein Teilen, kein Weg in den Stash.
-  const shared = !!track.shareToken;
+  // Persönlicher Link (/s/<token>) oder Tape (/t/<id>): kein Teilen, kein Weg in den Stash.
+  const shared = !!(track.shareToken || track.tapeId);
 
   useEffect(() => adopt(tracks), [adopt, tracks]);
 
@@ -353,7 +353,7 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
                   {t.spark ? <Spark values={t.spark} /> : null}
                   {t.duration ? <span className="font-mono text-sm tabular-nums text-muted">{formatTime(t.duration)}</span> : null}
                 </button>
-                <CopyLinkButton path={`/stash/wip/${t.slug}`} title={t.title} />
+                {t.tapeId ? null : <CopyLinkButton path={`/stash/wip/${t.slug}`} title={t.title} />}
                 {current && active ? <RowProgress duration={duration} /> : null}
               </li>
             );

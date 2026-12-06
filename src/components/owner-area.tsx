@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BulkUpload } from "@/components/bulk-upload";
 import { NowEditor } from "@/components/now-editor";
 import { UpcomingEditor } from "@/components/upcoming-editor";
+import { TapesManager } from "@/components/tapes-manager";
 import { TrackManager } from "@/components/track-manager";
 import { texte } from "@/content/texte";
 import { SESSION, errorKind, ownerFetch } from "@/lib/owner-api";
@@ -80,7 +81,6 @@ export function OwnerArea() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function onSubmit(e: FormEvent) {
@@ -175,6 +175,8 @@ export function OwnerArea() {
           if (tracks) load(SESSION);
         }}
       />
+
+      {tracks ? <TapesManager tracks={tracks} stats={stats} requirePassword={requirePassword} /> : null}
 
       <TrackManager tracks={tracks} setTracks={setTracks} stats={stats} requirePassword={requirePassword} />
     </div>

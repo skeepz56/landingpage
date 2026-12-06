@@ -72,6 +72,8 @@ export interface WipTrack {
   versions?: WipVersionInfo[];
   /** Gesetzt auf /s/<token>: Audio und Download laufen über den persönlichen Link. */
   shareToken?: string;
+  /** Gesetzt auf /t/<id>: Audio läuft über den Tape (nie Download). */
+  tapeId?: string;
 }
 
 /** Antwort von GET /api/ids/stats. */
@@ -79,6 +81,7 @@ export interface OwnerStats {
   connected: boolean;
   tracks: Record<string, Stat>;
   shares: Record<string, Stat>;
+  tapes?: Record<string, Stat>;
 }
 
 /** Angaben für die Verwaltung; geht nur an den angemeldeten Besitzer (ohne Waveform). */

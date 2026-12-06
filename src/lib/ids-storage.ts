@@ -382,11 +382,11 @@ export async function deleteWip(slug: string, onlyOrphan = false): Promise<"dele
  * Audio-Stream aus dem privaten Store; reicht Range-Anfragen durch (Springen im Track).
  * Ohne version die aktuelle Version. null, wenn Track oder Version fehlen oder der Zugriff gesperrt ist.
  */
-export async function openWipAudio(slug: string, range: string | null, share: Share | null = null, version?: number) {
+export async function openWipAudio(slug: string, range: string | null, share: Share | null = null, version?: number, viaTape = false) {
   const meta = await readWipMeta(slug);
   if (!meta) return null;
-  // Gesperrter offener Link: nur mit gültigem persönlichem Link genau dieses Tracks (vom Aufrufer geprüft).
-  if (!meta.openLink && !share) return null;
+  // Gesperrter offener Link: nur mit gültigem persönlichem Link oder Tape genau dieses Tracks (vom Aufrufer geprüft).
+  if (!meta.openLink && !share && !viaTape) return null;
   const v = version === undefined ? currentVersion(meta) : meta.versions.find((x) => x.n === version);
   if (!v) return null;
   const pathname = await versionPath(meta, v);
@@ -403,9 +403,9 @@ export async function openWipAudio(slug: string, range: string | null, share: Sh
     contentType: AUDIO_TYPES[v.format],
     contentRange: res.headers.get("content-range"),
     contentLength: res.headers.get("content-length"),
-    // Über einen persönlichen Link entscheidet dessen Download-Freigabe.
-    downloadable: share ? share.download : meta.download,
-    viaShare: !!share,
+    // Über einen persönlichen Link entscheidet dessen Download-Freigabe; über einen Tape gibt es nie Download.
+    downloadable: share ? share.download : viaTape ? false : meta.download,
+    viaShare: !!share || viaTape,
     filename: `${name}${meta.versions.length > 1 ? `_v${v.n}` : ""}.${v.format}`,
   };
 }

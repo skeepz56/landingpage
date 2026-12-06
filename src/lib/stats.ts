@@ -5,7 +5,7 @@ import type { ListenMark, Stat } from "@/lib/stats-marks";
  * Anonymer Hörzähler über die Upstash-Redis-REST-API (kein SDK, nur fetch).
  * Server-only. Ohne Zugangsdaten sind alle Funktionen No-ops bzw. liefern null.
  *
- * Schlüssel: stats:<slug> und stats:share:<token> als Hash mit plays, p25, p50, p75, p100, last (ISO).
+ * Schlüssel: stats:<slug>, stats:share:<token> und stats:tape:<id> als Hash mit plays, p25, p50, p75, p100, last (ISO).
  * Rate-Limit: rl:<Hash aus IP+Tagessalz>:<Minute> (IP selbst wird nie gespeichert).
  */
 
@@ -59,10 +59,10 @@ export async function allowListen(ip: string): Promise<boolean> {
   return !res || typeof res[0] !== "number" || res[0] <= RATE_LIMIT;
 }
 
-/** Zählt ein Ereignis für den Track und, falls vorhanden, für den persönlichen Link. */
-export async function recordListen(slug: string, mark: ListenMark, shareToken?: string): Promise<void> {
+/** Zählt ein Ereignis für den Track und, falls vorhanden, für den persönlichen Link bzw. den Tape. */
+export async function recordListen(slug: string, mark: ListenMark, shareToken?: string, tapeId?: string): Promise<void> {
   const now = new Date().toISOString();
-  const keys = [`stats:${slug}`, ...(shareToken ? [`stats:share:${shareToken}`] : [])];
+  const keys = [`stats:${slug}`, ...(shareToken ? [`stats:share:${shareToken}`] : []), ...(tapeId ? [`stats:tape:${tapeId}`] : [])];
   await pipeline(keys.flatMap((key): Command[] => [["HINCRBY", key, FIELDS[mark], 1], ["HSET", key, "last", now]]));
 }
 
@@ -78,11 +78,17 @@ function toStat(value: unknown): Stat {
 export async function readStats(
   slugs: string[],
   tokens: string[],
-): Promise<{ tracks: Record<string, Stat>; shares: Record<string, Stat> } | null> {
-  const res = await pipeline([...slugs.map((s) => ["HGETALL", `stats:${s}`]), ...tokens.map((t) => ["HGETALL", `stats:share:${t}`])]);
+  tapeIds: string[] = [],
+): Promise<{ tracks: Record<string, Stat>; shares: Record<string, Stat>; tapes: Record<string, Stat> } | null> {
+  const res = await pipeline([
+    ...slugs.map((s) => ["HGETALL", `stats:${s}`]),
+    ...tokens.map((t) => ["HGETALL", `stats:share:${t}`]),
+    ...tapeIds.map((t) => ["HGETALL", `stats:tape:${t}`]),
+  ]);
   if (!res) return null;
   return {
     tracks: Object.fromEntries(slugs.map((s, i) => [s, toStat(res[i])])),
     shares: Object.fromEntries(tokens.map((t, i) => [t, toStat(res[slugs.length + i])])),
+    tapes: Object.fromEntries(tapeIds.map((t, i) => [t, toStat(res[slugs.length + tokens.length + i])])),
   };
 }

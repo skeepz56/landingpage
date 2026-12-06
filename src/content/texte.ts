@@ -169,6 +169,48 @@ export const texte = {
   /** Text in den automatisch erzeugten Vorschaubildern (Link-Vorschau) */
   og: { stempel: "UNRELEASED", beat: "BEAT" },
 
+  /** Persönliche Tapes (/t/<id>) und ihre Verwaltung */
+  tape: {
+    stempel: "FÜR DICH",
+    meta: "Eine Mappe mit unveröffentlichten Tracks von skeepz, nur für dich.",
+    hinweis: "Nur für dich – bitte nicht weitergeben.",
+    leer: "Von diesem Tape ist gerade kein Track abrufbar.",
+    abgelaufenTitel: "Tape abgelaufen",
+    abgelaufenText: "Dieses Tape ist abgelaufen oder hat einen Tippfehler im Link. Frag skeepz nach einem neuen.",
+    start: "Zur Startseite",
+    weitere: "weitere",
+    verwaltung: {
+      titel: "Tapes",
+      hinweis: "Eine Mappe aus Tracks für eine Person, mit eigenem Link, Begrüßung und Ablaufdatum. Die Tracks sind darüber hörbar, auch wenn ihr offener Link aus ist.",
+      keine: "Noch keine Tapes.",
+      neu: "Neuen Tape anlegen",
+      bearbeiten: "Tape bearbeiten",
+      titelFeld: "Titel (höchstens 60 Zeichen)",
+      gruss: "Begrüßung (optional, höchstens 500 Zeichen)",
+      ablauf: "Läuft ab am (optional)",
+      tracks: "Tracks in dieser Reihenfolge",
+      keineTracks: "Noch kein Track gewählt.",
+      hinzufuegen: "Track hinzufügen",
+      hinzufuegenWahl: "Track wählen",
+      hoch: "Nach oben",
+      runter: "Nach unten",
+      entfernen: "Entfernen",
+      verschoben: "verschoben auf Platz",
+      anlegen: "Tape anlegen",
+      speichern: "Tape speichern",
+      abbrechen: "Abbrechen",
+      angelegt: "Tape angelegt",
+      gespeichert: "Tape gespeichert",
+      geloescht: "Tape gelöscht",
+      loeschen: "Löschen",
+      loeschenFrage: "wirklich löschen?",
+      loeschenFolge: "Der Link funktioniert danach nicht mehr. Die Tracks bleiben erhalten.",
+      loeschenJa: "Ja, Tape löschen",
+      anzahl: "Tracks",
+      fehler: "Angaben ungültig. Titel, mindestens ein Track und ein Ablaufdatum in der Zukunft prüfen.",
+    },
+  },
+
   /** Schwebende Leiste unten, wenn ein Stash-Track läuft */
   miniPlayer: {
     name: "Mini-Player",
