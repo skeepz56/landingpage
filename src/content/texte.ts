@@ -344,6 +344,17 @@ export const texte = {
     fehlerZuViele: "Zu viele Stimmungen: höchstens 5.",
   },
 
+  /** Serien- und Collab-Seiten */
+  gruppen: {
+    beat: "Beat",
+    beats: "Beats",
+    inSerie: "in dieser Serie",
+    mitCollab: "gemeinsam mit",
+    zumArtist: "Zum Artist",
+    serie: "Serie",
+    collabs: "Mit",
+  },
+
   /** Seite für Adressen, die es nicht gibt */
   fehler: {
     titel: "Da ist was schiefgelaufen",

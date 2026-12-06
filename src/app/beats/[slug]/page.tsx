@@ -17,6 +17,7 @@ import { getBeats } from "@/lib/youtube";
 import { listPublicWip } from "@/lib/ids-storage";
 import { resolveSlug } from "@/lib/beat-sources";
 import { beatName, formatBeatDate } from "@/lib/beat-text";
+import { collabPath, seriesPath } from "@/lib/groups";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -101,6 +102,25 @@ async function Detail({ params }: Props) {
         <VideoEqualizer videoId={beat.youtubeId} className="h-12 w-20" />
       </div>
       <BeatFacts beat={beat} className="mt-2 text-sm" />
+      {beat.series || beat.collaborators?.length ? (
+        <p className="flex flex-wrap items-center gap-x-5 text-sm">
+          {beat.series ? (
+            <Link href={seriesPath(beat.series)} className="inline-flex min-h-11 items-center text-accent-3 underline">
+              {texte.gruppen.serie}: {beat.series}
+            </Link>
+          ) : null}
+          {beat.collaborators?.length ? (
+            <span className="flex flex-wrap items-center gap-x-3">
+              <span className="text-muted">{texte.gruppen.collabs}</span>
+              {beat.collaborators.map((c) => (
+                <Link key={c.name} href={collabPath(c.name)} className="inline-flex min-h-11 items-center text-accent-3 underline">
+                  {c.name}
+                </Link>
+              ))}
+            </span>
+          ) : null}
+        </p>
+      ) : null}
       <div className="mt-8">
         <LiveCard videoId={beat.youtubeId} className="video-frame">
           <YouTubeEmbed videoId={beat.youtubeId} title={beat.title} thumbnail={beat.thumbnail} priority hiRes bpm={beat.bpm} />
