@@ -13,6 +13,7 @@ import {
 } from "react";
 import { reactive } from "@/lib/reactive";
 import { playback } from "@/lib/playback";
+import { sendListen } from "@/lib/listen-client";
 import type { WipTrack } from "@/lib/types";
 import { siteConfig } from "@/config/site";
 
@@ -20,7 +21,13 @@ const VOLUME_KEY = "skeepz:wip-volume";
 /** Wird beim Start eines WIP-Tracks gefeuert, damit YouTube-Videos pausieren. */
 export const WIP_PLAY_EVENT = "skeepz:wip-play";
 
-export const audioUrl = (slug: string) => `/stash/wip/${slug}/audio`;
+/** Mit `k` (persönlicher Link) hängt der Token an; ohne bleibt es die offene Adresse. */
+export const audioUrl = (slug: string, k?: string) => `/stash/wip/${slug}/audio${k ? `?k=${k}` : ""}`;
+
+export const audioDownloadUrl = (slug: string, k?: string) => `${audioUrl(slug, k)}${k ? "&" : "?"}download=1`;
+
+/** Adresse der Track-Seite: persönlicher Link oder offene Adresse. */
+export const trackPath = (t: { slug: string; shareToken?: string }) => (t.shareToken ? `/s/${t.shareToken}` : `/stash/wip/${t.slug}`);
 
 /**
  * Wiedergabeposition als externer Store: Nur Zeitanzeige, Waveform und Mini-Leiste lesen sie
@@ -62,6 +69,8 @@ function usePlayerInternals() {
   const slugRef = useRef<string | null>(null);
   const queueRef = useRef<WipTrack[]>([]);
   const lastSync = useRef(0);
+  /** Hörzähler: pro geladenem Track einmal Start und je Meilenstein einmal (Seek zählt nicht). */
+  const listenRef = useRef<{ slug: string; k?: string; sent: Set<string>; last: number } | null>(null);
   const [slug, setSlug] = useState<string | null>(null);
   const [queue, setQueue] = useState<WipTrack[]>([]);
   /** true, sobald etwas abgespielt wurde (bis die Mini-Leiste geschlossen wird). */
@@ -94,7 +103,9 @@ function usePlayerInternals() {
     setMediaDuration(undefined);
     setFailed(false);
     setEnded(false);
-    audio.src = audioUrl(next);
+    const k = list.find((t) => t.slug === next)?.shareToken;
+    listenRef.current = { slug: next, k, sent: new Set(), last: 0 };
+    audio.src = audioUrl(next, k);
   }, []);
 
   const play = useCallback(() => {
@@ -206,7 +217,7 @@ function usePlayerInternals() {
     session.metadata = new MediaMetadata({
       title: track.title,
       artist: siteConfig.name,
-      artwork: [{ src: `/stash/wip/${track.slug}/opengraph-image`, sizes: "1200x630", type: "image/png" }],
+      artwork: [{ src: `${trackPath(track)}/opengraph-image`, sizes: "1200x630", type: "image/png" }],
     });
     const handlers: [MediaSessionAction, MediaSessionActionHandler | null][] = [
       ["play", play],
@@ -259,6 +270,11 @@ function usePlayerInternals() {
       ref={audioRef}
       preload="none"
       onPlay={(e) => {
+        const l = listenRef.current;
+        if (l && !l.sent.has("start")) {
+          l.sent.add("start");
+          sendListen(l.slug, l.k, "start");
+        }
         reactive.playing(e.currentTarget);
         window.dispatchEvent(new Event(WIP_PLAY_EVENT));
         setStarted(true);
@@ -284,6 +300,19 @@ function usePlayerInternals() {
       }}
       onTimeUpdate={(e) => {
         playerTime.set(e.currentTarget.currentTime);
+        const l = listenRef.current;
+        const { currentTime, duration: total } = e.currentTarget;
+        if (l && Number.isFinite(total) && total > 0) {
+          // Große Sprünge sind Seeks: übersprungene Meilensteine zählen nicht.
+          const natural = Math.abs(currentTime - l.last) < 2.5;
+          l.last = currentTime;
+          for (const m of ["25", "50", "75"] as const) {
+            if (currentTime / total >= Number(m) / 100 && !l.sent.has(m)) {
+              l.sent.add(m);
+              if (natural) sendListen(l.slug, l.k, m);
+            }
+          }
+        }
         const now = performance.now();
         if (now - lastSync.current > 1000) {
           lastSync.current = now;
@@ -291,6 +320,11 @@ function usePlayerInternals() {
         }
       }}
       onEnded={() => {
+        const l = listenRef.current;
+        if (l && !l.sent.has("100")) {
+          l.sent.add("100");
+          sendListen(l.slug, l.k, "100");
+        }
         const list = queueRef.current;
         const hasNext = list.findIndex((t) => t.slug === slugRef.current) < list.length - 1;
         if (hasNext) step(1, true);

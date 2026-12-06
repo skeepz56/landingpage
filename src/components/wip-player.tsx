@@ -8,7 +8,7 @@ import { ArrowIcon, BackIcon, DownloadIcon, ForwardIcon, NextIcon, PauseIcon, Pl
 import { Equalizer } from "@/components/equalizer";
 import { texte } from "@/content/texte";
 import { ReactHint } from "@/components/now-playing";
-import { audioUrl, playerTime, usePlayer, usePlayerTime } from "@/components/player-provider";
+import { audioDownloadUrl, playerTime, usePlayer, usePlayerTime } from "@/components/player-provider";
 import type { WipTrack } from "@/lib/types";
 
 const SKIP = 10;
@@ -54,6 +54,8 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
   const waveform = track.waveform;
   const { level } = player;
   const isList = tracks.length > 1;
+  // Persönlicher Link (/s/<token>): kein Teilen, kein Weg in den Stash.
+  const shared = !!track.shareToken;
 
   useEffect(() => adopt(tracks), [adopt, tracks]);
 
@@ -184,10 +186,12 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
               <button type="button" className="btn btn-lime btn-sm" onClick={() => { player.seek(0); player.play(); }}>
                 <BackIcon /> {texte.stash.nochmal}
               </button>
-              <ShareButton path={`/stash/wip/${track.slug}`} title={track.title} />
-              <Link href="/stash" className="btn btn-ghost btn-sm">
-                {texte.stash.mehr} <ArrowIcon />
-              </Link>
+              {shared ? null : <ShareButton path={`/stash/wip/${track.slug}`} title={track.title} />}
+              {shared ? null : (
+                <Link href="/stash" className="btn btn-ghost btn-sm">
+                  {texte.stash.mehr} <ArrowIcon />
+                </Link>
+              )}
             </div>
           </div>
         ) : null}
@@ -195,9 +199,9 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
         {track.notes ? <p className="mt-3 max-w-prose whitespace-pre-line text-muted">{track.notes}</p> : null}
 
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
-          {solo && ended ? null : <ShareButton path={`/stash/wip/${track.slug}`} title={track.title} />}
+          {(solo && ended) || shared ? null : <ShareButton path={`/stash/wip/${track.slug}`} title={track.title} />}
           {track.download ? (
-            <a href={`${audioUrl(track.slug)}?download=1`} className="btn btn-ghost btn-sm">
+            <a href={audioDownloadUrl(track.slug, track.shareToken)} className="btn btn-ghost btn-sm">
               <DownloadIcon /> {texte.stash.download}
             </a>
           ) : null}

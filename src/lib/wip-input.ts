@@ -17,7 +17,7 @@ export function parseFields(value: unknown): WipChanges | null {
       const notes = field.trim();
       if (notes.length > NOTES_MAX) return null;
       out.notes = notes;
-    } else if ((key === "download" || key === "listed") && typeof field === "boolean") {
+    } else if ((key === "download" || key === "listed" || key === "openLink") && typeof field === "boolean") {
       out[key] = field;
     } else {
       return null;

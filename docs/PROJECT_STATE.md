@@ -35,7 +35,14 @@ Stand: 2026-12-06
   `apple-icon.tsx`), JSON-LD (Person, VideoObject). Nicht umgesetzt: Dela Gothic in den Vorschaubildern
   (ImageResponse braucht TTF/OTF, keine neue Abhängigkeit/Datei), Zufalls-Beat-Route (gibt es nur als Knopf auf `/beats`).
 
+- Branch `feat/stash-links-hoerzaehler`: persönliche Links je Track (`/s/<token>`, Ablauf, Download-Freigabe, Widerruf),
+  Track-Schalter `openLink` (aus = `/stash/wip/<id>` und offenes Audio gesperrt, nur persönliche Links), anonymer Hörzähler
+  über Upstash-Redis-REST (`src/lib/stats.ts`, `POST /api/stash/listen`, Anzeige in der Verwaltung), Datenschutztext ergänzt.
+  Datenmodell und Routen: docs/IDS_UPLOAD.md. Noch nicht gegen den echten Blob-Speicher und echtes Upstash getestet.
+
 ## Offen
+- [ ] Upstash einrichten: Vercel → Storage → Upstash for Redis zum Projekt `landingpage` hinzufügen, danach Redeploy
+- [ ] Persönliche Links und Hörzähler auf dem Vorschau-Deployment testen (echter Blob-Speicher, Upstash)
 - [ ] Mehrfach-Upload und Verwaltung auf dem Vorschau-Deployment mit echtem Blob-Speicher testen
 - [ ] BPM je Beat in `src/content/bpm.ts` eintragen (dann Schläge statt weichem Schwellen)
 - [ ] Neue Effekte auf echtem Handy (Touch, Autoplay beim nächsten Beat) und mit „Weniger Bewegung“ prüfen

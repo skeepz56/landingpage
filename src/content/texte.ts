@@ -93,6 +93,15 @@ export const texte = {
     neuLaden: "Neu laden",
   },
 
+  /** Persönliche Links (/s/<token>) */
+  link: {
+    abgelaufenTitel: "Link abgelaufen",
+    abgelaufenText: "Dieser persönliche Link ist abgelaufen, wurde zurückgezogen oder hat einen Tippfehler. Frag skeepz nach einem neuen.",
+    meta: "Ein unveröffentlichter Track von skeepz, nur für dich.",
+    hinweis: "Nur für dich – bitte nicht weitergeben.",
+    start: "Zur Startseite",
+  },
+
   /** Text in den automatisch erzeugten Vorschaubildern (Link-Vorschau) */
   og: { stempel: "UNRELEASED", beat: "BEAT" },
 
@@ -156,6 +165,29 @@ export const texte = {
     nurLink: "Nur per Link",
     inPlaylist: "Im Stash",
     mitDownload: "Download an",
+    gesperrt: "Offener Link gesperrt",
+    offenerLink: "Offener Link",
+    offenerLinkHinweis: "Ausgeschaltet: /stash/wip/… liefert nichts mehr, nur persönliche Links funktionieren.",
+    links: "Persönliche Links",
+    linksHinweis: "Ein Link je Person: du siehst, wer wie oft gehört hat, und kannst ihn jederzeit zurückziehen.",
+    keineLinks: "Noch keine persönlichen Links.",
+    linkName: "Für wen? (Name, höchstens 60 Zeichen)",
+    linkAblauf: "Läuft ab am (optional)",
+    linkDownload: "Download erlauben",
+    linkAnlegen: "Link anlegen",
+    linkAngelegt: "Link angelegt",
+    status: { aktiv: "Aktiv", abgelaufen: "Abgelaufen", widerrufen: "Widerrufen" },
+    ablaeuft: "läuft ab",
+    nieAb: "läuft nie ab",
+    widerrufen: "Widerrufen",
+    aktivieren: "Wieder aktivieren",
+    linkLoeschen: "Link löschen",
+    linkLoeschenJa: "Ja, Link löschen",
+    zaehlerAus: "Hörzähler nicht verbunden",
+    nochNichtGehoert: "Noch nicht gehört",
+    plays: "Plays",
+    bisEnde: "bis zum Ende",
+    zuletzt: "zuletzt",
     bearbeiten: "Bearbeiten",
     speichern: "Speichern",
     abbrechen: "Abbrechen",
@@ -171,6 +203,7 @@ export const texte = {
       speicher: "Das hat nicht geklappt. Bitte erneut versuchen.",
       fehlt: "Diesen Track gibt es nicht mehr. Lade die Liste neu.",
       angaben: "Angaben ungültig. Titel und Notiz prüfen.",
+      linkAngaben: "Angaben ungültig. Name (höchstens 60 Zeichen) und Ablaufdatum (in der Zukunft) prüfen.",
     },
   },
 
@@ -201,7 +234,11 @@ export const texte = {
     },
     {
       titel: "Statistik",
-      text: "Wenn du die Seite besuchst, erfasst Vercel Web Analytics ohne Cookies zum Beispiel Seitenaufrufe, Zeitpunkt, verweisende Seite (Referrer), ungefähren Standort (Land, Region, Stadt), Gerätetyp, Betriebssystem und Browser. Vercel verarbeitet diese Daten und zeigt sie als zusammengefasste Statistik. Die Stash-Seiten unter /stash werden dabei nicht gezählt.",
+      text: "Wenn du die Seite besuchst, erfasst Vercel Web Analytics ohne Cookies zum Beispiel Seitenaufrufe, Zeitpunkt, verweisende Seite (Referrer), ungefähren Standort (Land, Region, Stadt), Gerätetyp, Betriebssystem und Browser. Vercel verarbeitet diese Daten und zeigt sie als zusammengefasste Statistik. Die Stash-Seiten unter /stash und persönliche Links unter /s/ werden dabei nicht gezählt.",
+    },
+    {
+      titel: "Hörzähler im Stash",
+      text: "Im Stash zählt ein anonymer Hörzähler, wie oft ein Track gestartet und wie weit er gehört wird (Start, 25, 50, 75 und 100 Prozent). Dafür werden nur Zähler und der Zeitpunkt des letzten Hörens gespeichert, ohne Cookies und ohne IP-Adresse. Zum Schutz vor Missbrauch begrenzt der Server die Anfragen pro Minute; dafür wird kurz eine gehashte Kennung aus IP-Adresse und Datum verwendet, die sich täglich ändert, nicht zurückgerechnet werden kann und nach wenigen Minuten gelöscht wird. Dienstleister ist Upstash (Redis, Upstash, Inc.).",
     },
     {
       titel: "YouTube",
