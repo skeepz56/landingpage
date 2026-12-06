@@ -20,7 +20,13 @@ const VOLUME_KEY = "skeepz:wip-volume";
 /** Wird beim Start eines WIP-Tracks gefeuert, damit YouTube-Videos pausieren. */
 export const WIP_PLAY_EVENT = "skeepz:wip-play";
 
-export const audioUrl = (slug: string) => `/stash/wip/${slug}/audio`;
+/** Mit `k` (persönlicher Link) hängt der Token an; ohne bleibt es die offene Adresse. */
+export const audioUrl = (slug: string, k?: string) => `/stash/wip/${slug}/audio${k ? `?k=${k}` : ""}`;
+
+export const audioDownloadUrl = (slug: string, k?: string) => `${audioUrl(slug, k)}${k ? "&" : "?"}download=1`;
+
+/** Adresse der Track-Seite: persönlicher Link oder offene Adresse. */
+export const trackPath = (t: { slug: string; shareToken?: string }) => (t.shareToken ? `/s/${t.shareToken}` : `/stash/wip/${t.slug}`);
 
 /**
  * Wiedergabeposition als externer Store: Nur Zeitanzeige, Waveform und Mini-Leiste lesen sie
@@ -94,7 +100,7 @@ function usePlayerInternals() {
     setMediaDuration(undefined);
     setFailed(false);
     setEnded(false);
-    audio.src = audioUrl(next);
+    audio.src = audioUrl(next, list.find((t) => t.slug === next)?.shareToken);
   }, []);
 
   const play = useCallback(() => {
@@ -206,7 +212,7 @@ function usePlayerInternals() {
     session.metadata = new MediaMetadata({
       title: track.title,
       artist: siteConfig.name,
-      artwork: [{ src: `/stash/wip/${track.slug}/opengraph-image`, sizes: "1200x630", type: "image/png" }],
+      artwork: [{ src: `${trackPath(track)}/opengraph-image`, sizes: "1200x630", type: "image/png" }],
     });
     const handlers: [MediaSessionAction, MediaSessionActionHandler | null][] = [
       ["play", play],

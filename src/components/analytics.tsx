@@ -2,10 +2,10 @@
 
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next";
 
-/** Private WIP-Links (/stash und alles darunter) dürfen nie in der Statistik landen. */
+/** Private WIP-Links (/stash und alles darunter, persönliche Links unter /s/) dürfen nie in der Statistik landen. */
 export function ohneWip(event: BeforeSendEvent): BeforeSendEvent | null {
   const { pathname } = new URL(event.url, "http://localhost");
-  return pathname === "/stash" || pathname.startsWith("/stash/") ? null : event;
+  return pathname === "/stash" || pathname.startsWith("/stash/") || pathname.startsWith("/s/") ? null : event;
 }
 
 export function SiteAnalytics() {

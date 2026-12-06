@@ -93,6 +93,15 @@ export const texte = {
     neuLaden: "Neu laden",
   },
 
+  /** Persönliche Links (/s/<token>) */
+  link: {
+    abgelaufenTitel: "Link abgelaufen",
+    abgelaufenText: "Dieser persönliche Link ist abgelaufen, wurde zurückgezogen oder hat einen Tippfehler. Frag skeepz nach einem neuen.",
+    meta: "Ein unveröffentlichter Track von skeepz, nur für dich.",
+    hinweis: "Nur für dich – bitte nicht weitergeben.",
+    start: "Zur Startseite",
+  },
+
   /** Text in den automatisch erzeugten Vorschaubildern (Link-Vorschau) */
   og: { stempel: "UNRELEASED", beat: "BEAT" },
 

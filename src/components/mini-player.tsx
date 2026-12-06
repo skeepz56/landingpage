@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { usePlayer, usePlayerTime } from "@/components/player-provider";
+import { trackPath, usePlayer, usePlayerTime } from "@/components/player-provider";
 import { formatTime } from "@/components/waveform";
 import { BackIcon, CloseIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon } from "@/components/icons";
 import { texte } from "@/content/texte";
@@ -26,7 +26,7 @@ export function MiniPlayer() {
       <section aria-label={texte.miniPlayer.name} className="mini-player flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-center sm:gap-3">
         <div className="order-1 min-w-0 flex-1 px-1 sm:order-2">
           <div className="flex items-baseline justify-between gap-3">
-            <Link href={`/stash/wip/${track.slug}`} title={texte.miniPlayer.zumTrack} className="min-w-0 truncate text-sm font-semibold hover:underline">
+            <Link href={trackPath(track)} title={texte.miniPlayer.zumTrack} className="min-w-0 truncate text-sm font-semibold hover:underline">
               {track.title}
             </Link>
             <span className="shrink-0 font-mono text-xs tabular-nums text-muted">
