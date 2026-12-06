@@ -13,7 +13,7 @@ Privates Hobbyprojekt, ausdrücklich nicht kommerziell: keine Anfragen, keine Li
 
 ## Kern-Tasks
 1. Beat hören (Start + /beats + /beats/[slug]).
-2. WIP-Track hören + Link teilen (/ids, /ids/[slug]).
+2. WIP-Track hören + Link teilen (/stash, /stash/wip/[slug]).
 3. Zum YouTube-Kanal wechseln.
 
 ## Fakten vs. Annahmen
@@ -21,7 +21,7 @@ Privates Hobbyprojekt, ausdrücklich nicht kommerziell: keine Anfragen, keine Li
 - **Fakt:** Titel/Datum/Video-ID/Thumbnail stammen aus dem Feed; **keine** BPM/Key/Genre erfunden.
 - **Fakt:** „FREE" im Titel = so benannt; **keine** vollständige Lizenz-Zusage.
 - **Offen:** eigene Domain.
-- **Fakt:** WIP-Upload und Playlist unter `/ids` (docs/IDS_UPLOAD.md).
+- **Fakt:** WIP-Upload und Playlist unter `/stash` (docs/IDS_UPLOAD.md).
 
 ## Non-Goals (Phase 1)
 Kein Cart/Kasse, kein Public-Upload durch Dritte, keine Accounts, kein Kommentar/Rating,

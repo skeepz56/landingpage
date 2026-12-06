@@ -10,7 +10,7 @@ schwere Typo, leuchtende Ränder um große Wörter, harte Kanten. Eigenständig,
 - `.thermal` (dunkler Kern, violetter Halo) nur für Seitentitel (auch 404 und Name eines geteilten WIP-Tracks),
   Hero-Titel und Fußzeilen-Name.
 - Abschnitte der Startseite unterscheiden sich: Tape-Bänder als Trenner (nur an dieser einen Stelle),
-  „IDs“ groß in Peach.
+  „Stash“ groß in Peach.
 - Beat-Cover bleiben unverfärbt: kein Wärmebild- oder Farbfilter.
 - `LightField` (WebGL, 0,4-fache Auflösung) liegt hinter allem; Mitte bleibt dunkel für Text.
 - Flächen: `.panel` / `.player`, `.halo` für das wichtigste Element einer Seite. Radius 0,3–0,5 rem.

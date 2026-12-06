@@ -39,4 +39,5 @@ erstellen und auf diese API einschränken. Lokal in `.env.local` (wird nicht ein
   <https://github.com/skeepz56/landingpage/edit/main/src/content/texte.ts> (Text ändern, commit, Vercel deployt).
 - **React-Modus bei YouTube:** Tempo je Beat in `src/content/bpm.ts` eintragen.
 - Privates, nicht kommerzielles Hobbyprojekt: keine Anfragen- und keine Impressumsseite.
-- Stash-Tracks (früher WIP/IDs): Upload unter `/stash/upload`, Details in `docs/IDS_UPLOAD.md`.
+- Stash-Tracks (früher WIP/IDs): Upload unter `/stash/upload`, Details in `docs/IDS_UPLOAD.md` (API-Routen heißen weiterhin `/api/ids/...`).
+- Tests: `npm test` (vitest, reine Funktionen); CI läuft über `.github/workflows/ci.yml`.
