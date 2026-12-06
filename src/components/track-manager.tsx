@@ -4,7 +4,18 @@ import { useRef, useState, type Dispatch, type FormEvent, type SetStateAction } 
 import { CopyLinkButton } from "@/components/share-button";
 import { texte } from "@/content/texte";
 import { errorKind, ownerFetch } from "@/lib/owner-api";
-import { NOTES_MAX, TITLE_MAX } from "@/lib/wip-format";
+import {
+  LYRICS_MAX,
+  NOTES_MAX,
+  STATUSES,
+  TITLE_MAX,
+  creditsFromText,
+  creditsToText,
+  isStatus,
+  isVideoId,
+  markersFromText,
+  markersToText,
+} from "@/lib/wip-format";
 import { TrackLinks, StatLine } from "@/components/track-links";
 import { TrackVersions } from "@/components/track-versions";
 import type { OwnerStats, OwnerTrack } from "@/lib/types";
@@ -111,6 +122,14 @@ function TrackItem({
     const data = new FormData(e.currentTarget);
     const title = String(data.get("title")).trim();
     if (!title) return setError(t.fehler.angaben);
+    const status = String(data.get("status"));
+    const videoId = String(data.get("releasedVideoId")).trim();
+    if (!isStatus(status)) return setError(t.fehler.angaben);
+    if (videoId && !isVideoId(videoId)) return setError(t.fehler.videoId);
+    const credits = creditsFromText(String(data.get("credits")));
+    if (!credits) return setError(t.fehler.credits);
+    const markers = markersFromText(String(data.get("markers")));
+    if (!markers) return setError(t.fehler.marker);
     setBusy(true);
     setError(null);
     try {
@@ -120,6 +139,11 @@ function TrackItem({
         download: data.get("download") === "on",
         listed: data.get("listed") === "on",
         openLink: data.get("openLink") === "on",
+        status,
+        releasedVideoId: videoId,
+        lyrics: String(data.get("lyrics")),
+        credits,
+        markers,
       });
       const body = (await res.json()) as { track: OwnerTrack };
       onSaved(body.track);
@@ -162,7 +186,7 @@ function TrackItem({
         <div className="min-w-0 flex-1">
           <h3 className="break-words text-lg">{track.title}</h3>
           <p className="mt-1 font-mono text-xs text-muted">
-            {track.format.toUpperCase()} · {formatDate(track.uploadedAt)}
+            {texte.stash.status[track.status]} · {track.format.toUpperCase()} · {formatDate(track.uploadedAt)}
             {track.versions.length > 1 ? ` · v${track.current} (${track.versions.length} ${t.versionen})` : ""}
           </p>
           <p className="mt-1 text-sm">
@@ -189,6 +213,34 @@ function TrackItem({
           <label className="block">
             <span className="label">{texte.upload.notiz}</span>
             <textarea name="notes" defaultValue={track.notes ?? ""} rows={3} maxLength={NOTES_MAX} className="field" />
+          </label>
+          <div className="flex flex-wrap gap-3">
+            <label className="block basis-40">
+              <span className="label">{t.statusFeld}</span>
+              <select name="status" defaultValue={track.status} className="field">
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {texte.stash.status[s]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block min-w-0 flex-1 basis-56">
+              <span className="label">{t.videoId}</span>
+              <input name="releasedVideoId" defaultValue={track.releasedVideoId ?? ""} maxLength={11} spellCheck={false} className="field font-mono" />
+            </label>
+          </div>
+          <label className="block">
+            <span className="label">{t.lyrics}</span>
+            <textarea name="lyrics" defaultValue={track.lyrics ?? ""} rows={5} maxLength={LYRICS_MAX} className="field" />
+          </label>
+          <label className="block">
+            <span className="label">{t.credits}</span>
+            <textarea name="credits" defaultValue={creditsToText(track.credits)} rows={3} spellCheck={false} className="field" />
+          </label>
+          <label className="block">
+            <span className="label">{t.marker}</span>
+            <textarea name="markers" defaultValue={markersToText(track.markers)} rows={3} spellCheck={false} className="field font-mono" />
           </label>
           <div className="flex flex-wrap gap-x-6">
             <label className="flex min-h-11 items-center gap-3">

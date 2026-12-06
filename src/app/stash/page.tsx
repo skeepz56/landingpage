@@ -7,7 +7,7 @@ import { listPublicWip, toPublicTrack } from "@/lib/ids-storage";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyState } from "@/components/empty-state";
 import { ReloadButton } from "@/components/reload-button";
-import { WipPlayer } from "@/components/wip-player";
+import { StashFilter } from "@/components/stash-filter";
 
 export const metadata: Metadata = {
   title: texte.stash.titel,
@@ -50,5 +50,5 @@ async function Playlist() {
   if (!tracks.length) {
     return <EmptyState title={texte.stash.leerTitel} description={texte.stash.leerText} />;
   }
-  return <WipPlayer tracks={tracks.map((m) => toPublicTrack(m))} />;
+  return <StashFilter tracks={tracks.map((m) => toPublicTrack(m))} />;
 }

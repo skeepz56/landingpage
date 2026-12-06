@@ -138,7 +138,7 @@ export const texte = {
     statusFilter: "Nach Status filtern",
     statusAlle: "Alle",
     statusLeer: "Kein Track mit diesem Status.",
-    zumBeat: "Zum Beat auf YouTube",
+    zumBeat: "Zum Beat",
     fruehVersion: "Frühe Version im Stash hören",
     lyricsCredits: "Lyrics & Credits",
     lyrics: "Lyrics",

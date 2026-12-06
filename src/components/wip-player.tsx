@@ -5,6 +5,7 @@ import { Waveform, formatTime } from "@/components/waveform";
 import { CopyLinkButton, ShareButton } from "@/components/share-button";
 import Link from "next/link";
 import { ArrowIcon, BackIcon, DownloadIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, VolumeIcon } from "@/components/icons";
+import { StatusLabel } from "@/components/status-label";
 import { Equalizer } from "@/components/equalizer";
 import { texte } from "@/content/texte";
 import { ReactHint } from "@/components/now-playing";
@@ -138,9 +139,12 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
           {solo ? null : (
             <h2 className="min-w-0 break-words text-2xl sm:text-4xl">{track.title}</h2>
           )}
-          <p className="font-mono text-xs text-muted">
-            {(track.versionCount ?? 1) > 1 ? `v${track.version} · ` : ""}
-            {track.format.toUpperCase()} · {formatDate(track.uploadedAt)}
+          <p className="flex flex-wrap items-center gap-x-2 font-mono text-xs text-muted">
+            <StatusLabel status={track.status} />
+            <span>
+              {(track.versionCount ?? 1) > 1 ? `v${track.version} · ` : ""}
+              {track.format.toUpperCase()} · {formatDate(track.uploadedAt)}
+            </span>
           </p>
         </div>
 
@@ -221,6 +225,11 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
 
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
           {(solo && ended) || shared ? null : <ShareButton path={`/stash/wip/${track.slug}`} title={track.title} />}
+          {track.status === "released" && track.releasedVideoId ? (
+            <Link href={`/beats/v/${track.releasedVideoId}`} className="btn btn-ghost btn-sm">
+              {texte.stash.zumBeat} <ArrowIcon />
+            </Link>
+          ) : null}
           {track.download ? (
             <a href={audioDownloadUrl(track.slug, track.shareToken, track.audioVersion)} className="btn btn-ghost btn-sm">
               <DownloadIcon /> {texte.stash.download}
@@ -289,7 +298,10 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
                       {(t.versionCount ?? 1) > 1 ? <span className="shrink-0 font-mono text-xs text-muted">v{t.version}</span> : null}
                       {isNew(t.uploadedAt) ? <span className="tape-note shrink-0">{texte.stash.neu}</span> : null}
                     </span>
-                    <span className="block font-mono text-xs text-muted">{formatDate(t.uploadedAt)}</span>
+                    <span className="mt-0.5 flex items-center gap-2 font-mono text-xs text-muted">
+                      {formatDate(t.uploadedAt)}
+                      <StatusLabel status={t.status} />
+                    </span>
                   </span>
                   {t.duration ? <span className="font-mono text-sm tabular-nums text-muted">{formatTime(t.duration)}</span> : null}
                 </button>
