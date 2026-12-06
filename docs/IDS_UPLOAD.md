@@ -40,6 +40,7 @@ ein Token aus, der Browser lädt direkt in den privaten Blob-Store (bis 200 MB),
 Titel höchstens 200, Notiz höchstens 1000 Zeichen. Das Passwort wird nirgends im Browser gespeichert.
 
 **Wiedergabe:** `/stash/wip/<id>/audio` reicht Range-Anfragen durch. Download nur, wenn erlaubt.
+Optional `?v=<n>` wählt eine Version, ohne Angabe läuft die aktuelle. Zugriffsregeln (offener Link, `?k=`, Download) gelten für alle Versionen gleich.
 
 **Cache:** `meta.json` wird am CDN-Cache vorbei gelesen, Änderungen und Löschungen erscheinen beim
 nächsten Aufruf. Audio darf der Browser eines Hörers bis zu 1 Stunde zwischenspeichern.
@@ -48,6 +49,41 @@ nächsten Aufruf. Audio darf der Browser eines Hörers bis zu 1 Stunde zwischens
 fehlgeschlagenen Zeile verlassen, kann eine Audiodatei ohne `meta.json` zurückbleiben. Sie erscheint
 nirgends; entfernen im Vercel-Dashboard unter Storage. Rate-Limit gegen Passwort-Raten gibt es nur als
 1 s Verzögerung.
+
+## Versionen
+
+Ein Track kann mehrere Audio-Versionen haben. Hörer sehen standardmäßig die aktuelle; bei mehr als einer Version
+klappt unter dem Player eine Liste „Versionen (n)“ auf (Nummer, Datum, Notiz), ein Klick spielt die Version mit ihrer
+Waveform. Auf `/stash` erscheint nur die aktuelle Version (Badge `v3`). Der Hörzähler bleibt pro Track.
+
+**Datenmodell** (`ids/wip/<id>/meta.json`):
+
+- `versions: [{ n, path, format, uploadedAt, note?, duration?, waveform?, sizeBytes? }]` (älteste zuerst), `current: n`,
+  `lastN` (höchste je vergebene Nummer: eine gelöschte Nummer wird nie wiederverwendet, sonst könnte ein Browser-Cache
+  altes Audio liefern).
+- Die Felder `format`, `duration`, `waveform`, `sizeBytes` oben in der `meta.json` spiegeln die **aktuelle** Version
+  (Player, Vorschaubild und Listen lesen sie so weiter). `uploadedAt` oben bleibt das Datum des Tracks (erste Version,
+  Sortierung); für Hörer meldet `toPublicTrack` das Datum der aktuellen Version.
+- Pfade: v1 liegt wie bisher bei `ids/wip/<id>/audio.<ext>`, alle weiteren bei `ids/wip/<id>/v<n>/audio.<ext>`.
+  `path` wird mit gespeichert; `openWipAudio` braucht dann kein `list()` mehr.
+- **Rückwärtskompatibel:** Tracks ohne `versions` werden beim Lesen (`parseMeta` in `src/lib/wip-meta.ts`) als v1 aus
+  den Feldern oben gelesen, `current = 1`, `path` unbekannt. Für diese v1 sucht die Wiedergabe den Pfad einmal per
+  `list()` (pro Serverinstanz gemerkt, Rückfall für ältere Endungen wie `.wave`); beim Hochladen der nächsten Version wird
+  er mitgeschrieben. Keine Migration nötig. Pfade werden nur übernommen, wenn sie exakt zu Slug, Nummer und Format passen.
+- `deleteWip` löscht alle Versionen (Ordner-Präfix).
+
+**Besitzer** (Passwort wie oben): In der Verwaltung hat jeder Track „Versionen“ mit Upload (Datei, Notiz bis 200 Zeichen;
+die Waveform wird im Browser berechnet), „Zur aktuellen machen“ und „Löschen“ (nicht die aktuelle, nie die letzte).
+
+| Aufruf | Wirkung |
+| --- | --- |
+| Upload-Token `POST /api/ids/upload` | zusätzlich erlaubt: `ids/wip/<id>/v<n>/audio.<ext>` (n 2–999, Track muss existieren) |
+| `PUT /api/ids/upload` mit `{ slug, format, version: n, note?, duration?, waveform? }` | hängt die Version an, `current = n`; wiederholbar. Antwort `{ track }` |
+| `PATCH /api/ids/tracks/<id>/versions/<n>` | `{ current: true }` und/oder `{ note }` |
+| `DELETE /api/ids/tracks/<id>/versions/<n>` | löscht Audio und Eintrag; 409 bei aktueller oder letzter Version |
+| `GET /api/ids/tracks` | je Track `versions` (ohne Waveform), `current`, `nextVersion` |
+
+Ändern gleichzeitig zwei Tabs dieselbe `meta.json`, gewinnt der letzte Schreibzugriff (wie bei den Links, nicht abgesichert).
 
 ## Persönliche Links
 

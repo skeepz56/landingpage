@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { upload } from "@vercel/blob/client";
 import { ShareButton } from "@/components/share-button";
 import { texte } from "@/content/texte";
-import { ApiError, authHeaders, errorKind, ownerFetch } from "@/lib/owner-api";
+import { errorKind, ownerFetch } from "@/lib/owner-api";
+import { audioFileProblem, uploadAudioFile } from "@/lib/upload-client";
 import { decodeAudio } from "@/lib/waveform";
-import { AUDIO_TYPES, MAX_UPLOAD_BYTES, NOTES_MAX, TITLE_MAX, audioPathFor, formatFromName } from "@/lib/wip-format";
+import { NOTES_MAX, TITLE_MAX, audioPathFor, formatFromName } from "@/lib/wip-format";
 
 const t = texte.upload;
 const ACCEPT = ".mp3,.wav,.wave,.aif,.aiff,.flac,.ogg,.oga,.m4a,.mp4";
@@ -35,9 +35,8 @@ const BUSY: Status[] = ["analyse", "laedt", "speichern", "raeumtAuf"];
 const baseName = (name: string) => name.replace(/\.[^.]+$/, "").slice(0, TITLE_MAX);
 
 function fileProblem(file: File): string | undefined {
-  if (!formatFromName(file.name)) return t.fehler.format;
-  if (!file.size) return t.fehler.leer;
-  if (file.size > MAX_UPLOAD_BYTES) return t.fehler.zuGross;
+  const problem = audioFileProblem(file);
+  return problem && t.fehler[problem];
 }
 
 function warnBeforeLeave(event: BeforeUnloadEvent) {
@@ -114,7 +113,6 @@ export function BulkUpload({
   async function uploadRow(row: Row, secret: string) {
     const { slug, file } = row;
     const format = formatFromName(file.name)!; // ungültige Dateien kommen nie in die Warteschlange
-    const headers = authHeaders(secret);
 
     patch(slug, { status: "analyse", progress: 0, error: undefined });
     // Erst jetzt lesen, damit nie mehrere große Dateien gleichzeitig im Speicher liegen.
@@ -126,23 +124,13 @@ export function BulkUpload({
 
     if (!row.uploaded) {
       patch(slug, { status: "laedt", touched: true });
-      try {
-        await upload(audioPathFor(slug, format), file, {
-          access: "private",
-          handleUploadUrl: "/api/ids/upload",
-          contentType: AUDIO_TYPES[format],
-          headers,
-          multipart: file.size > 8 * 1024 * 1024,
-          onUploadProgress: ({ percentage }) => patch(slug, { progress: Math.round(percentage) }),
-        });
-      } catch (error) {
-        console.error(error);
-        // Die Blob-Bibliothek nennt keinen Status, darum beim eigenen Server nachfragen.
-        await ownerFetch("/api/ids/tracks", secret).catch((check) => {
-          if (errorKind(check) === "passwort" || errorKind(check) === "netz") throw check;
-        });
-        throw new ApiError(!navigator.onLine || error instanceof TypeError ? "netz" : "speicher");
-      }
+      await uploadAudioFile({
+        path: audioPathFor(slug, format),
+        file,
+        format,
+        secret,
+        onProgress: (progress) => patch(slug, { progress }),
+      });
       patch(slug, { uploaded: true });
     }
 

@@ -1,8 +1,8 @@
 import { revalidateTag } from "next/cache";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { isOwner, unauthorized } from "@/lib/owner-auth";
-import { saveWipMeta } from "@/lib/ids-storage";
-import { AUDIO_TYPES, MAX_UPLOAD_BYTES, formatFromName, isSlug, audioPathFor, type WipFormat } from "@/lib/wip-format";
+import { readWipMeta, saveWipMeta, saveWipVersion, toOwnerTrack } from "@/lib/ids-storage";
+import { AUDIO_TYPES, MAX_UPLOAD_BYTES, MAX_VERSION, VERSION_NOTE_MAX, isSlug, parseVersionPath, type WipFormat } from "@/lib/wip-format";
 import { parseFields } from "@/lib/wip-input";
 import type { WaveformData } from "@/lib/types";
 
@@ -19,13 +19,13 @@ export async function POST(req: Request) {
       request: req,
       token: process.env.BLOB_READ_WRITE_TOKEN,
       onBeforeGenerateToken: async (pathname) => {
-        const [, slug] = pathname.match(/^ids\/wip\/([^/]+)\/audio\.[a-z0-9]+$/) ?? [];
-        const format = formatFromName(pathname);
-        if (!isSlug(slug) || !format || pathname !== audioPathFor(slug, format)) {
-          throw new Error("Ungültiger Pfad.");
-        }
+        // Erlaubt sind nur ids/wip/<slug>/audio.<ext> (erste Version) und ids/wip/<slug>/v<n>/audio.<ext> (n >= 2).
+        const parsed = parseVersionPath(pathname);
+        if (!parsed) throw new Error("Ungültiger Pfad.");
+        // Neue Versionen gibt es nur zu einem vorhandenen Track.
+        if (parsed.n > 1 && !(await readWipMeta(parsed.slug))) throw new Error("Track fehlt.");
         return {
-          allowedContentTypes: [AUDIO_TYPES[format]],
+          allowedContentTypes: [AUDIO_TYPES[parsed.format]],
           maximumSizeInBytes: MAX_UPLOAD_BYTES,
           addRandomSuffix: false,
           // Ein neuer Versuch schreibt auf denselben Pfad, statt eine zweite Datei anzulegen.
@@ -53,7 +53,41 @@ function cleanWaveform(value: unknown): WaveformData | undefined {
 export async function PUT(req: Request) {
   if (!(await isOwner(req))) return unauthorized();
   const body = await req.json().catch(() => null);
-  const { slug, format, duration, waveform, ...rest } = (body ?? {}) as Record<string, unknown>;
+  const { slug, format, duration, waveform, version, note, ...rest } = (body ?? {}) as Record<string, unknown>;
+  const cleanDuration = typeof duration === "number" && Number.isFinite(duration) && duration > 0 ? duration : undefined;
+
+  // Neue Version eines vorhandenen Tracks (n >= 2): nur Notiz, Länge und Waveform kommen mit.
+  if (version !== undefined) {
+    const noteText = typeof note === "string" ? note.trim() : "";
+    if (
+      !isSlug(slug) ||
+      typeof format !== "string" || !Object.hasOwn(AUDIO_TYPES, format) ||
+      typeof version !== "number" || !Number.isInteger(version) || version < 2 || version > MAX_VERSION ||
+      (note !== undefined && typeof note !== "string") || noteText.length > VERSION_NOTE_MAX ||
+      Object.keys(rest).length
+    ) {
+      return Response.json({ error: "Angaben unvollständig oder ungültig." }, { status: 400 });
+    }
+    try {
+      const result = await saveWipVersion(slug, {
+        n: version,
+        format: format as WipFormat,
+        note: noteText || undefined,
+        duration: cleanDuration,
+        waveform: cleanWaveform(waveform),
+      });
+      if ("error" in result) {
+        const status = result.error === "track" ? 404 : result.error === "audio" ? 409 : 400;
+        return Response.json({ error: "Version nicht gespeichert." }, { status });
+      }
+      revalidateTag("wip", { expire: 0 });
+      return Response.json({ track: toOwnerTrack(result.meta) }, { status: 201 });
+    } catch (error) {
+      console.error("Version speichern fehlgeschlagen", error);
+      return Response.json({ error: "Speichern fehlgeschlagen." }, { status: 500 });
+    }
+  }
+
   const fields = parseFields(rest);
   if (!isSlug(slug) || typeof format !== "string" || !Object.hasOwn(AUDIO_TYPES, format) || !fields?.title) {
     return Response.json({ error: "Angaben unvollständig oder ungültig." }, { status: 400 });
@@ -66,7 +100,7 @@ export async function PUT(req: Request) {
       notes: fields.notes || undefined,
       download: fields.download ?? false,
       listed: fields.listed ?? true,
-      duration: typeof duration === "number" && Number.isFinite(duration) && duration > 0 ? duration : undefined,
+      duration: cleanDuration,
       waveform: cleanWaveform(waveform),
     });
     if (!saved) return Response.json({ error: "Audiodatei fehlt im Speicher." }, { status: 409 });

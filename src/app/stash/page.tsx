@@ -50,5 +50,5 @@ async function Playlist() {
   if (!tracks.length) {
     return <EmptyState title={texte.stash.leerTitel} description={texte.stash.leerText} />;
   }
-  return <WipPlayer tracks={tracks.map(toPublicTrack)} />;
+  return <WipPlayer tracks={tracks.map((m) => toPublicTrack(m))} />;
 }

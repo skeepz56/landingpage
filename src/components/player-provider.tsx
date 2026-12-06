@@ -21,10 +21,16 @@ const VOLUME_KEY = "skeepz:wip-volume";
 /** Wird beim Start eines WIP-Tracks gefeuert, damit YouTube-Videos pausieren. */
 export const WIP_PLAY_EVENT = "skeepz:wip-play";
 
-/** Mit `k` (persönlicher Link) hängt der Token an; ohne bleibt es die offene Adresse. */
-export const audioUrl = (slug: string, k?: string) => `/stash/wip/${slug}/audio${k ? `?k=${k}` : ""}`;
+/**
+ * Mit `k` (persönlicher Link) hängt der Token an, mit `v` die Version; ohne beides bleibt es die offene Adresse
+ * (= aktuelle Version).
+ */
+export const audioUrl = (slug: string, k?: string, v?: number) => {
+  const query = [k && `k=${k}`, v && `v=${v}`].filter(Boolean).join("&");
+  return `/stash/wip/${slug}/audio${query ? `?${query}` : ""}`;
+};
 
-export const audioDownloadUrl = (slug: string, k?: string) => `${audioUrl(slug, k)}${k ? "&" : "?"}download=1`;
+export const audioDownloadUrl = (slug: string, k?: string, v?: number) => `${audioUrl(slug, k, v)}${k || v ? "&" : "?"}download=1`;
 
 /** Adresse der Track-Seite: persönlicher Link oder offene Adresse. */
 export const trackPath = (t: { slug: string; shareToken?: string }) => (t.shareToken ? `/s/${t.shareToken}` : `/stash/wip/${t.slug}`);
@@ -67,6 +73,8 @@ function syncPosition(audio: HTMLAudioElement) {
 function usePlayerInternals() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const slugRef = useRef<string | null>(null);
+  /** Adresse des geladenen Audios: dieselbe Kennung kann eine andere Version sein. */
+  const srcRef = useRef<string | null>(null);
   const queueRef = useRef<WipTrack[]>([]);
   const lastSync = useRef(0);
   /** Hörzähler: pro geladenem Track einmal Start und je Meilenstein einmal (Seek zählt nicht). */
@@ -96,16 +104,18 @@ function usePlayerInternals() {
     if (!audio) return;
     queueRef.current = list;
     setQueue(list);
-    if (slugRef.current === next && !audio.error) return;
+    const wanted = list.find((t) => t.slug === next);
+    const src = audioUrl(next, wanted?.shareToken, wanted?.audioVersion);
+    if (slugRef.current === next && srcRef.current === src && !audio.error) return;
     slugRef.current = next;
+    srcRef.current = src;
     setSlug(next);
     playerTime.set(0);
     setMediaDuration(undefined);
     setFailed(false);
     setEnded(false);
-    const k = list.find((t) => t.slug === next)?.shareToken;
-    listenRef.current = { slug: next, k, sent: new Set(), last: 0 };
-    audio.src = audioUrl(next, k);
+    listenRef.current = { slug: next, k: wanted?.shareToken, sent: new Set(), last: 0 };
+    audio.src = src;
   }, []);
 
   const play = useCallback(() => {

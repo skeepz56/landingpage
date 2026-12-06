@@ -38,7 +38,7 @@ async function Detail({ params }: Props) {
   if (!found) notFound();
   const { share, meta } = found;
   // Download und Audio laufen über den Token des Links; seine Freigabe ersetzt die des Tracks.
-  const track = { ...toPublicTrack(meta), download: share.download, shareToken: token };
+  const track = { ...toPublicTrack(meta, true), download: share.download, shareToken: token };
   return (
     <>
       <h1 className="thermal break-words text-[clamp(2rem,9.5vw,5rem)] uppercase">{meta.title}</h1>

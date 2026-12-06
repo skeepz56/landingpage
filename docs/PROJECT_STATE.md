@@ -40,7 +40,13 @@ Stand: 2026-12-06
   über Upstash-Redis-REST (`src/lib/stats.ts`, `POST /api/stash/listen`, Anzeige in der Verwaltung), Datenschutztext ergänzt.
   Datenmodell und Routen: docs/IDS_UPLOAD.md. Noch nicht gegen den echten Blob-Speicher und echtes Upstash getestet.
 
+- Branch `feat/stash-versionen`: mehrere Audio-Versionen je Stash-Track (`versions`/`current` in meta.json, Pfad je Version,
+  rückwärtskompatibel ohne Migration), `?v=<n>` am Audio, Versionsliste im Player (Einzelseite und `/s/<token>`),
+  Verwaltung: neue Version hochladen, zur aktuellen machen, löschen. Reine Logik und Selbstprüfung: `src/lib/wip-meta.ts`.
+  Noch nicht gegen den echten Blob-Speicher und Bestandsdaten getestet. Datenmodell: docs/IDS_UPLOAD.md.
+
 ## Offen
+- [ ] Versionen auf dem Vorschau-Deployment testen (Bestandstrack: v1 spielt, neue Version hochladen, aktuell setzen, löschen)
 - [ ] Upstash einrichten: Vercel → Storage → Upstash for Redis zum Projekt `landingpage` hinzufügen, danach Redeploy
 - [ ] Persönliche Links und Hörzähler auf dem Vorschau-Deployment testen (echter Blob-Speicher, Upstash)
 - [ ] Mehrfach-Upload und Verwaltung auf dem Vorschau-Deployment mit echtem Blob-Speicher testen
