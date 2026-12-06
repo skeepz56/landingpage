@@ -9,7 +9,7 @@ schwere Typo, leuchtende Ränder um große Wörter, harte Kanten. Eigenständig,
 - Schriften: Dela Gothic One (Display, Knöpfe), Schibsted Grotesk (Text), JetBrains Mono (Zeiten, Daten).
 - `.thermal` (dunkler Kern, violetter Halo) nur für Seitentitel (auch 404 und Name eines geteilten WIP-Tracks),
   Hero-Titel und Fußzeilen-Name.
-- Abschnitte der Startseite unterscheiden sich: Tape-Bänder als Trenner (nur an dieser einen Stelle),
+- Abschnitte der Startseite unterscheiden sich: Tape-Bänder als Trenner (nur an dieser einen Stelle; daneben nur als Mini-Tape, s. u.),
   „Stash“ groß in Peach.
 - Beat-Cover bleiben unverfärbt: kein Wärmebild- oder Farbfilter.
 - `LightField` (WebGL, 0,4-fache Auflösung) liegt hinter allem; Mitte bleibt dunkel für Text.
@@ -19,17 +19,38 @@ schwere Typo, leuchtende Ränder um große Wörter, harte Kanten. Eigenständig,
 - Stash ist ein eigener Raum in Peach: `data-zone="stash"` am `main` von `/stash` und `/stash/wip/*` verschiebt
   Halo, `.thermal` und Player-Akzent (Play-Knopf, aktive Zeile, Equalizer) von Violett/Lime nach Peach.
 - Tape-Schnipsel (`.tape-note`, schräges Peach-Klebeband) auch für „NEU“, „KOPIERT“ und den „nicht weitergeben“-Hinweis
-  am Player; Tape-Bänder als Trenner bleiben nur auf der Startseite.
+  am Player; Tape-Bänder als Trenner bleiben nur auf der Startseite. Einzige weitere Form: das FREE-Badge der Beat-Karten
+  als kleines schräges Lime-Mini-Tape (`.tape-note.tape-lime`).
 - Ladeplatzhalter: `.skeleton` (Wärmeverlauf zieht durch, statisch bei reduzierter Bewegung).
 - Vorschaubilder (`opengraph-image`) je Stash-Track und Beat, `icon`/`apple-icon` und `manifest` per ImageResponse.
 
 ## Effekte
+- Alle Bewegung aus bei `prefers-reduced-motion` und bei ausgeschaltetem „Effekte“ (`data-still` am `html`). CSS zuerst
+  (`animation-timeline`, `@starting-style`, View Transitions), JS nur wo nötig; nie pro Frame die React-Liste rendern.
+- Seitenwechsel: Wärme-Wipe als Root-View-Transition (~300 ms): alte Seite kühlt von unten nach oben aus (Maske, heller), die neue
+  glüht aus Schwarz auf. Kopfzeile und Mini-Leiste haben eigene Gruppen und bleiben stehen; Cover/Name-Morph läuft daneben.
+- Wortmarke heizt bei Hover/Fokus auf (`--heat`), Kopfzeile wird ab ~80 px Scroll kompakter und dunkler (`scroll()`-Timeline,
+  feste Mindesthöhe, kein Layoutsprung). Sektionsüberschriften der Startseite heizen per `view()`-Timeline auf (Stash in Peach).
+- Hero: gestaffeltes Intro (`.intro`, 60 ms Abstand, `@starting-style`), Play-Badge atmet (4 s) bis zum ersten Play.
+- Tapes: Hover bremst auf ~20 % und lässt den Namen unter dem Zeiger als Thermal-Outline leuchten (rein visuell, aria-hidden).
+- Beats-Liste: Filterergebnisse blenden ein (nur erste 24 Karten, nur nach einer Filteränderung), automatisches Nachladen am
+  Listenende mit Wärmestrich (Knopf „Mehr laden“ bleibt), Zufalls-Beat als Thermal-Scan (~400 ms, bei reduzierter Bewegung direkter Sprung).
+- Detailseite: Nachbar-Beats mit kleinem Cover (`beat-cover-*`-Morph) und Foil-Glanz (Cover bleibt darüber, unverfärbt),
+  großer Equalizer neben dem Datum. Karten: einmaliger Glanz-Sweep bei Touch (kein Kippen).
 - Startseite oben: Titel als Wärmekamera (`hero-title.tsx`); ohne JavaScript/Canvas steht die Leuchtschrift.
 - Beat-Karten: Thermal-Foil (Kippen, Glanz, Schein bei Zeiger/Fokus), nie während das Video geladen ist.
 - Cover und Name wandern per View Transition zur Detailseite (Links mit `prefetch`; Zurück-Taste ohne Animation).
 - Schalter „Effekte“ in der Kopfzeile friert alle Dauerbewegung ein (localStorage `skeepz:effekte`).
 - Über einem laufenden YouTube-iframe liegt nie Korn, Filter oder Overlay.
 - Es läuft immer nur eine Quelle (ein Video oder ein WIP-Track).
+
+## Tastatur und Ton
+- Seiten-Kürzel (WCAG 2.1.4, abschaltbar im Dialog und per Footer-Knopf „Kürzel“, localStorage `skeepz:kuerzel`): `?` öffnet die
+  Kürzel-Übersicht (native `<dialog>`, Esc, Tab-Falle, kein Weichzeichner, nie über einem laufenden Video), J/L springen auf der
+  Beat-Detailseite zum vorherigen/nächsten Beat, auf Touch wischen (Alternative: die Nachbar-Links). Nicht beim Tippen.
+- Die Liste der Player-Kürzel kommt aus `PLAYER_SHORTCUTS` (`player-provider.tsx`); sie gelten weiter nur mit Fokus im Player.
+- Klick-Töne: Opt-in (Standard aus, `skeepz:ton`), synthetischer Tape-Tick per Web Audio (`src/lib/sound.ts`, kein Asset) beim
+  Link-Kopieren und Umschalten von React/Effekte; nie während Video oder Stash-Track laufen.
 
 ## React-Modus
 Schalter in der Kopfzeile; geht beim ersten Abspielen an, außer er wurde schon bewusst aus- oder
