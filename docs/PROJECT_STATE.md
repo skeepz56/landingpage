@@ -13,7 +13,13 @@ Stand: 2026-12-06
   Nicht-Beats aussortiert, neue Namenserkennung, Filter auf `/beats`, Filmkorn als PNG (`public/grain.png`)
   statt SVG-Filter (vermuteter Auslöser eines grauen Rechtecks beim Scrollen, nicht bestätigt).
 
+- Arbeitsstand auf `main`, noch nicht committet: Wärmekamera-Titel, Tape-Bänder, Thermal-Foil-Karten,
+  Cover-Morph und die Punkte F1–F16 der UI-Kritik (React/Effekte-Schalter, ein Player zur Zeit,
+  Zufalls-Beat, Filter in der URL, 404-Seite). Regeln dazu in `DESIGN.md`.
+
 ## Offen
+- [ ] BPM je Beat in `src/content/bpm.ts` eintragen (dann Schläge statt weichem Schwellen)
+- [ ] Neue Effekte auf echtem Handy (Touch, Autoplay beim nächsten Beat) und mit „Weniger Bewegung“ prüfen
 - [ ] `YOUTUBE_API_KEY` in Vercel für Production und Preview setzen, danach Beat-Liste und Namen prüfen
 - [ ] Grafikfehler (graues Rauschen über Beat-Karte) auf dem Vorschau-Deployment prüfen
 - [ ] Web Analytics im Vercel-Dashboard für das Projekt `landingpage` aktivieren (danach neu deployen)

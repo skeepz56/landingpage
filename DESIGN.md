@@ -7,21 +7,36 @@ schwere Typo, leuchtende Ränder um große Wörter, harte Kanten. Eigenständig,
 ## Regeln
 - Farben als Tokens in `src/app/globals.css`: bg, surface, ink, muted, periwinkle, lime, peach, ice.
 - Schriften: Dela Gothic One (Display, Knöpfe), Schibsted Grotesk (Text), JetBrains Mono (Zeiten, Daten).
-- `.thermal` (dunkler Kern, violetter Halo) nur für Seitentitel, Hero-Zeile und Fußzeilen-Name.
+- `.thermal` (dunkler Kern, violetter Halo) nur für Seitentitel (auch 404 und Name eines geteilten WIP-Tracks),
+  Hero-Titel und Fußzeilen-Name.
+- Abschnitte der Startseite unterscheiden sich: Tape-Bänder als Trenner (nur an dieser einen Stelle),
+  „IDs“ groß in Peach.
+- Beat-Cover bleiben unverfärbt: kein Wärmebild- oder Farbfilter.
 - `LightField` (WebGL, 0,4-fache Auflösung) liegt hinter allem; Mitte bleibt dunkel für Text.
 - Flächen: `.panel` / `.player`, `.halo` für das wichtigste Element einer Seite. Radius 0,3–0,5 rem.
 - Überschriften ohne Kicker/Eyebrow darüber. Icons nur aus `src/components/icons.tsx`.
 - Texte nur in `src/content/texte.ts`.
 
+## Effekte
+- Startseite oben: Titel als Wärmekamera (`hero-title.tsx`); ohne JavaScript/Canvas steht die Leuchtschrift.
+- Beat-Karten: Thermal-Foil (Kippen, Glanz, Schein bei Zeiger/Fokus), nie während das Video geladen ist.
+- Cover und Name wandern per View Transition zur Detailseite (Links mit `prefetch`; Zurück-Taste ohne Animation).
+- Schalter „Effekte“ in der Kopfzeile friert alle Dauerbewegung ein (localStorage `skeepz:effekte`).
+- Über einem laufenden YouTube-iframe liegt nie Korn, Filter oder Overlay.
+- Es läuft immer nur eine Quelle (ein Video oder ein WIP-Track).
+
 ## React-Modus
-Schalter in der Kopfzeile. Der Bass des laufenden WIP-Tracks setzt `--beat` (0–1) und `--hue`.
-YouTube gibt keinen Ton heraus: dort pulsiert die Seite im Tempo aus `src/content/bpm.ts`. Weich an- und abklingend, kein Stroboskop;
+Schalter in der Kopfzeile; geht beim ersten Abspielen an, außer er wurde schon bewusst aus- oder
+eingeschaltet. Nie dunkler als im Ruhezustand. Der Bass des laufenden WIP-Tracks setzt `--beat` (0–1) und `--hue`.
+YouTube gibt keinen Ton heraus: dort pulsiert die Seite im Tempo aus `src/content/bpm.ts`,
+ohne Eintrag nur langsames, weiches Schwellen. Kein Stroboskop;
 bei `prefers-reduced-motion` nur Farbwechsel, kein Pulsieren.
 
 ## Player
 Durchgehende Waveform aus 1200 Werten: außen überwiegend Bassband (Kicks, 808) mit Gesamtpegel,
 innen ein ruhiger Kern; Dynamik gespreizt, leise Stellen bleiben sichtbar. Gespielt als
-Wärmebild-Verlauf. Klick/Ziehen springt, Pfeile ±5 s, Bild auf/ab ±15 s, K/Leertaste Play, M Mute.
+Wärmebild-Verlauf. Klick/Ziehen springt, Pfeile ±5 s, Bild auf/ab ±15 s, K/Leertaste Play, M Mute
+(seitenweit, solange man nicht tippt oder auf einem anderen Bedienelement steht).
 Playlist darunter, nächster Track läuft automatisch.
 
 ## Zugänglichkeit

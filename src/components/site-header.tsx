@@ -4,18 +4,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { ReactiveToggle } from "@/components/reactive-toggle";
+import { EffectsToggle } from "@/components/effects-toggle";
 
 export function SiteHeader() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-bg/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+    <header className="site-header sticky top-0 z-50 border-b border-line bg-bg/80 backdrop-blur-md">
+      <div className="mx-auto flex min-h-16 w-full max-w-6xl flex-wrap items-center justify-between gap-x-2 px-3 sm:gap-x-3 sm:px-6 lg:px-8">
         <Link href="/" className="flex min-h-11 items-center">
           <span className="brand">{siteConfig.name}</span>
         </Link>
         <nav aria-label="Hauptnavigation">
-          <ul className="flex items-center gap-1">
+          <ul className="flex items-center gap-0.5 sm:gap-1">
             {siteConfig.nav.map((item) => {
               const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
               return (
@@ -32,6 +33,9 @@ export function SiteHeader() {
             })}
             <li>
               <ReactiveToggle />
+            </li>
+            <li>
+              <EffectsToggle />
             </li>
           </ul>
         </nav>

@@ -1,0 +1,62 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { StarIcon } from "@/components/icons";
+import { effects } from "@/lib/effects";
+import { visibleLoop } from "@/lib/loop";
+
+/** Schräge Bänder mit Beat-Namen; Tempo und Richtung folgen dem Scrollen. Reine Zierde. */
+export function Tapes({ names }: { names: string[] }) {
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const rows = [...el.querySelectorAll<HTMLElement>(".tape-run")].map((run, i) => ({ run, x: -i * 200, dir: i % 2 ? 1 : -1 }));
+    let lastScroll = window.scrollY;
+    let last = 0;
+    let speed = 0;
+    let sign = 1;
+    return visibleLoop(el, (now) => {
+      const step = Math.min(3, (now - last) / 16.7);
+      last = now;
+      const moved = window.scrollY - lastScroll;
+      lastScroll = window.scrollY;
+      if (moved) sign = Math.sign(moved);
+      speed += (Math.min(Math.abs(moved), 60) - speed) * 0.08;
+      if (effects.still()) return;
+      for (const row of rows) {
+        const third = row.run.offsetWidth / 3;
+        if (!third) continue;
+        row.x += row.dir * sign * (0.5 + speed * 0.45) * step;
+        row.x = ((row.x % third) - third) % third;
+        row.run.style.transform = `translateX(${row.x}px)`;
+      }
+    });
+  }, []);
+
+  if (!names.length) return null;
+  // Jede Kopie muss breiter als der Bildschirm sein.
+  const filled = Array.from({ length: Math.max(names.length, 12) }, (_, i) => names[i % names.length]);
+
+  return (
+    <div ref={root} aria-hidden="true" className="tapes">
+      {[0, 5].map((offset) => (
+        <div key={offset} className="tape">
+          <div className="tape-run">
+            {[0, 1, 2].map((copy) => (
+              <span key={copy}>
+                {filled.map((_, i) => (
+                  <span key={i} className="tape-name">
+                    {filled[(i + offset) % filled.length]}
+                    <StarIcon className="tape-star" />
+                  </span>
+                ))}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

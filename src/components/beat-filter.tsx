@@ -1,25 +1,80 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import type { Beat } from "@/lib/types";
 import { BeatCard } from "@/components/beat-card";
 import { EmptyState } from "@/components/empty-state";
 import { beatName, beatYear } from "@/lib/beat-text";
+import { effects } from "@/lib/effects";
+import { playback, useVideo } from "@/lib/playback";
+import { reactive } from "@/lib/reactive";
 import { texte } from "@/content/texte";
 
 const STEP = 24;
 const t = texte.beats.filter;
 
 type Sort = keyof typeof t.sortierung;
+type Filters = { query: string; sort: Sort; year: string; freeOnly: boolean };
+
+/** Filter stehen in der Adresse: ?q=…&sort=…&jahr=…&free=1 */
+function parse(search: string): Filters {
+  const p = new URLSearchParams(search);
+  const sort = p.get("sort") ?? "";
+  return {
+    query: p.get("q") ?? "",
+    sort: Object.hasOwn(t.sortierung, sort) ? (sort as Sort) : "neu",
+    year: p.get("jahr") ?? "",
+    freeOnly: p.get("free") === "1",
+  };
+}
+
+function serialize({ query, sort, year, freeOnly }: Filters): string {
+  const p = new URLSearchParams();
+  if (query) p.set("q", query);
+  if (sort !== "neu") p.set("sort", sort);
+  if (year) p.set("jahr", year);
+  if (freeOnly) p.set("free", "1");
+  return p.toString();
+}
+
+const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
 
 export function BeatFilter({ beats }: { beats: Beat[] }) {
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<Sort>("neu");
-  const [year, setYear] = useState("");
-  const [freeOnly, setFreeOnly] = useState(false);
+  return (
+    // Ohne JavaScript und im vorgerenderten HTML: die ungefilterte Liste.
+    <Suspense fallback={<FilterView beats={beats} search="" />}>
+      <FromUrl beats={beats} />
+    </Suspense>
+  );
+}
+
+function FromUrl({ beats }: { beats: Beat[] }) {
+  return <FilterView beats={beats} search={useSearchParams().toString()} />;
+}
+
+function FilterView({ beats, search }: { beats: Beat[]; search: string }) {
+  const [filters, setFilters] = useState(() => parse(search));
+  const [seen, setSeen] = useState(search);
+  /** Selbst geschriebene Adressen, die noch nicht zurückgemeldet sind. */
+  const [own, setOwn] = useState<string[]>([]);
   const [visible, setVisible] = useState(STEP);
   const list = useRef<HTMLUListElement>(null);
+  const video = useVideo();
 
+  // Adresse von außen geändert (Link, Zurück): übernehmen.
+  if (search !== seen) {
+    setSeen(search);
+    const at = own.indexOf(search);
+    if (at >= 0) setOwn(own.slice(at + 1));
+    else {
+      setFilters(parse(search));
+      setOwn([]);
+      setVisible(STEP);
+    }
+  }
+
+  const { query, sort, year, freeOnly } = filters;
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const years = [...new Set(beats.map((b) => beatYear(b.publishedAt)))].filter(Boolean).sort().reverse();
   const filtered = beats.filter((b) => {
@@ -32,10 +87,39 @@ export function BeatFilter({ beats }: { beats: Beat[] }) {
   const shown = filtered.slice(0, visible);
 
   /** Jede Filteränderung beginnt wieder bei der ersten Seite. */
-  const change = <T,>(set: (value: T) => void, value: T) => {
-    set(value);
+  const apply = (next: Filters) => {
+    const written = serialize(next);
+    setFilters(next);
     setVisible(STEP);
+    if (written === serialize(filters)) return;
+    setOwn((all) => [...all, written]);
+    window.history.replaceState(null, "", written ? `?${written}` : window.location.pathname);
   };
+  const change = (patch: Partial<Filters>) => apply({ ...filters, ...patch });
+
+  const playBeat = (index: number) => {
+    const beat = filtered[index];
+    if (!beat) return;
+    if (index >= visible) setVisible(Math.ceil((index + 1) / STEP) * STEP);
+    reactive.autoOn();
+    playback.start(beat.youtubeId);
+    window.setTimeout(() => {
+      list.current?.children[index]?.scrollIntoView({ block: "center", behavior: effects.still() ? "auto" : "smooth" });
+    }, 50);
+  };
+
+  const random = () => {
+    const others = filtered.map((_, i) => i).filter((i) => filtered[i].youtubeId !== video?.id);
+    playBeat(others.length ? pick(others) : 0);
+  };
+
+  // Läuft ein Video zu Ende, startet das nächste der Liste (sofern der Browser Autoplay erlaubt).
+  useEffect(() =>
+    playback.onEnded((id) => {
+      const index = filtered.findIndex((b) => b.youtubeId === id);
+      if (index >= 0) playBeat(index + 1);
+    }),
+  );
 
   const more = () => {
     const next = visible + STEP;
@@ -57,7 +141,7 @@ export function BeatFilter({ beats }: { beats: Beat[] }) {
             id="beat-suche"
             type="search"
             value={query}
-            onChange={(e) => change(setQuery, e.target.value)}
+            onChange={(e) => change({ query: e.target.value })}
             placeholder={t.suchePlatzhalter}
             className="field"
           />
@@ -66,7 +150,7 @@ export function BeatFilter({ beats }: { beats: Beat[] }) {
           <label htmlFor="beat-sortierung" className="label">
             {t.sortieren}
           </label>
-          <select id="beat-sortierung" value={sort} onChange={(e) => change(setSort, e.target.value as Sort)} className="field">
+          <select id="beat-sortierung" value={sort} onChange={(e) => change({ sort: e.target.value as Sort })} className="field">
             {Object.entries(t.sortierung).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -78,7 +162,7 @@ export function BeatFilter({ beats }: { beats: Beat[] }) {
           <label htmlFor="beat-jahr" className="label">
             {t.jahr}
           </label>
-          <select id="beat-jahr" value={year} onChange={(e) => change(setYear, e.target.value)} className="field">
+          <select id="beat-jahr" value={year} onChange={(e) => change({ year: e.target.value })} className="field">
             <option value="">{t.alleJahre}</option>
             {years.map((y) => (
               <option key={y} value={y}>
@@ -88,18 +172,27 @@ export function BeatFilter({ beats }: { beats: Beat[] }) {
           </select>
         </div>
         <label className="col-span-2 flex min-h-12 items-center gap-2 lg:col-span-1">
-          <input type="checkbox" checked={freeOnly} onChange={(e) => change(setFreeOnly, e.target.checked)} className="size-5" />
+          <input type="checkbox" checked={freeOnly} onChange={(e) => change({ freeOnly: e.target.checked })} className="size-5" />
           {t.nurFree}
         </label>
       </div>
-      <p className="mb-6 text-sm text-muted" aria-live="polite">
-        {filtered.length} {t.von} {beats.length} Beats
-        {shown.length < filtered.length ? ` · ${shown.length} ${t.angezeigt}` : ""}
-      </p>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted" aria-live="polite">
+          {filtered.length} {t.von} {beats.length} Beats
+          {shown.length < filtered.length ? ` · ${shown.length} ${t.angezeigt}` : ""}
+        </p>
+        <button type="button" className="btn btn-lime btn-sm" onClick={random} disabled={!filtered.length}>
+          {texte.beats.zufall}
+        </button>
+      </div>
       {filtered.length === 0 ? (
-        <EmptyState title={t.leerTitel} description={t.leerText} />
+        <EmptyState title={t.leerTitel} description={t.leerText}>
+          <button type="button" className="btn btn-ghost mt-5" onClick={() => apply(parse(""))}>
+            {t.zuruecksetzen}
+          </button>
+        </EmptyState>
       ) : (
-        <ul ref={list} className="grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        <ul ref={list} className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((b) => (
             <li key={b.id} className="min-w-0">
               <BeatCard beat={b} />

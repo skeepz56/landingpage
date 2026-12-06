@@ -29,4 +29,5 @@ export const DownloadIcon = (p: P) => <Icon {...p}><path {...stroke} d="M12 4v11
 export const LinkIcon = (p: P) => <Icon {...p}><path {...stroke} d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></Icon>;
 export const CheckIcon = (p: P) => <Icon {...p}><path {...stroke} d="m5 12.5 4.5 4.5L19 7.5" /></Icon>;
 export const CloseIcon = (p: P) => <Icon {...p}><path {...stroke} d="M6 6l12 12M18 6 6 18" /></Icon>;
+export const StarIcon = (p: P) => <Icon {...p}><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z" /></Icon>;
 export const ShareIcon = (p: P) => <Icon {...p}><path {...stroke} d="M5 12v7h14v-7M12 3v12M8 7l4-4 4 4" /></Icon>;

@@ -28,8 +28,9 @@ async function Detail({ params }: Props) {
   if (!meta) notFound();
   return (
     <>
-      <h1 className="sr-only">{meta.title}, Work in Progress</h1>
-      <WipPlayer key={meta.slug} tracks={[toPublicTrack(meta)]} />
+      <h1 className="thermal break-words text-[clamp(2rem,9.5vw,5rem)] uppercase">{meta.title}</h1>
+      <p className="mb-6 mt-3 text-lg text-muted">{texte.wip.von}</p>
+      <WipPlayer key={meta.slug} tracks={[toPublicTrack(meta)]} solo />
       <p className="mt-6 max-w-prose text-sm text-muted">
         {texte.wip.einzelHinweis}
       </p>
