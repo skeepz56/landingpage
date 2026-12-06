@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { analyse } from "@/lib/waveform";
+import { analyse } from "@/lib/waveform-analyse";
 import type { WaveformData } from "@/lib/types";
 
 export interface WaveformRequest {
