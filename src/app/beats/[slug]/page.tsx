@@ -1,6 +1,6 @@
 import { texte } from "@/content/texte";
 import { BackLink } from "@/components/back-link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
 import { YouTubeEmbed } from "@/components/youtube-embed";
 import { LiveCard } from "@/components/live-card";
@@ -10,11 +10,17 @@ import { ExternalIcon } from "@/components/icons";
 import { JsonLd } from "@/components/json-ld";
 import { siteConfig } from "@/config/site";
 import { getBeats } from "@/lib/youtube";
+import { resolveSlug } from "@/lib/beat-sources";
 import { beatName, formatBeatDate } from "@/lib/beat-text";
 
 type Props = { params: Promise<{ slug: string }> };
 
-const findBeat = async (slug: string) => (await getBeats()).find((b) => b.slug === slug);
+/** Alter oder unvollständiger Slug (z. B. mit Video-ID am Ende): auf die aktuelle Adresse umleiten. */
+async function findBeat(slug: string) {
+  const found = resolveSlug(await getBeats(), slug);
+  if (found && !found.exact) permanentRedirect(`/beats/${found.beat.slug}`);
+  return found?.beat;
+}
 
 export async function generateStaticParams() {
   return (await getBeats()).map((b) => ({ slug: b.slug }));
@@ -36,9 +42,9 @@ export async function generateMetadata({ params }: Props) {
 async function Detail({ params }: Props) {
   const { slug } = await params;
   const beats = await getBeats();
-  const index = beats.findIndex((b) => b.slug === slug);
-  const beat = beats[index];
+  const beat = await findBeat(slug);
   if (!beat) notFound();
+  const index = beats.findIndex((b) => b.id === beat.id);
   const { name, rest } = beatName(beat);
   // Reihenfolge wie in der Liste: neueste zuerst.
   const neighbours = [
@@ -55,6 +61,8 @@ async function Detail({ params }: Props) {
           name: beat.title,
           description: `${beat.title} – Beat von ${siteConfig.name}.`,
           thumbnailUrl: beat.thumbnail.startsWith("/") ? `${siteConfig.url}${beat.thumbnail}` : beat.thumbnail,
+          url: `${siteConfig.url}/beats/${beat.slug}`,
+          identifier: beat.youtubeId,
           uploadDate: beat.publishedAt,
           embedUrl: `https://www.youtube-nocookie.com/embed/${beat.youtubeId}`,
         }}
