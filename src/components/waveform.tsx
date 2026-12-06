@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { usePlayerTime } from "@/components/player-provider";
 import type { WaveformData } from "@/lib/types";
 
 export function formatTime(seconds?: number): string {
@@ -34,19 +35,27 @@ function envelope(values: number[], width: number, height: number): Path2D {
 
 interface Props {
   data?: WaveformData;
-  current: number;
+  /** true: die Position des Players zeigen (sonst Anfang). */
+  live: boolean;
   duration: number;
   label: string;
   onSeek: (seconds: number) => void;
   tall?: boolean;
 }
 
-export function Waveform({ data, current, duration, label, onSeek, tall }: Props) {
+const HEAT = ["#a8a6ff", "#72f2f2", "#d2ff5a", "#ffa87a"];
+
+export function Waveform({ data, live, duration, label, onSeek, tall }: Props) {
+  const time = usePlayerTime();
+  const current = live ? time : 0;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState<number | null>(null);
   const dragging = useRef(false);
   const progress = duration > 0 ? Math.min(1, current / duration) : 0;
+  const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
+  // Bis zu 2 Stützpunkte pro CSS-Pixel.
+  const resolution = Math.min(2, dpr);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -58,17 +67,37 @@ export function Waveform({ data, current, duration, label, onSeek, tall }: Props
     return () => observer.disconnect();
   }, []);
 
+  // Pfade nur bei neuen Daten oder neuer Größe bauen, nicht pro Frame.
+  const paths = useMemo(() => {
+    if (!data || !size.w) return null;
+    return {
+      peak: envelope(data.peak, size.w * resolution, size.h),
+      rms: envelope(data.rms, size.w * resolution, size.h),
+    };
+  }, [data, size.w, size.h, resolution]);
+
+  // Gradienten ebenfalls nur bei neuer Größe.
+  const gradients = useRef<{ w: number; resolution: number; soft: CanvasGradient; full: CanvasGradient } | null>(null);
+
+  // Zeichenfläche nur bei Größenänderung neu setzen.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !size.w) return;
+    canvas.width = Math.round(size.w * dpr);
+    canvas.height = Math.round(size.h * dpr);
+    gradients.current = null;
+  }, [size, dpr]);
+
+  // Pro Frame: Clip und Abspielposition, mehr nicht.
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx || !size.w) return;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(size.w * dpr);
-    canvas.height = Math.round(size.h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size.w, size.h);
 
-    if (!data) {
-      // Noch keine Analyse: nur eine ruhige Zeitachse, keine erfundene Waveform.
+    if (!paths) {
+      // Keine gespeicherte Analyse: nur eine ruhige Zeitachse, keine erfundene Waveform.
       ctx.fillStyle = "#4a4460";
       ctx.fillRect(0, size.h * 0.62 - 1, size.w, 2);
       ctx.fillStyle = "#d2ff5a";
@@ -76,10 +105,15 @@ export function Waveform({ data, current, duration, label, onSeek, tall }: Props
       return;
     }
 
-    // Bis zu 2 Stützpunkte pro CSS-Pixel.
-    const resolution = Math.min(2, dpr);
-    const peak = envelope(data.peak, size.w * resolution, size.h);
-    const rms = envelope(data.rms, size.w * resolution, size.h);
+    if (!gradients.current || gradients.current.w !== size.w || gradients.current.resolution !== resolution) {
+      const heat = (alpha: string) => {
+        const gradient = ctx.createLinearGradient(0, 0, size.w * resolution, 0);
+        HEAT.forEach((c, i) => gradient.addColorStop(i / 3, c + alpha));
+        return gradient;
+      };
+      gradients.current = { w: size.w, resolution, soft: heat("99"), full: heat("ff") };
+    }
+    const { soft, full } = gradients.current;
     const scale = 1 / resolution;
     const paint = (from: number, to: number, peakColor: string | CanvasGradient, rmsColor: string | CanvasGradient) => {
       ctx.save();
@@ -88,20 +122,14 @@ export function Waveform({ data, current, duration, label, onSeek, tall }: Props
       ctx.clip();
       ctx.scale(scale, 1);
       ctx.fillStyle = peakColor;
-      ctx.fill(peak);
+      ctx.fill(paths.peak);
       ctx.fillStyle = rmsColor;
-      ctx.fill(rms);
+      ctx.fill(paths.rms);
       ctx.restore();
     };
 
     const played = size.w * progress;
-    // Gespielter Teil im Wärmebild-Verlauf.
-    const heat = (alpha: string) => {
-      const gradient = ctx.createLinearGradient(0, 0, size.w * resolution, 0);
-      ["#a8a6ff", "#72f2f2", "#d2ff5a", "#ffa87a"].forEach((c, i) => gradient.addColorStop(i / 3, c + alpha));
-      return gradient;
-    };
-    paint(0, played, heat("99"), heat("ff"));
+    paint(0, played, soft, full);
     paint(played, size.w, "#463f52", "#7d7590");
     if (hover != null) {
       const x = size.w * hover;
@@ -111,7 +139,7 @@ export function Waveform({ data, current, duration, label, onSeek, tall }: Props
     }
     ctx.fillStyle = "#f4f0ff";
     ctx.fillRect(Math.max(0, played - 1), 0, 2, size.h);
-  }, [data, size, progress, hover]);
+  }, [paths, size, dpr, resolution, progress, hover]);
 
   const ratio = (e: PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();

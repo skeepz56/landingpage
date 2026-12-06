@@ -1,6 +1,16 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { reactive } from "@/lib/reactive";
 import { playback } from "@/lib/playback";
 import type { WipTrack } from "@/lib/types";
@@ -12,9 +22,46 @@ export const WIP_PLAY_EVENT = "skeepz:wip-play";
 
 export const audioUrl = (slug: string) => `/stash/wip/${slug}/audio`;
 
-function usePlayerState() {
+/**
+ * Wiedergabeposition als externer Store: Nur Zeitanzeige, Waveform und Mini-Leiste lesen sie
+ * (per useSyncExternalStore), alle anderen Komponenten rendern nicht pro Frame.
+ */
+let position = 0;
+const positionListeners = new Set<() => void>();
+export const playerTime = {
+  get: () => position,
+  set(next: number) {
+    if (next === position) return;
+    position = next;
+    positionListeners.forEach((l) => l());
+  },
+  subscribe(listener: () => void) {
+    positionListeners.add(listener);
+    return () => void positionListeners.delete(listener);
+  },
+};
+
+export const usePlayerTime = () => useSyncExternalStore(playerTime.subscribe, playerTime.get, () => 0);
+
+/** Position für Sperrbildschirm und Medientasten. */
+function syncPosition(audio: HTMLAudioElement) {
+  if (!("mediaSession" in navigator) || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+  try {
+    navigator.mediaSession.setPositionState({
+      duration: audio.duration,
+      position: Math.min(audio.currentTime, audio.duration),
+      playbackRate: audio.playbackRate || 1,
+    });
+  } catch {
+    /* Browser ohne setPositionState */
+  }
+}
+
+function usePlayerInternals() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const slugRef = useRef<string | null>(null);
+  const queueRef = useRef<WipTrack[]>([]);
+  const lastSync = useRef(0);
   const [slug, setSlug] = useState<string | null>(null);
   const [queue, setQueue] = useState<WipTrack[]>([]);
   /** true, sobald etwas abgespielt wurde (bis die Mini-Leiste geschlossen wird). */
@@ -24,7 +71,6 @@ function usePlayerState() {
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [current, setCurrent] = useState(0);
   const [mediaDuration, setMediaDuration] = useState<number>();
   const [volume, setVolume] = useState(0.85);
   const [muted, setMuted] = useState(false);
@@ -37,11 +83,12 @@ function usePlayerState() {
   const cue = useCallback((list: WipTrack[], next: string) => {
     const audio = audioRef.current;
     if (!audio) return;
+    queueRef.current = list;
     setQueue(list);
     if (slugRef.current === next && !audio.error) return;
     slugRef.current = next;
     setSlug(next);
-    setCurrent(0);
+    playerTime.set(0);
     setMediaDuration(undefined);
     setFailed(false);
     audio.src = audioUrl(next);
@@ -63,18 +110,20 @@ function usePlayerState() {
     if (!audio) return;
     const t = Math.min(Math.max(0, seconds), Number.isFinite(audio.duration) ? audio.duration : seconds);
     audio.currentTime = t;
-    setCurrent(t);
+    playerTime.set(t);
+    syncPosition(audio);
   }, []);
 
   /** Vor oder zurück in der Playlist. */
   const step = useCallback(
     (delta: number, andPlay: boolean) => {
-      const next = queue[queue.findIndex((t) => t.slug === slugRef.current) + delta];
+      const list = queueRef.current;
+      const next = list[list.findIndex((t) => t.slug === slugRef.current) + delta];
       if (!next) return;
-      cue(queue, next.slug);
+      cue(list, next.slug);
       if (andPlay) play();
     },
-    [queue, cue, play],
+    [cue, play],
   );
 
   const close = useCallback(() => {
@@ -84,7 +133,10 @@ function usePlayerState() {
 
   /** Zurück in der Playlist: Vor/Zurück wieder über alle Tracks. */
   const adopt = useCallback((list: WipTrack[]) => {
-    if (list.length > 1 && list.some((t) => t.slug === slugRef.current)) setQueue(list);
+    if (list.length > 1 && list.some((t) => t.slug === slugRef.current)) {
+      queueRef.current = list;
+      setQueue(list);
+    }
   }, []);
 
   /** Meldet einen sichtbaren großen Player an; so lange braucht es keine Mini-Leiste. */
@@ -130,105 +182,160 @@ function usePlayerState() {
     else setMuted((m) => !m);
   }, [volume, changeVolume]);
 
-  // Flüssige Positionsanzeige (timeupdate feuert nur wenige Male pro Sekunde).
+  // Flüssige Positionsanzeige (timeupdate feuert nur wenige Male pro Sekunde); nur der Store ändert sich.
   useEffect(() => {
     if (!playing) return;
     let frame = requestAnimationFrame(function tick() {
-      if (audioRef.current) setCurrent(audioRef.current.currentTime);
+      if (audioRef.current) playerTime.set(audioRef.current.currentTime);
       frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
   }, [playing]);
 
   // Sperrbildschirm und Medientasten.
+  const hasTrack = !!track;
+  const multi = queue.length > 1;
   useEffect(() => {
     if (!track || !("mediaSession" in navigator)) return;
-    navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: siteConfig.name });
-    navigator.mediaSession.setActionHandler("play", play);
-    navigator.mediaSession.setActionHandler("pause", pause);
-    navigator.mediaSession.setActionHandler("previoustrack", () => step(-1, true));
-    navigator.mediaSession.setActionHandler("nexttrack", () => step(1, true));
-  }, [track, play, pause, step]);
+    const session = navigator.mediaSession;
+    const audio = audioRef.current;
+    session.metadata = new MediaMetadata({
+      title: track.title,
+      artist: siteConfig.name,
+      artwork: [{ src: "/opengraph-image", sizes: "1200x630", type: "image/png" }],
+    });
+    const handlers: [MediaSessionAction, MediaSessionActionHandler | null][] = [
+      ["play", play],
+      ["pause", pause],
+      ["seekto", (d) => d.seekTime != null && seek(d.seekTime)],
+      ["seekbackward", (d) => seek((audio?.currentTime ?? 0) - (d.seekOffset ?? 10))],
+      ["seekforward", (d) => seek((audio?.currentTime ?? 0) + (d.seekOffset ?? 10))],
+      ["previoustrack", multi ? () => step(-1, true) : null],
+      ["nexttrack", multi ? () => step(1, true) : null],
+    ];
+    for (const [action, handler] of handlers) {
+      try {
+        session.setActionHandler(action, handler);
+      } catch {
+        /* Aktion nicht unterstützt */
+      }
+    }
+  }, [track, multi, play, pause, seek, step]);
 
-  // K / Leertaste = Play, M = Stumm; überall, solange man nicht tippt oder auf einem Bedienelement steht.
-  const hasTrack = !!track;
-  const inView = shown.length > 0;
+  useEffect(() => {
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.playbackState = hasTrack ? (playing ? "playing" : "paused") : "none";
+    }
+  }, [hasTrack, playing]);
+
+  // K / Leertaste = Play, M = Stumm; nur mit Fokus im Player oder in der Mini-Leiste (WCAG 2.1.4).
   useEffect(() => {
     if (!hasTrack) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       const key = e.key.toLowerCase();
       if ((key !== "k" && key !== "m" && key !== " ") || playback.get()?.playing) return;
-      // Nur mit großem Player auf der Seite oder laufender Mini-Leiste.
-      const big = [...document.querySelectorAll<HTMLElement>("section.player")].some((el) => el.offsetParent);
-      if (!started && !big) return;
-      // Leertaste scrollt weiter, solange die Steuerung nicht im Bild ist und nichts gestartet wurde.
-      if (key === " " && !started && !inView) return;
-      const control = (e.target as Element).closest?.(
+      const target = e.target as Element;
+      if (!target.closest?.(".player, .mini-player")) return;
+      const control = target.closest(
         "button, a, input, textarea, select, summary, [contenteditable], [role=button], [role=slider], [role=option]",
       );
-      if (control) {
-        // Innerhalb des Players gelten K und M auch auf Knöpfen und der Waveform.
-        if (!control.closest(".player") || control.matches("a, input, textarea, select")) return;
-        if (key === " " && control.matches("button")) return;
-      }
+      // Auf Links und Eingabefeldern gehört die Taste dem Element; Leertaste auf Knöpfen löst den Knopf aus.
+      if (control && (control.matches("a, input, textarea, select") || (key === " " && control.matches("button")))) return;
       if (key === "m") toggleMute();
       else toggle();
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [hasTrack, started, inView, toggle, toggleMute]);
+  }, [hasTrack, toggle, toggleMute]);
 
   const element = (
     <audio
       ref={audioRef}
-      preload="metadata"
+      preload="none"
       onPlay={(e) => {
         reactive.playing(e.currentTarget);
         window.dispatchEvent(new Event(WIP_PLAY_EVENT));
         setStarted(true);
         setPlaying(true);
         setFailed(false);
+        syncPosition(e.currentTarget);
       }}
-      onPause={(e) => { reactive.stopped(e.currentTarget); setPlaying(false); setLoading(false); }}
+      onPause={(e) => {
+        reactive.stopped(e.currentTarget);
+        setPlaying(false);
+        setLoading(false);
+        syncPosition(e.currentTarget);
+      }}
       onEmptied={() => { setPlaying(false); setLoading(false); }}
       onWaiting={() => setLoading(true)}
       onPlaying={() => setLoading(false)}
       onCanPlay={() => setLoading(false)}
       onError={() => { setFailed(true); setPlaying(false); setLoading(false); }}
-      onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setMediaDuration(e.currentTarget.duration)}
-      onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
+      onLoadedMetadata={(e) => {
+        if (Number.isFinite(e.currentTarget.duration)) setMediaDuration(e.currentTarget.duration);
+        syncPosition(e.currentTarget);
+      }}
+      onTimeUpdate={(e) => {
+        playerTime.set(e.currentTarget.currentTime);
+        const now = performance.now();
+        if (now - lastSync.current > 1000) {
+          lastSync.current = now;
+          syncPosition(e.currentTarget);
+        }
+      }}
       onEnded={() => step(1, true)}
     />
   );
 
   const isShown = slug != null && shown.some((slugs) => slugs.includes(slug));
 
-  return {
-    element,
-    value: {
-      queue, index, track, started, isShown, playing, loading, failed, current, duration, volume, level,
-      cue, play, pause, toggle, seek, step, close, adopt, register, changeVolume, toggleMute,
-    },
-  };
+  const actions = useMemo(
+    () => ({ cue, play, pause, toggle, seek, step, close, adopt, register, changeVolume, toggleMute }),
+    [cue, play, pause, toggle, seek, step, close, adopt, register, changeVolume, toggleMute],
+  );
+  const state = useMemo(
+    () => ({ queue, index, track, started, isShown, playing, loading, failed, duration, volume, level }),
+    [queue, index, track, started, isShown, playing, loading, failed, duration, volume, level],
+  );
+
+  return { element, actions, state };
 }
 
-const PlayerContext = createContext<ReturnType<typeof usePlayerState>["value"] | null>(null);
+type Actions = ReturnType<typeof usePlayerInternals>["actions"];
+type State = ReturnType<typeof usePlayerInternals>["state"];
+
+const ActionsContext = createContext<Actions | null>(null);
+const StateContext = createContext<State | null>(null);
+
+/** Nur Steuerung: stabil, rendert nie wegen Position oder Zustand neu. */
+export function usePlayerActions() {
+  const actions = useContext(ActionsContext);
+  if (!actions) throw new Error("usePlayerActions braucht den PlayerProvider");
+  return actions;
+}
+
+/** Zustand ohne Position; die Zeit kommt über `usePlayerTime`. */
+export function usePlayerSnapshot() {
+  const state = useContext(StateContext);
+  if (!state) throw new Error("usePlayerSnapshot braucht den PlayerProvider");
+  return state;
+}
 
 export function usePlayer() {
-  const player = useContext(PlayerContext);
-  if (!player) throw new Error("usePlayer braucht den PlayerProvider");
-  return player;
+  return { ...usePlayerSnapshot(), ...usePlayerActions() };
 }
 
 /** Liegt im Root-Layout, damit der Ton beim Seitenwechsel weiterläuft. */
 export function PlayerProvider({ children }: { children: ReactNode }) {
-  const { element, value } = usePlayerState();
+  const { element, actions, state } = usePlayerInternals();
   return (
-    <PlayerContext.Provider value={value}>
-      {children}
-      {element}
-    </PlayerContext.Provider>
+    <ActionsContext.Provider value={actions}>
+      <StateContext.Provider value={state}>
+        {children}
+        {element}
+      </StateContext.Provider>
+    </ActionsContext.Provider>
   );
 }

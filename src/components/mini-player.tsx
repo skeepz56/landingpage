@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { usePlayer } from "@/components/player-provider";
+import { usePlayer, usePlayerTime } from "@/components/player-provider";
 import { formatTime } from "@/components/waveform";
 import { BackIcon, CloseIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon } from "@/components/icons";
 import { texte } from "@/content/texte";
@@ -12,7 +12,8 @@ const SKIP = 10;
 
 /** Schwebt unten, sobald ein Track läuft und die Steuerung seines großen Players nicht im Bild ist. */
 export function MiniPlayer() {
-  const { track, queue, index, started, isShown, playing, failed, current, duration, toggle, seek, step, close } = usePlayer();
+  const { track, queue, index, started, isShown, playing, failed, duration, toggle, seek, step, close } = usePlayer();
+  const current = usePlayerTime();
   const video = useVideo();
   // Nie eine Leiste über ein laufendes Video legen.
   if (!started || isShown || !track || video?.playing) return null;
@@ -21,7 +22,7 @@ export function MiniPlayer() {
   return (
     <>
       {/* Platzhalter, damit die Bubble das Seitenende nicht verdeckt. */}
-      <div aria-hidden="true" className="h-40 sm:h-28" />
+      <div aria-hidden="true" className="h-44 sm:h-32" />
       <section aria-label={texte.miniPlayer.name} className="mini-player flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-center sm:gap-3">
         <div className="order-1 min-w-0 flex-1 px-1 sm:order-2">
           <div className="flex items-baseline justify-between gap-3">

@@ -3,10 +3,6 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  images: {
-    // Thumbnails neuer Beats; ausgeliefert über den eigenen Bild-Server.
-    remotePatterns: [{ protocol: "https", hostname: "i.ytimg.com", pathname: "/vi/**" }],
-  },
   async redirects() {
     return [
       { source: "/ids/wip", destination: "/stash", permanent: true },
@@ -19,6 +15,16 @@ const nextConfig: NextConfig = {
   async headers() {
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
     return [
+      {
+        source: "/:path*",
+        headers: [
+          // Nur Einbettung verbieten; keine weitere CSP.
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+      { source: "/stash/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
       { source: "/stash", headers: noindex },
       { source: "/stash/:path*", headers: noindex },
       { source: "/ids", headers: noindex },

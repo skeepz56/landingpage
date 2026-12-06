@@ -21,7 +21,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props) {
   const beat = await findBeat((await params).slug);
-  if (!beat) return { title: texte.nichtGefunden.titel };
+  if (!beat) notFound(); // echter 404-Status statt Soft-404
   const url = `${siteConfig.url}/beats/${beat.slug}`;
   const description = `${beat.title} – Beat von skeepz.`;
   return {
