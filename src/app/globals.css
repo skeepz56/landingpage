@@ -634,6 +634,28 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
   pointer-events: none;
 }
 
+/* Mini-Waveform in der Playlist: ruhig grau, beim Hover/Fokus/aktiv im Wärmeverlauf */
+.spark { color: #6d6690; }
+.spark-heat { opacity: 0; transition: opacity 180ms var(--ease-out); }
+.track-row:hover .spark-heat,
+.track-row:focus-within .spark-heat,
+.track-row.is-active .spark-heat { opacity: 1; }
+[data-still] .spark-heat { transition: none; }
+@media (prefers-reduced-motion: reduce) { .spark-heat { transition: none; } }
+
+/* Hover-Zeit an der Waveform im Thermal-Stil (heller Rand, Schein; folgt Zone und React-Farbton) */
+.wave-time {
+  --h: calc(var(--hue, 0) + var(--zone, 0));
+  color: hsl(calc(var(--h) + 243) 100% 92%);
+  background: var(--color-bg);
+  border: 1px solid hsl(calc(var(--h) + 243) 100% 80% / 0.8);
+  text-shadow: 0 0 6px hsl(calc(var(--h) + 246) 100% 70%);
+  box-shadow: 0 0 10px hsl(calc(var(--h) + 252) 85% 60% / 0.5);
+}
+@media (forced-colors: active) {
+  .wave-time { color: CanvasText; background: Canvas; border-color: CanvasText; }
+}
+
 /* Tape-Schnipsel: kleines schräges Peach-Klebeband (NEU, KOPIERT, Hinweis am Player) */
 .tape-note {
   display: inline-block;
