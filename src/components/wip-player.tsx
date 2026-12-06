@@ -3,13 +3,19 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Waveform, formatTime } from "@/components/waveform";
 import { CopyLinkButton, ShareButton } from "@/components/share-button";
-import { BackIcon, DownloadIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, VolumeIcon } from "@/components/icons";
+import Link from "next/link";
+import { ArrowIcon, BackIcon, DownloadIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, VolumeIcon } from "@/components/icons";
+import { Equalizer } from "@/components/equalizer";
 import { texte } from "@/content/texte";
 import { ReactHint } from "@/components/now-playing";
 import { audioUrl, playerTime, usePlayer, usePlayerTime } from "@/components/player-provider";
 import type { WipTrack } from "@/lib/types";
 
 const SKIP = 10;
+const NEW_DAYS = 14;
+
+/** Jünger als 14 Tage: gilt als neu. */
+const isNew = (iso: string) => Date.now() - new Date(iso).getTime() < NEW_DAYS * 24 * 3600 * 1000;
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "short", year: "numeric", timeZone: "Europe/Berlin" });
@@ -18,6 +24,13 @@ const formatDate = (iso: string) =>
 function Elapsed({ live }: { live: boolean }) {
   const time = usePlayerTime();
   return <span>{formatTime(live ? time : 0)}</span>;
+}
+
+/** 2px-Fortschritt am unteren Rand der laufenden Zeile; nur diese kleine Komponente rendert pro Frame. */
+function RowProgress({ duration }: { duration: number }) {
+  const time = usePlayerTime();
+  const share = duration > 0 ? Math.min(1, time / duration) : 0;
+  return <span aria-hidden="true" className="row-progress" style={{ clipPath: `inset(0 ${(1 - share) * 100}% 0 0)` }} />;
 }
 
 /** Ein Player mit großer Waveform; bei mehreren Tracks darunter die Playlist. */
@@ -35,6 +48,7 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
   const playing = active && player.playing;
   const loading = active && player.loading;
   const failed = active && player.failed;
+  const ended = active && player.ended && !playing;
   const duration = active ? player.duration : (track.duration ?? 0);
   // Ohne gespeicherte Waveform bleibt es bei der Zeitachse (kein Laden der ganzen Datei im Browser).
   const waveform = track.waveform;
@@ -163,10 +177,25 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
 
         {active ? <ReactHint /> : null}
 
+        {solo && ended ? (
+          <div className="mt-4 border-t border-line pt-4">
+            <p className="font-display text-lg">{texte.stash.endeTitel}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <button type="button" className="btn btn-lime btn-sm" onClick={() => { player.seek(0); player.play(); }}>
+                <BackIcon /> {texte.stash.nochmal}
+              </button>
+              <ShareButton path={`/stash/wip/${track.slug}`} title={track.title} />
+              <Link href="/stash" className="btn btn-ghost btn-sm">
+                {texte.stash.mehr} <ArrowIcon />
+              </Link>
+            </div>
+          </div>
+        ) : null}
+
         {track.notes ? <p className="mt-3 max-w-prose whitespace-pre-line text-muted">{track.notes}</p> : null}
 
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
-          <ShareButton path={`/stash/wip/${track.slug}`} title={track.title} />
+          {solo && ended ? null : <ShareButton path={`/stash/wip/${track.slug}`} title={track.title} />}
           {track.download ? (
             <a href={`${audioUrl(track.slug)}?download=1`} className="btn btn-ghost btn-sm">
               <DownloadIcon /> {texte.stash.download}
@@ -178,26 +207,30 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
       {isList ? (
         <ol aria-label={texte.stash.listeLabel} className="space-y-1">
           {tracks.map((t, i) => {
-            const active = i === index;
+            const current = i === index;
             return (
-              <li key={t.slug} className={`track-row ${active ? "is-active" : ""}`}>
+              <li key={t.slug} className={`track-row ${current ? "is-active" : ""}`}>
                 <button
                   type="button"
-                  aria-current={active ? "true" : undefined}
-                  aria-label={`${t.title} ${active && playing ? "pausieren" : "abspielen"}`}
-                  onClick={() => (active ? toggle() : select(i, true))}
+                  aria-current={current ? "true" : undefined}
+                  aria-label={`${t.title} ${current && playing ? "pausieren" : "abspielen"}`}
+                  onClick={() => (current ? toggle() : select(i, true))}
                   className="flex min-w-0 flex-1 items-center gap-4 py-3 pl-3 text-left"
                 >
                   <span className="grid w-7 shrink-0 place-items-center font-mono text-sm text-muted">
-                    {active && playing ? <PauseIcon /> : active ? <PlayIcon /> : i + 1}
+                    {current && playing ? <Equalizer on count={5} className="h-4 w-5" /> : current ? <PlayIcon /> : i + 1}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{t.title}</span>
+                    <span className="flex items-center gap-2">
+                      <span className="truncate font-semibold">{t.title}</span>
+                      {isNew(t.uploadedAt) ? <span className="tape-note shrink-0">{texte.stash.neu}</span> : null}
+                    </span>
                     <span className="block font-mono text-xs text-muted">{formatDate(t.uploadedAt)}</span>
                   </span>
                   {t.duration ? <span className="font-mono text-sm tabular-nums text-muted">{formatTime(t.duration)}</span> : null}
                 </button>
                 <CopyLinkButton path={`/stash/wip/${t.slug}`} title={t.title} />
+                {current && active ? <RowProgress duration={duration} /> : null}
               </li>
             );
           })}

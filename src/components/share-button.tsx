@@ -55,6 +55,7 @@ export function CopyLinkButton({ path, title }: { path: string; title: string })
         title={copied ? texte.stash.kopiert : texte.stash.linkKopieren}
       >
         <span>{copied ? <CheckIcon /> : <LinkIcon />}</span>
+        {copied ? <span aria-hidden="true" className="tape-note tape-pop">{texte.stash.kopiertTape}</span> : null}
       </button>
       <span role="status" className="sr-only">{copied ? texte.stash.kopiert : ""}</span>
     </>
@@ -96,6 +97,7 @@ export function ShareButton({ path, title }: { path: string; title: string }) {
         <span>
           <ShareIcon /> {state === "copied" ? texte.stash.kopiert : texte.stash.teilen}
         </span>
+        {state === "copied" ? <span aria-hidden="true" className="tape-note tape-pop">{texte.stash.kopiertTape}</span> : null}
       </button>
       <span role="status" className="sr-only">{state === "copied" ? texte.stash.kopiert : ""}</span>
       {state === "manual" ? (

@@ -102,7 +102,7 @@ function FilterView({ beats, search }: { beats: Beat[]; search: string }) {
     if (!beat) return;
     if (index >= visible) setVisible(Math.ceil((index + 1) / STEP) * STEP);
     reactive.autoOn();
-    playback.start(beat.youtubeId);
+    playback.start(beat.youtubeId, beat.title);
     window.setTimeout(() => {
       list.current?.children[index]?.scrollIntoView({ block: "center", behavior: effects.still() ? "auto" : "smooth" });
     }, 50);
@@ -171,8 +171,9 @@ function FilterView({ beats, search }: { beats: Beat[]; search: string }) {
             ))}
           </select>
         </div>
-        <label className="col-span-2 flex min-h-12 items-center gap-2 lg:col-span-1">
-          <input type="checkbox" checked={freeOnly} onChange={(e) => change({ freeOnly: e.target.checked })} className="size-5" />
+        <label className="switch col-span-2 lg:col-span-1">
+          <input type="checkbox" role="switch" checked={freeOnly} onChange={(e) => change({ freeOnly: e.target.checked })} className="switch-input" />
+          <span aria-hidden="true" className="switch-track" />
           {t.nurFree}
         </label>
       </div>

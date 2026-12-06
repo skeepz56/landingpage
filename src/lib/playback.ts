@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 
 /** `playing` bleibt undefined, bis der Player von YouTube seinen Zustand meldet. */
-type Video = { id: string; playing?: boolean } | null;
+type Video = { id: string; title?: string; playing?: boolean } | null;
 
 let current: Video = null;
 const listeners = new Set<() => void>();
@@ -20,11 +20,11 @@ function subscribe(listener: () => void) {
 
 export const playback = {
   get: () => current,
-  start(id: string) {
-    if (current?.id !== id) set({ id });
+  start(id: string, title?: string) {
+    if (current?.id !== id) set({ id, title });
   },
   setPlaying(id: string, playing: boolean) {
-    if (current?.id === id && current.playing !== playing) set({ id, playing });
+    if (current?.id === id && current.playing !== playing) set({ id, title: current.title, playing });
   },
   stop(id: string) {
     if (current?.id === id) set(null);

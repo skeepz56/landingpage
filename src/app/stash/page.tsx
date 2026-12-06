@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { listPublicWip, toPublicTrack } from "@/lib/ids-storage";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyState } from "@/components/empty-state";
+import { ReloadButton } from "@/components/reload-button";
 import { WipPlayer } from "@/components/wip-player";
 
 export const metadata: Metadata = {
@@ -16,11 +17,11 @@ export const metadata: Metadata = {
 
 export default function StashPage() {
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
+    <main data-zone="stash" className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
       <PageHeading title={texte.stash.titel}>
         <p>{texte.stash.intro}</p>
       </PageHeading>
-      <Suspense fallback={<div className="player h-96" />}>
+      <Suspense fallback={<div className="skeleton h-96" />}>
         <Playlist />
       </Suspense>
       <p className="mt-12 border-t border-line pt-4 text-sm text-muted">
@@ -40,7 +41,11 @@ async function Playlist() {
     return null;
   });
   if (!tracks) {
-    return <EmptyState title={texte.stash.fehlerTitel} description={texte.stash.fehlerText} />;
+    return (
+      <EmptyState title={texte.stash.fehlerTitel} description={texte.stash.fehlerText}>
+        <ReloadButton>{texte.stash.neuLaden}</ReloadButton>
+      </EmptyState>
+    );
   }
   if (!tracks.length) {
     return <EmptyState title={texte.stash.leerTitel} description={texte.stash.leerText} />;

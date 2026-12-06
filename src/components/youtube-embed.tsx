@@ -138,7 +138,7 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes }: Pro
             type="button"
             onClick={() => {
               reactive.autoOn();
-              playback.start(videoId);
+              playback.start(videoId, title);
             }}
             aria-label={`${title} abspielen`}
             className="group absolute inset-0 cursor-pointer focus-visible:-outline-offset-4"

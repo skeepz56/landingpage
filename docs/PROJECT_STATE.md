@@ -28,6 +28,13 @@ Stand: 2026-12-06
   Tapes (30 Namen, Breite nur bei Resize), Mini-Leiste (44 px, scroll-padding), Überschrift „Letzte Beats“,
   Namenskorrektur WAMRTH → WARMTH (`korrekturen` in `src/content/beats-auswahl.ts`).
 
+- Branch `feat/katalog-paket-b`: Vorschaubilder je Stash-Track (Waveform im Wärmeverlauf, Stempel) und je Beat
+  (YouTube-Thumbnail), Playlist mit Equalizer, Fortschrittsleiste und NEU-Tape, Ende-Panel beim Einzeltrack,
+  Peach-Zone `data-zone="stash"`, Lade-Ring am Play-Knopf, Tab-Titel „▶ Titel · skeepz“, `BackLink`, Skeletons,
+  404 mit HeroTitle, Neu-laden-Knopf im Stash, Pill-Schalter „Nur FREE“, PWA (`manifest.ts`, `icon.tsx`,
+  `apple-icon.tsx`), JSON-LD (Person, VideoObject). Nicht umgesetzt: Dela Gothic in den Vorschaubildern
+  (ImageResponse braucht TTF/OTF, keine neue Abhängigkeit/Datei), Zufalls-Beat-Route (gibt es nur als Knopf auf `/beats`).
+
 ## Offen
 - [ ] Mehrfach-Upload und Verwaltung auf dem Vorschau-Deployment mit echtem Blob-Speicher testen
 - [ ] BPM je Beat in `src/content/bpm.ts` eintragen (dann Schläge statt weichem Schwellen)

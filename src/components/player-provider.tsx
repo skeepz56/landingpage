@@ -71,6 +71,8 @@ function usePlayerInternals() {
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** true, wenn der Track bis zum Ende lief und nichts Weiteres folgt. */
+  const [ended, setEnded] = useState(false);
   const [mediaDuration, setMediaDuration] = useState<number>();
   const [volume, setVolume] = useState(0.85);
   const [muted, setMuted] = useState(false);
@@ -91,6 +93,7 @@ function usePlayerInternals() {
     playerTime.set(0);
     setMediaDuration(undefined);
     setFailed(false);
+    setEnded(false);
     audio.src = audioUrl(next);
   }, []);
 
@@ -110,6 +113,7 @@ function usePlayerInternals() {
     if (!audio) return;
     const t = Math.min(Math.max(0, seconds), Number.isFinite(audio.duration) ? audio.duration : seconds);
     audio.currentTime = t;
+    setEnded(false);
     playerTime.set(t);
     syncPosition(audio);
   }, []);
@@ -202,7 +206,7 @@ function usePlayerInternals() {
     session.metadata = new MediaMetadata({
       title: track.title,
       artist: siteConfig.name,
-      artwork: [{ src: "/opengraph-image", sizes: "1200x630", type: "image/png" }],
+      artwork: [{ src: `/stash/wip/${track.slug}/opengraph-image`, sizes: "1200x630", type: "image/png" }],
     });
     const handlers: [MediaSessionAction, MediaSessionActionHandler | null][] = [
       ["play", play],
@@ -260,6 +264,7 @@ function usePlayerInternals() {
         setStarted(true);
         setPlaying(true);
         setFailed(false);
+        setEnded(false);
         syncPosition(e.currentTarget);
       }}
       onPause={(e) => {
@@ -285,7 +290,12 @@ function usePlayerInternals() {
           syncPosition(e.currentTarget);
         }
       }}
-      onEnded={() => step(1, true)}
+      onEnded={() => {
+        const list = queueRef.current;
+        const hasNext = list.findIndex((t) => t.slug === slugRef.current) < list.length - 1;
+        if (hasNext) step(1, true);
+        else setEnded(true);
+      }}
     />
   );
 
@@ -296,8 +306,8 @@ function usePlayerInternals() {
     [cue, play, pause, toggle, seek, step, close, adopt, register, changeVolume, toggleMute],
   );
   const state = useMemo(
-    () => ({ queue, index, track, started, isShown, playing, loading, failed, duration, volume, level }),
-    [queue, index, track, started, isShown, playing, loading, failed, duration, volume, level],
+    () => ({ queue, index, track, started, isShown, playing, loading, failed, ended, duration, volume, level }),
+    [queue, index, track, started, isShown, playing, loading, failed, ended, duration, volume, level],
   );
 
   return { element, actions, state };
