@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 
 /** `playing` bleibt undefined, bis der Player von YouTube seinen Zustand meldet. */
-type Video = { id: string; title?: string; playing?: boolean } | null;
+type Video = { id: string; title?: string; playing?: boolean; /** Läuft im Radio: den Player hält die Radio-Leiste, nicht die Karte des Beats. */ radio?: boolean } | null;
 
 let current: Video = null;
 /** true, sobald in dieser Sitzung irgendein Video gestartet wurde. */
@@ -22,15 +22,22 @@ function subscribe(listener: () => void) {
 
 export const playback = {
   get: () => current,
-  start(id: string, title?: string) {
+  subscribe,
+  /** Ohne `radio` übernimmt die Karte des Beats den Player (auch von einem laufenden Radio-Beat). */
+  start(id: string, title?: string, radio = false) {
     everStarted = true;
-    if (current?.id !== id) set({ id, title });
+    if (current?.id !== id || !!current.radio !== radio) set({ id, title, ...(radio ? { radio } : {}) });
   },
   setPlaying(id: string, playing: boolean) {
-    if (current?.id === id && current.playing !== playing) set({ id, title: current.title, playing });
+    if (current?.id === id && current.playing !== playing) set({ ...current, playing });
   },
+  /** Beendet das Video unbedingt (Radio-Stopp). */
   stop(id: string) {
     if (current?.id === id) set(null);
+  },
+  /** Karte verschwindet: beendet das Video, außer das Radio hält es. */
+  release(id: string) {
+    if (current?.id === id && !current.radio) set(null);
   },
   ended(id: string) {
     endedListeners.forEach((l) => l(id));

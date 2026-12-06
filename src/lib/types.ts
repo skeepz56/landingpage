@@ -18,8 +18,14 @@ export interface Beat {
   /** Titel enthält "FREE" – keine Lizenz-Zusage, nur Hinweis aus dem Titel */
   free: boolean;
   genre?: string;
+  /** Tempo, Tonart, Stimmungen, Serie, Collabs: von Hand gepflegt (lib/beat-meta.ts), sonst nicht gesetzt */
   bpm?: number;
   musicalKey?: string;
+  moods?: string[];
+  series?: string;
+  collaborators?: { name: string; url?: string }[];
+  /** Länge in Sekunden (nur aus der YouTube Data API) */
+  seconds?: number;
 }
 
 /** Vorberechnete Waveform je Abschnitt (0–255): peak = Außenform, rms = innerer Kern (siehe lib/waveform). */

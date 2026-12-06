@@ -66,7 +66,17 @@ Stand: 2026-12-06
   RSS `/feed.xml`. Daten und Routen: docs/IDS_UPLOAD.md. Noch nicht auf echtem Handy/Safari und nicht gegen den echten Blob-Speicher geprüft
   (lokal ohne Blob-Token: Build, Tests, Feed und 401 bei `PUT /api/ids/now` geprüft).
 
+- Branch `feat/katalog-paket-h`: Beat-Angaben (BPM, Tonart, Stimmungen, Serie, Collabs) per Blob `site/beat-meta.json` und Editor `/stash/upload/beats`,
+  Filter für BPM/Tonart/Stimmung/Serie und Kürzel `/`, Serien- und Collab-Seiten, Radio-Modus (Leiste, Queue in `src/lib/radio.ts`), Vollbild-Visualizer,
+  Stats-Band, `/wrapped/[jahr]` mit Vorschaubild, `/story` (Handeinträge: `src/content/timeline.ts`, leer), `/about` (Inhalt: `src/content/about.ts`, leer, daher nicht in der Navigation),
+  „Demnächst“ mit Countdown (`site/upcoming.json`). Daten und Routen: docs/IDS_UPLOAD.md. Lokal geprüft: Lint, tsc, 82 Tests, Build, Seiten 200, PUT ohne Passwort 401,
+  Radio (Start, Nächster, Stopp) im Browser. Nicht gegen echten Blob-Speicher, nicht auf echtem Handy/Safari geprüft. Hinweise: `generateStaticParams` liefert mit Cache Components
+  mindestens einen Parameter (Platzhalter `__leer__`/`0` ohne Daten, 404 per `notFound()`); „Stunden Musik“ nur, wenn jeder Beat eine Länge hat (Länge kommt nur aus der YouTube Data API;
+  der Beat-Cache `site/beats-cache.json` füllt sich damit nach dem nächsten API-Lauf); Radio kennt keinen YouTube-Fehlerfall (ein nicht abspielbares Video bleibt stehen, „Nächster“ hilft).
+
 ## Offen
+- [ ] Paket H auf dem Vorschau-Deployment prüfen: Beat-Angaben speichern (echter Blob), Filter, Serien/Collabs, Radio mit Autoplay (Safari/iOS), Visualizer-Vollbild, Demnächst-Countdown
+- [ ] Beat-Angaben, `src/content/about.ts` und `src/content/timeline.ts` vom Owner füllen lassen
 - [ ] Paket G auf dem Vorschau-Deployment prüfen: Mini-Player mobil (Tippen, Wischen, Fokus), Waveform-Entwicklung und Playhead-Glow, Statusfilter, Marker/Lyrics, „Gerade dran“, `/feed.xml` mit echten Stash-Tracks
 - [ ] Paket F auf dem Vorschau-Deployment prüfen: Wärme-Wipe (Chrome/Safari), Wischen auf Touch, Klick-Töne (iOS braucht Nutzergeste), Kürzel-Dialog mit Screenreader
 - [ ] iOS: Hintergrundaudio bei gesperrtem Bildschirm auf echtem iPhone prüfen; Waveform-Worker und Beat-Cache (`site/beats-cache.json`) auf dem Vorschau-Deployment prüfen

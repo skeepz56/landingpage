@@ -1,8 +1,9 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { beats as archive } from "@/data/beats";
 import { siteConfig } from "@/config/site";
-import { buildBeats, fetchUploads, parseFeed, type Video } from "@/lib/beat-sources";
+import { applyBeatMeta, buildBeats, fetchUploads, parseFeed, type Video } from "@/lib/beat-sources";
 import { readBeatsCache, writeBeatsCache } from "@/lib/beats-cache";
+import { readBeatMeta } from "@/lib/beat-meta-storage";
 import type { Beat } from "@/lib/types";
 
 const FEED_URL = `https://www.youtube.com/feeds/videos.xml?channel_id=${siteConfig.youtubeChannelId}`;
@@ -20,7 +21,7 @@ async function fetchFeed(): Promise<Video[]> {
  * Ohne Schlüssel oder ohne Cache: Archiv im Repo + RSS (nur die neuesten 15);
  * fällt auch der Feed aus, bleibt das Archiv sichtbar.
  */
-export async function getBeats(): Promise<Beat[]> {
+async function getBaseBeats(): Promise<Beat[]> {
   "use cache";
   cacheTag("beats");
   // Nur auf dem Server gelesen; nie als Argument übergeben (sonst Teil des Cache-Schlüssels).
@@ -55,4 +56,16 @@ export async function getBeats(): Promise<Beat[]> {
     cacheLife("minutes");
     return buildBeats(archive, []);
   }
+}
+
+/** Alle Beats samt den von Hand gepflegten Angaben (Tempo, Tonart, Stimmungen, Serie, Collabs; Blob `site/beat-meta.json`). */
+export async function getBeats(): Promise<Beat[]> {
+  const [beats, meta] = await Promise.all([
+    getBaseBeats(),
+    readBeatMeta().catch((error) => {
+      console.error("Beat-Angaben nicht ladbar", error instanceof Error ? error.message : "");
+      return {};
+    }),
+  ]);
+  return applyBeatMeta(beats, meta);
 }

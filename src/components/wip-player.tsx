@@ -247,6 +247,11 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
               {texte.stash.zumBeat} <ArrowIcon />
             </Link>
           ) : null}
+          {solo && !shared ? (
+            <Link href={`/visualizer?track=${track.slug}`} className="btn btn-ghost btn-sm">
+              {texte.visualizer.knopf} <ArrowIcon />
+            </Link>
+          ) : null}
           {track.download ? (
             <a href={audioDownloadUrl(track.slug, track.shareToken, track.audioVersion)} className="btn btn-ghost btn-sm">
               <DownloadIcon /> {texte.stash.download}

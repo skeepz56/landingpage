@@ -14,6 +14,7 @@ const keyName = (key: string) => t.tasten[key] ?? key.toUpperCase();
 /** Seiten-Kürzel; die Player-Kürzel kommen aus `PLAYER_SHORTCUTS` (player-provider). */
 const PAGE_SHORTCUTS = [
   { action: "hilfe", keys: ["?"] },
+  { action: "suche", keys: ["/"] },
   { action: "beat", keys: ["J", "L"] },
 ] as const;
 

@@ -12,13 +12,20 @@ Privates Hobbyprojekt, ausdrücklich nicht kommerziell: keine Anfragen, keine Li
 - **Fans:** hören, Kanal entdecken.
 
 ## Kern-Tasks
-1. Beat hören (Start + /beats + /beats/[slug]).
+1. Beat hören (Start + /beats + /beats/[slug]); Radio (zufällige Beats am Stück).
 2. WIP-Track hören + Link teilen (/stash, /stash/wip/[slug]).
 3. Zum YouTube-Kanal wechseln.
 
+## Weitere Bereiche
+- Katalog mit Filtern (BPM, Tonart, Stimmung, Serie), Serien- und Collab-Seiten (`/beats/serie/[name]`, `/collabs/[name]`).
+- `/story` (Zeitleiste), `/wrapped/[jahr]` (Jahresrückblick), Stats-Band auf der Startseite, `/about` (erst sichtbar, wenn Inhalt gepflegt ist).
+- `/visualizer` (Vollbild, noindex), Karte „Demnächst“ mit Countdown.
+- Pflege nur durch den Besitzer im Upload-Bereich: Beat-Angaben (`/stash/upload/beats`), Demnächst, Gerade dran.
+
 ## Fakten vs. Annahmen
 - **Fakt:** Fertige Beats liegen auf YouTube-Kanal `@Skeepz`; Snapshot aus öffentlichem RSS.
-- **Fakt:** Titel/Datum/Video-ID/Thumbnail stammen aus dem Feed; **keine** BPM/Key/Genre erfunden.
+- **Fakt:** Titel/Datum/Video-ID/Thumbnail stammen aus dem Feed; **keine** BPM/Key/Genre erfunden. BPM, Tonart, Stimmungen, Serie und Collabs
+  erscheinen nur, wenn der Besitzer sie gepflegt hat; Statistiken (Stunden, häufigstes Tempo) nur bei vollständiger Datenlage.
 - **Fakt:** „FREE" im Titel = so benannt; **keine** vollständige Lizenz-Zusage.
 - **Offen:** eigene Domain.
 - **Fakt:** WIP-Upload und Playlist unter `/stash` (docs/IDS_UPLOAD.md).
@@ -28,8 +35,10 @@ Kein Cart/Kasse, kein Public-Upload durch Dritte, keine Accounts, kein Kommentar
 keine Lizenz-Automatisierung, kein eigenes Waveform-SaaS, kein Kontaktformular-Backend.
 
 ## Content-Gaps
-- [NEEDS INPUT] echte WIP-Dateien + Storage (R2/Blob), eigene Domain, „Über mich"-Text.
-- [NEEDS INPUT] optional BPM/Key/Genre pro Beat, sofern verifizierbar.
+- [NEEDS INPUT] echte WIP-Dateien + Storage (R2/Blob), eigene Domain.
+- [NEEDS INPUT] `src/content/about.ts` (Kurzporträt, Setup, „Wie ein Beat entsteht“): leer, Seite blendet Abschnitte aus.
+- [NEEDS INPUT] `src/content/timeline.ts` (Handeinträge für /story): leer.
+- [NEEDS INPUT] BPM/Tonart/Stimmungen/Serien/Collabs je Beat unter `/stash/upload/beats`, sofern verifizierbar.
 
 ## Zugänglichkeit
 Ziel **WCAG 2.2 AA**. Semantik, Fokus, Kontrast, `prefers-reduced-motion`, Tastatur.

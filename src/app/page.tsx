@@ -11,6 +11,9 @@ import { YouTubeEmbed } from "@/components/youtube-embed";
 import { HeroTitle } from "@/components/hero-title";
 import { Tapes } from "@/components/tapes";
 import { NowCard } from "@/components/now-card";
+import { StatsBand } from "@/components/stats-band";
+import { UpcomingCard } from "@/components/upcoming-card";
+import { RadioButton } from "@/components/radio";
 import { LiveCard } from "@/components/live-card";
 import { NowPlaying, VideoEqualizer } from "@/components/now-playing";
 import { BeatNameLink } from "@/components/beat-name-link";
@@ -46,15 +49,19 @@ export default async function Home() {
               <Link href="/stash" className="btn btn-ghost">
                 {texte.start.knopfStash}
               </Link>
+              <RadioButton items={beats.map((b) => ({ id: b.youtubeId, title: beatName(b).name, bpm: b.bpm }))} />
             </div>
             <Suspense fallback={null}>
               <NowCard step={3} />
+            </Suspense>
+            <Suspense fallback={null}>
+              <UpcomingCard beats={beats} step={4} />
             </Suspense>
           </div>
 
           {newest ? (
             <LiveCard videoId={newest.youtubeId} className="hero-beat intro halo panel min-w-0 p-2.5 sm:p-3" style={intro(2)}>
-              <YouTubeEmbed videoId={newest.youtubeId} title={newest.title} thumbnail={newest.thumbnail} priority hero />
+              <YouTubeEmbed videoId={newest.youtubeId} title={newest.title} thumbnail={newest.thumbnail} priority hero bpm={newest.bpm} />
               <div className="flex items-end justify-between gap-4 px-1 pt-3">
                 <div className="min-w-0">
                   <h2 className="break-words text-3xl">
@@ -71,6 +78,10 @@ export default async function Home() {
       </section>
 
       <Tapes names={beats.filter((b) => b.name || splitTitle(b.title).found).slice(0, 30).map((b) => beatName(b).name)} />
+
+      <Suspense fallback={null}>
+        <StatsBand beats={beats} />
+      </Suspense>
 
       <section aria-labelledby="beats-heading" className={`${shell} ${rhythm}`}>
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-10">

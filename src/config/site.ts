@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { hasAboutContent } from "@/content/about";
 import { texte } from "@/content/texte";
 
 /**
@@ -20,12 +21,14 @@ export const siteConfig = {
   youtubeChannelId: "UCJ-w-ZOJ5sW75IwOrtw8LSw",
   /** YouTube-Kanal */
   youtubeChannelUrl: "https://www.youtube.com/@Skeepz",
-  /** Navigation */
+  /** Navigation; „About“ erst, wenn in src/content/about.ts etwas steht */
   nav: [
     { label: texte.menue.start, href: "/" },
     { label: texte.menue.beats, href: "/beats" },
+    { label: texte.menue.story, href: "/story" },
+    ...(hasAboutContent() ? [{ label: texte.menue.about, href: "/about" }] : []),
     { label: texte.menue.stash, href: "/stash" },
-  ],
+  ] as { label: string; href: string }[],
 } as const;
 
 /** Basis-Metadaten; pro Seite überschreibbar. */

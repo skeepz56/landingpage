@@ -8,7 +8,7 @@ export const texte = {
   /** Beschreibung für Suchmaschinen und Link-Vorschauen */
   beschreibung: "skeepz macht Beats. Hier hörst du, was ich auf YouTube veröffentliche, und im Stash, was noch nicht draußen ist.",
 
-  menue: { start: "Start", beats: "Beats", stash: "Stash", reaktiv: "React" },
+  menue: { start: "Start", beats: "Beats", story: "Story", about: "About", stash: "Stash", reaktiv: "React" },
 
   /** Die beiden Schalter: React (Musik, oben) und Effekte (Bewegung, unten im Footer) */
   effekte: {
@@ -32,6 +32,7 @@ export const texte = {
     aktiv: "Seiten-Kürzel (? und J/L) einschalten",
     aktionen: {
       hilfe: "Diese Übersicht",
+      suche: "Suche auf der Beat-Liste fokussieren",
       beat: "Vorheriger / nächster Beat (Detailseite, auf Touch wischen)",
       toggle: "Abspielen / Pause",
       mute: "Stumm",
@@ -94,6 +95,14 @@ export const texte = {
       jahr: "Jahr",
       alleJahre: "Alle",
       nurFree: "Nur „FREE“-Titel",
+      bpm: "BPM",
+      alleBpm: "Alle",
+      tonart: "Tonart",
+      alleTonarten: "Alle",
+      stimmung: "Stimmung",
+      alleStimmungen: "Alle",
+      serie: "Serie",
+      alleSerien: "Alle",
       von: "von",
       angezeigt: "angezeigt",
       mehrLaden: "Mehr laden",
@@ -301,6 +310,158 @@ export const texte = {
       videoId: "Die YouTube-ID hat genau 11 Zeichen (Buchstaben, Ziffern, - und _).",
       versionKonflikt: "Das geht nicht: die aktuelle und die letzte Version lassen sich nicht löschen.",
       linkAngaben: "Angaben ungültig. Name (höchstens 60 Zeichen) und Ablaufdatum (in der Zukunft) prüfen.",
+    },
+  },
+
+  /** Beat-Angaben pflegen (/stash/upload/beats) */
+  beatMeta: {
+    titel: "Beat-Angaben",
+    seitenTitel: "Beat-Angaben pflegen",
+    intro: "Nur für skeepz. Tempo, Tonart, Stimmungen, Serie und Collabs je Beat. Leere Felder werden auf der Seite nicht angezeigt.",
+    zurueck: "Zurück zur Verwaltung",
+    link: "Beat-Angaben pflegen",
+    suche: "Beat suchen",
+    suchePlatzhalter: "Name oder Titel",
+    laden: "Angaben laden",
+    neuLaden: "Neu laden",
+    hinweis: "Gib oben das Passwort ein und lade die Angaben, dann lassen sich die Beats bearbeiten.",
+    anzahl: "Beats",
+    keine: "Kein Beat gefunden.",
+    bearbeiten: "Bearbeiten",
+    zuklappen: "Zuklappen",
+    bpm: "BPM (40 bis 220)",
+    tonart: "Tonart",
+    tonartKeine: "Keine Angabe",
+    stimmungen: "Stimmungen (höchstens 5)",
+    serie: "Serie (höchstens 40 Zeichen)",
+    collabs: "Collabs (höchstens 5)",
+    collabName: "Name",
+    collabUrl: "Link (nur https, optional)",
+    speichern: "Speichern",
+    gespeichert: "Gespeichert",
+    leer: "Noch nichts gepflegt",
+    fehlerAngaben: "Angaben ungültig: BPM 40 bis 220, höchstens 5 Stimmungen, Serie höchstens 40 Zeichen, Collab-Links nur mit https.",
+    fehlerZuViele: "Zu viele Stimmungen: höchstens 5.",
+  },
+
+  /** Serien- und Collab-Seiten */
+  gruppen: {
+    beat: "Beat",
+    beats: "Beats",
+    inSerie: "in dieser Serie",
+    mitCollab: "gemeinsam mit",
+    zumArtist: "Zum Artist",
+    serie: "Serie",
+    collabs: "Mit",
+  },
+
+  /** Radio: Endloswiedergabe zufälliger Beats */
+  radio: {
+    knopf: "Radio",
+    knopfTitel: "Zufällige Beats am Stück hören",
+    name: "Radio",
+    laeuft: "Radio läuft",
+    pausiert: "Radio pausiert",
+    naechster: "Nächster",
+    stopp: "Stopp",
+    gefiltert: "Mit den aktuellen Filtern",
+    player: "Radio-Player",
+  },
+
+  /** Vollbild-Visualizer (/visualizer) */
+  visualizer: {
+    titel: "Visualizer",
+    knopf: "Vollbild-Visualizer",
+    vollbild: "Vollbild",
+    vollbildEnde: "Vollbild beenden",
+    reactAus: "React ist aus, der Ring bleibt ruhig.",
+    reactAn: "React einschalten",
+    ring: "Waveform-Ring, folgt dem Beat",
+    zurueck: "Zurück",
+    meta: "Vollbild-Visualizer für einen Track von skeepz.",
+  },
+
+  /** Stats-Band auf der Startseite */
+  stats: {
+    titel: "Zahlen",
+    gesamt: "Beats gesamt",
+    dieserJahr: "Beats dieses Jahr",
+    stunden: "Stunden Musik",
+    bpm: "Häufigstes Tempo",
+    bpmEinheit: "BPM",
+    bpmAnzahl: "Beats",
+    monat: "Aktivster Monat",
+    rueckblick: "Rückblick",
+  },
+
+  /** Jahresrückblick /wrapped/[jahr] */
+  wrapped: {
+    titel: "Rückblick",
+    meta: "Das Beat-Jahr von skeepz in Zahlen.",
+    anzahl: "Beats veröffentlicht",
+    beat: "Beat",
+    beats: "Beats",
+    monat: "Aktivster Monat",
+    laengster: "Längster Beat",
+    stimmung: "Lieblings-Stimmung",
+    neuester: "Neuester Beat des Jahres",
+    mal: "mal",
+    ende: "Mehr davon",
+    alleBeats: "Alle Beats",
+    story: "Die ganze Story",
+    weiter: "Weiter nach unten",
+    andereJahre: "Andere Jahre",
+    og: "BEAT-RÜCKBLICK",
+  },
+
+  /** Story (/story) */
+  story: {
+    titel: "Story",
+    meta: "Das Beat-Archiv von skeepz nach Jahren: erster Beat, Meilensteine und Ereignisse.",
+    intro: "Wie sich das Archiv Jahr für Jahr gefüllt hat.",
+    leer: "Noch keine Beats im Archiv.",
+    beats: "Beats",
+    beat: "Beat",
+    ersterBeat: "Erster Beat des Jahres",
+    ersteVeroeffentlichung: "Erste Veröffentlichung",
+    meilenstein: ". Beat",
+    zumBeat: "Zum Beat",
+  },
+
+  /** About (/about); die Inhalte stehen in src/content/about.ts */
+  about: {
+    titel: "About",
+    meta: "Über skeepz: Setup und wie ein Beat entsteht.",
+    leer: "Hier steht bald mehr über mich. Bis dahin: die Beats und der YouTube-Kanal.",
+    portraet: "Kurzporträt",
+    gear: "Setup",
+    entstehung: "Wie ein Beat entsteht",
+    zuBeats: "Zu den Beats",
+    zuYoutube: "YouTube-Kanal",
+  },
+
+  /** „Demnächst“: Karte auf der Startseite und Pflege im Upload-Bereich */
+  demnaechst: {
+    titel: "Demnächst",
+    countdown: "Noch",
+    jetztDraussen: "Jetzt draußen",
+    snippet: "Snippet hören",
+    weitere: "Außerdem geplant",
+    editor: {
+      titel: "Demnächst",
+      hinweis: "Angekündigte Releases mit Countdown auf der Startseite (höchstens 10). Nach dem Termin ersetzt ein Link zum Beat den Countdown, sofern ein Beat mit gleichem Namen existiert, sonst verschwindet der Eintrag.",
+      name: "Name des Beats (höchstens 60 Zeichen)",
+      datum: "Termin",
+      track: "Snippet aus dem Stash (optional)",
+      kein: "Kein Snippet",
+      entfernen: "Entfernen",
+      hinzufuegen: "Eintrag hinzufügen",
+      speichern: "Demnächst speichern",
+      gespeichert: "Demnächst gespeichert",
+      leer: "Noch nichts geplant.",
+      zuViele: "Höchstens 10 Einträge.",
+      fehlerAngaben: "Angaben ungültig: Name (höchstens 60 Zeichen) und Termin prüfen.",
+      eintrag: "Eintrag",
     },
   },
 

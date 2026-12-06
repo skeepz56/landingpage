@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 import { LightField } from "@/components/light-field";
 import { PlayerProvider } from "@/components/player-provider";
 import { MiniPlayer } from "@/components/mini-player";
+import { RadioBar } from "@/components/radio";
 import { TabTitle } from "@/components/tab-title";
 import { ShortcutsDialog } from "@/components/shortcuts-dialog";
 import { SiteAnalytics } from "@/components/analytics";
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
           <SiteFooter />
           <MiniPlayer />
+          <RadioBar />
           <TabTitle />
           <ShortcutsDialog />
         </PlayerProvider>

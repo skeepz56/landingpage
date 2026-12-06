@@ -116,6 +116,30 @@ Lesen mit `"use cache"` und Tag `now` (`src/lib/now-storage.ts`), Speichern lös
 | `GET /api/ids/now` | aktueller Stand, immer frisch (nur Besitzer) |
 | `PUT /api/ids/now` | `{ text, bpm?, slug?, hidden? }` speichert (400 bei ungültigen Angaben) |
 
+## Beat-Angaben
+
+Gepflegt unter `/stash/upload/beats` (gleicher Passwort-Flow). Privater Blob `site/beat-meta.json`:
+`{ [videoId]: { bpm? (40–220), key? (feste Liste, z. B. "A Moll", "C# Dur"), moods? (höchstens 5 aus src/content/stimmungen.ts),
+series? (höchstens 40 Zeichen), collaborators? (höchstens 5, { name, url? nur https }) } }`. Leere Felder fehlen und werden nicht angezeigt.
+Lesen mit `"use cache"` und Tag `beat-meta` (`src/lib/beat-meta-storage.ts`); `getBeats()` legt die Angaben über die Beats.
+BPM-Rückfall bleibt `src/content/bpm.ts`. Ein Speichern = ein Blob-Schreibvorgang (liest die Map, ändert einen Beat, schreibt zurück).
+
+| Aufruf | Wirkung |
+| --- | --- |
+| `GET /api/ids/beat-meta` | alle Angaben, immer frisch (nur Besitzer) |
+| `PUT /api/ids/beat-meta` | `{ id, entry }` setzt die Angaben eines Beats; leerer `entry` löscht (400 bei ungültigen Angaben) |
+
+## Demnächst
+
+Angekündigte Releases, gepflegt im Upload-Bereich. Privater Blob `site/upcoming.json`: `{ items: [{ id, name (höchstens 60), date (ISO), slug? }] (höchstens 10), updatedAt }`.
+Lesen mit `"use cache"` und Tag `upcoming` (`src/lib/upcoming-storage.ts`). Startseite: Karte mit Countdown zum nächsten Termin. Abgelaufen:
+existiert ein Beat mit gleichem Namen, steht ein Link da (bis 30 Tage nach dem Termin), sonst verschwindet der Eintrag.
+
+| Aufruf | Wirkung |
+| --- | --- |
+| `GET /api/ids/upcoming` | aktueller Stand, immer frisch (nur Besitzer) |
+| `PUT /api/ids/upcoming` | `{ items }` ersetzt die Liste (400 bei ungültigen Angaben) |
+
 ## RSS
 
 `/feed.xml` (RSS 2.0): neueste Beats (Detailseiten) und öffentliche Stash-Tracks (`listed` und `openLink`), neueste zuerst, höchstens 40 Einträge,

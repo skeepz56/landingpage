@@ -20,7 +20,7 @@ export function SiteHeader() {
             {siteConfig.nav.map((item) => {
               const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
               return (
-                <li key={item.href}>
+                <li key={item.href} className={item.href === "/" ? "nav-start" : undefined}>
                   <Link href={item.href} aria-current={active ? "page" : undefined} className="nav-link">
                     {item.label}
                   </Link>
