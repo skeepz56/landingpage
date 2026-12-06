@@ -27,8 +27,15 @@ const stored = (): string | null => {
   }
 };
 
+/** Standardtempo, wenn für ein Video keine BPM eingetragen sind (siehe content/bpm.ts). */
+const DEFAULT_BPM = 140;
+/** Ohne bekanntes Tempo etwas weicher anschlagen, damit ein falsches Tempo nicht aufdringlich wirkt. */
+const GUESSED_GAIN = 0.75;
+
 /** Laufendes YouTube-Video: Position `time` (s) zum Zeitpunkt `at` (ms). */
 let video: { id: string; time: number; at: number; bpm: number } | null = null;
+/** Zuletzt bekannte Position des Videos, falls der Player nach einer Pause keine Zeit mehr liefert. */
+let lastKnown: { id: string; time: number } | null = null;
 
 function connect(element: HTMLMediaElement) {
   if (!context) {
@@ -93,11 +100,23 @@ export const reactive = {
   stopped(element: HTMLMediaElement) {
     if (playing === element) playing = null;
   },
-  videoPlaying(id: string, time: number, bpm: number) {
-    video = { id, time, bpm, at: performance.now() };
+  /**
+   * Video läuft: Position melden. Ohne `time` (Player liefert keine Zeit) läuft die Position ab der
+   * letzten bekannten Zeit mit der Uhr weiter, ganz ohne Angabe ab Sekunde 0.
+   */
+  videoPlaying(id: string, time: number | undefined, bpm: number) {
+    const now = performance.now();
+    if (time === undefined) {
+      if (video?.id === id) time = video.time + (now - video.at) / 1000;
+      else time = lastKnown?.id === id ? lastKnown.time : 0;
+    }
+    video = { id, time, bpm, at: now };
   },
   videoStopped(id: string) {
-    if (video?.id === id) video = null;
+    if (video?.id === id) {
+      lastKnown = { id, time: video.time + (performance.now() - video.at) / 1000 };
+      video = null;
+    }
   },
   /** 0 bis 1: Bass-Pegel, auf seinen aktuellen Dynamikbereich gespreizt. bpm 0 = Tempo unbekannt. */
   punch(): number {
@@ -105,11 +124,12 @@ export const reactive = {
     if (!analyser || !playing || playing.paused) {
       if (!video) return 0;
       const seconds = video.time + (performance.now() - video.at) / 1000;
-      // Ohne bekanntes Tempo keine Schläge erfinden: langsames, weiches Schwellen.
-      if (!video.bpm) return 0.3 - 0.22 * Math.cos((seconds * 2 * Math.PI) / 4.8);
-      const beats = (seconds * video.bpm) / 60;
+      // Unbekanntes Tempo (0): Standardtempo, etwas gedämpft, damit der Puls spürbar bleibt.
+      const known = video.bpm > 0;
+      const beats = (seconds * (known ? video.bpm : DEFAULT_BPM)) / 60;
       // Anschlag auf jeder Zählzeit, die Eins eines Takts am stärksten.
-      return Math.exp(-(beats % 1) * 4) * (Math.floor(beats) % 4 === 0 ? 1 : 0.65);
+      const hit = Math.exp(-(beats % 1) * 4) * (Math.floor(beats) % 4 === 0 ? 1 : 0.65);
+      return known ? hit : hit * GUESSED_GAIN;
     }
     analyser.getFloatTimeDomainData(samples);
     let sum = 0;

@@ -83,8 +83,10 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes }: Pro
         }
       }
       if (state !== 1) reactive.videoStopped(videoId);
-      else if (typeof info.currentTime === "number") {
-        reactive.videoPlaying(videoId, info.currentTime, bpm.videos[videoId] || 0);
+      else {
+        // Ohne currentTime (z. B. direkt nach onStateChange) läuft die Position ab der letzten bekannten Zeit weiter.
+        const time = typeof info.currentTime === "number" ? info.currentTime : undefined;
+        reactive.videoPlaying(videoId, time, bpm.videos[videoId] || 0);
       }
     };
     // Nie zwei Quellen gleichzeitig: Video und WIP-Track pausieren sich gegenseitig.

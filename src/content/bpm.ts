@@ -2,8 +2,8 @@
  * TEMPO DER BEATS für den React-Modus bei YouTube-Videos.
  *
  * YouTube gibt den Ton nicht an die Seite weiter. Deshalb pulsiert sie im Takt dieses Tempos,
- * gerechnet ab Sekunde 0 des Videos. Trag hier die BPM ein; 0 = unbekannt (dann schwillt die Seite
- * nur langsam und weich).
+ * gerechnet ab Sekunde 0 des Videos. Trag hier die BPM ein; 0 = unbekannt (dann gilt das Standardtempo
+ * 140 BPM mit etwas weicherem Anschlag). Stimmt das Tempo, sitzt der Puls auf dem Beat.
  */
 export const bpm = {
   videos: {
