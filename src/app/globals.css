@@ -595,8 +595,9 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
 [data-still] .ctl-main[aria-busy="true"]::before { animation: none; }
 .ctl-main:hover { transform: scale(1.06); }
 
-/* Schwebende Mini-Leiste: eigenständige Bubble mit Abstand zum Rand */
-.mini-player {
+/* Schwebende Mini-Leiste: eigenständige Bubble mit Abstand zum Rand (die Radio-Leiste teilt den Stil) */
+.mini-player,
+.radio-bar {
   position: fixed;
   left: 50%;
   bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
@@ -617,8 +618,8 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
 /* Trefferfläche 44 px hoch; die Spur bleibt optisch dünn (siehe .volume-range). */
 .mini-player :is(.volume-range, .seek-range) { height: 2.75rem; width: 100%; }
 /* Ist die Mini-Leiste da, darf Anker-Scrollen und Fokus nicht darunter landen. */
-:root:has(.mini-player) { scroll-padding-bottom: 11rem; }
-@media (min-width: 40rem) { :root:has(.mini-player) { scroll-padding-bottom: 8rem; } }
+:root:has(.mini-player, .radio-bar) { scroll-padding-bottom: 11rem; }
+@media (min-width: 40rem) { :root:has(.mini-player, .radio-bar) { scroll-padding-bottom: 8rem; } }
 /* Mobil (< 640 px): einzeilig im Ruhezustand (Titel, Play, Schließen, Wärme-Fortschrittsstreifen) */
 .mini-compact { overflow: hidden; }
 .mini-strip { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--color-line); pointer-events: none; }
@@ -1151,17 +1152,21 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
 /* Cover-Morph zwischen Karte und Detailseite */
 .site-header { view-transition-name: site-header; }
 .mini-player { view-transition-name: mini-player; }
+.radio-bar { view-transition-name: radio-bar; }
 ::view-transition { pointer-events: none; }
 ::view-transition-group(.morph) {
   animation-duration: 550ms;
   animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 ::view-transition-group(site-header),
-::view-transition-group(mini-player) { animation: none; z-index: 100; }
+::view-transition-group(mini-player),
+::view-transition-group(radio-bar) { animation: none; z-index: 100; }
 ::view-transition-old(site-header),
-::view-transition-old(mini-player) { display: none; }
+::view-transition-old(mini-player),
+::view-transition-old(radio-bar) { display: none; }
 ::view-transition-new(site-header),
-::view-transition-new(mini-player) { animation: none; }
+::view-transition-new(mini-player),
+::view-transition-new(radio-bar) { animation: none; }
 html[data-still]::view-transition-group(*),
 html[data-still]::view-transition-old(*),
 html[data-still]::view-transition-new(*) { animation-duration: 0s !important; }

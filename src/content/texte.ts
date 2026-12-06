@@ -355,6 +355,19 @@ export const texte = {
     collabs: "Mit",
   },
 
+  /** Radio: Endloswiedergabe zufälliger Beats */
+  radio: {
+    knopf: "Radio",
+    knopfTitel: "Zufällige Beats am Stück hören",
+    name: "Radio",
+    laeuft: "Radio läuft",
+    pausiert: "Radio pausiert",
+    naechster: "Nächster",
+    stopp: "Stopp",
+    gefiltert: "Mit den aktuellen Filtern",
+    player: "Radio-Player",
+  },
+
   /** Seite für Adressen, die es nicht gibt */
   fehler: {
     titel: "Da ist was schiefgelaufen",

@@ -11,6 +11,7 @@ import { YouTubeEmbed } from "@/components/youtube-embed";
 import { HeroTitle } from "@/components/hero-title";
 import { Tapes } from "@/components/tapes";
 import { NowCard } from "@/components/now-card";
+import { RadioButton } from "@/components/radio";
 import { LiveCard } from "@/components/live-card";
 import { NowPlaying, VideoEqualizer } from "@/components/now-playing";
 import { BeatNameLink } from "@/components/beat-name-link";
@@ -46,6 +47,7 @@ export default async function Home() {
               <Link href="/stash" className="btn btn-ghost">
                 {texte.start.knopfStash}
               </Link>
+              <RadioButton items={beats.map((b) => ({ id: b.youtubeId, title: beatName(b).name, bpm: b.bpm }))} />
             </div>
             <Suspense fallback={null}>
               <NowCard step={3} />

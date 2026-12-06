@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import type { Beat } from "@/lib/types";
 import { BeatCard } from "@/components/beat-card";
 import { EmptyState } from "@/components/empty-state";
+import { RadioButton } from "@/components/radio";
 import { beatName, beatYear } from "@/lib/beat-text";
 import { filterOptions, inBucket } from "@/lib/beat-facts";
 import { keyIsFree, shortcuts } from "@/lib/shortcuts";
@@ -114,6 +115,7 @@ function FilterView({ beats, search }: { beats: Beat[]; search: string }) {
   if (sort === "alt") filtered.reverse();
   if (sort === "az") filtered.sort((a, b) => beatName(a).name.localeCompare(beatName(b).name, "de", { sensitivity: "base" }));
   const shown = filtered.slice(0, visible);
+  const hasActiveFilter = !!(query || year || freeOnly || bpm || key || mood || series);
 
   /** Jede Filteränderung beginnt wieder bei der ersten Seite. */
   const apply = (next: Filters) => {
@@ -206,6 +208,8 @@ function FilterView({ beats, search }: { beats: Beat[]; search: string }) {
   // Läuft ein Video zu Ende, startet das nächste der Liste (sofern der Browser Autoplay erlaubt).
   useEffect(() =>
     playback.onEnded((id) => {
+      // Im Radio entscheidet das Radio über den nächsten Beat.
+      if (playback.get()?.radio) return;
       const index = filtered.findIndex((b) => b.youtubeId === id);
       if (index >= 0) playBeat(index + 1);
     }),
@@ -362,9 +366,16 @@ function FilterView({ beats, search }: { beats: Beat[]; search: string }) {
           {filtered.length} {t.von} {beats.length} Beats
           {shown.length < filtered.length ? ` · ${shown.length} ${t.angezeigt}` : ""}
         </p>
-        <button type="button" className="btn btn-lime btn-sm" onClick={random} disabled={!filtered.length}>
-          {texte.beats.zufall}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <RadioButton
+            className="btn btn-ghost btn-sm"
+            title={hasActiveFilter ? texte.radio.gefiltert : texte.radio.knopfTitel}
+            items={filtered.map((b) => ({ id: b.youtubeId, title: beatName(b).name, bpm: b.bpm }))}
+          />
+          <button type="button" className="btn btn-lime btn-sm" onClick={random} disabled={!filtered.length}>
+            {texte.beats.zufall}
+          </button>
+        </div>
       </div>
       {filtered.length === 0 ? (
         <EmptyState title={t.leerTitel} description={t.leerText}>
