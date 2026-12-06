@@ -27,7 +27,7 @@ export function SiteHeader() {
                 </li>
               );
             })}
-            <li className="ml-1.5 pl-2 sm:ml-2.5 sm:pl-3.5 border-l border-white/10">
+            <li className="nav-divider">
               <ReactiveToggle />
             </li>
           </ul>
