@@ -9,7 +9,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   // Persönlicher Link (?k=): nur gültig für genau diesen Track.
   const share = k ? await validShareFor(k, slug) : null;
 
-  const audio = await openWipAudio(slug, wantsDownload ? null : req.headers.get("range"), share);
+  // Optional ?v=<n>; ohne Angabe die aktuelle Version. Zugriffsregeln gelten für alle Versionen gleich.
+  const v = url.searchParams.get("v");
+  if (v !== null && !/^[1-9]\d{0,2}$/.test(v)) return new Response("Not found", { status: 404 });
+
+  const audio = await openWipAudio(slug, wantsDownload ? null : req.headers.get("range"), share, v === null ? undefined : Number(v));
   if (!audio) return new Response("Not found", { status: 404 });
   if (wantsDownload && !audio.downloadable) {
     return new Response("Download nicht freigegeben", { status: 403 });
