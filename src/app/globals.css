@@ -612,10 +612,15 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
 .mini-player .ctl { border-radius: 999px; }
 .mini-player .ctl-main { width: 3rem; height: 3rem; border-radius: 999px; }
 /* Trefferfläche 44 px hoch; die Spur bleibt optisch dünn (siehe .volume-range). */
-.mini-player .volume-range { height: 2.75rem; width: 100%; }
+.mini-player :is(.volume-range, .seek-range) { height: 2.75rem; width: 100%; }
 /* Ist die Mini-Leiste da, darf Anker-Scrollen und Fokus nicht darunter landen. */
 :root:has(.mini-player) { scroll-padding-bottom: 11rem; }
 @media (min-width: 40rem) { :root:has(.mini-player) { scroll-padding-bottom: 8rem; } }
+/* Mobil (< 640 px): einzeilig im Ruhezustand (Titel, Play, Schließen, Wärme-Fortschrittsstreifen) */
+.mini-compact { overflow: hidden; }
+.mini-strip { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--color-line); pointer-events: none; }
+.mini-strip .row-progress { height: 100%; }
+@media (max-width: 39.999rem) { :root:has(.mini-compact) { scroll-padding-bottom: 6rem; } }
 @keyframes mini-in {
   from { opacity: 0; translate: -50% 1rem; }
 }
@@ -778,6 +783,45 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
 .volume-range::-moz-range-track { height: 0.3rem; border-radius: 999px; background: var(--color-line-strong); }
 .volume-range::-moz-range-progress { height: 0.3rem; border-radius: 999px; background: var(--color-ink); }
 .volume-range::-moz-range-thumb { width: 0.9rem; height: 0.9rem; border: 0; border-radius: 999px; background: var(--color-ink); }
+
+/* Fortschrittsregler der Mini-Leiste: gespielter Teil im Wärmeverlauf (Lautstärke bleibt .volume-range) */
+.seek-range { appearance: none; height: 2.75rem; background: transparent; cursor: pointer; }
+.seek-range::-webkit-slider-runnable-track {
+  height: 0.4rem;
+  border-radius: 999px;
+  background:
+    linear-gradient(to right, #a8a6ff, #72f2f2 35%, #d2ff5a 65%, #ffa87a) 0 0 / var(--fill) 100% no-repeat,
+    var(--color-line-strong);
+}
+.seek-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-top: -0.25rem;
+  border-radius: 999px;
+  background: var(--color-ink);
+  box-shadow: 0 0 8px hsl(calc(var(--hue, 0) + 243) 100% 80%);
+}
+.seek-range::-moz-range-track {
+  height: 0.4rem;
+  border-radius: 999px;
+  background:
+    linear-gradient(to right, #a8a6ff, #72f2f2 35%, #d2ff5a 65%, #ffa87a) 0 0 / var(--fill) 100% no-repeat,
+    var(--color-line-strong);
+}
+.seek-range::-moz-range-progress { background: transparent; }
+.seek-range::-moz-range-thumb {
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-ink);
+  box-shadow: 0 0 8px hsl(calc(var(--hue, 0) + 243) 100% 80%);
+}
+@media (forced-colors: active) {
+  .seek-range::-webkit-slider-runnable-track { background: ButtonText; }
+  .seek-range::-moz-range-track { background: ButtonText; }
+}
 
 .skip-link {
   position: absolute;
