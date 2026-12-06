@@ -24,11 +24,18 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes }: Pro
   const video = useVideo();
   /** Seite liegt versteckt im Hintergrund (React Activity): dann nie ein iframe halten. */
   const [hidden, setHidden] = useState(false);
-  const [noHiRes, setNoHiRes] = useState(false);
+  /** Große Ansicht: 0 = maxres, 1 = sddefault, 2 = mitgeliefertes Bild. */
+  const [hiResStep, setHiResStep] = useState(0);
   const alive = useRef(true);
   const frame = useRef<HTMLIFrameElement>(null);
   const { pause } = usePlayerActions();
   const loaded = !hidden && video?.id === videoId;
+  const cover =
+    hiRes && hiResStep === 0
+      ? `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`
+      : hiRes && hiResStep === 1
+        ? `https://i.ytimg.com/vi/${videoId}/sddefault.jpg`
+        : thumbnail;
 
   // Verlässt man die Seite (oder filtert die Karte weg), endet das Video.
   useLayoutEffect(() => {
@@ -137,8 +144,10 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes }: Pro
             className="group absolute inset-0 cursor-pointer focus-visible:-outline-offset-4"
           >
             <Image
-              src={hiRes && !noHiRes ? `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg` : thumbnail}
-              onError={hiRes ? () => setNoHiRes(true) : undefined}
+              src={cover}
+              // YouTube liefert die passenden Größen selbst; kein Umweg über den Bild-Server.
+              unoptimized={cover.startsWith("https://i.ytimg.com/")}
+              onError={hiRes && hiResStep < 2 ? () => setHiResStep((s) => s + 1) : undefined}
               alt=""
               fill
               priority={priority}

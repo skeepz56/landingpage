@@ -1,4 +1,5 @@
 /** YouTube-Titel für die Anzeige zerlegen: Beat-Name groß, Rest klein. */
+import { beatsAuswahl } from "@/content/beats-auswahl";
 
 type Parts = {
   name: string;
@@ -122,8 +123,10 @@ export function splitTitle(title: string): Parts {
 /** Anzeige eines Beats; ein Name aus src/content/beats-auswahl.ts hat Vorrang. */
 export function beatName(beat: { title: string; name?: string }): { name: string; rest: string } {
   const parts = splitTitle(beat.title);
-  if (!beat.name) return parts;
-  return { name: beat.name, rest: parts.found ? parts.rest : parts.name };
+  const fix = (name: string) =>
+    Object.entries(beatsAuswahl.korrekturen).find(([wrong]) => wrong.toLowerCase() === name.toLowerCase())?.[1] ?? name;
+  if (!beat.name) return { ...parts, name: fix(parts.name) };
+  return { name: fix(beat.name), rest: parts.found ? parts.rest : parts.name };
 }
 
 /** Steht "FREE" als Hinweis im Titel? Ein Name wie "FREE FALL" zählt nicht. */

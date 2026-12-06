@@ -22,7 +22,7 @@ export function MiniPlayer() {
   return (
     <>
       {/* Platzhalter, damit die Bubble das Seitenende nicht verdeckt. */}
-      <div aria-hidden="true" className="h-40 sm:h-28" />
+      <div aria-hidden="true" className="h-44 sm:h-32" />
       <section aria-label={texte.miniPlayer.name} className="mini-player flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-center sm:gap-3">
         <div className="order-1 min-w-0 flex-1 px-1 sm:order-2">
           <div className="flex items-baseline justify-between gap-3">

@@ -21,6 +21,13 @@ Stand: 2026-12-06
   Cover-Morph und die Punkte F1–F16 der UI-Kritik (React/Effekte-Schalter, ein Player zur Zeit,
   Zufalls-Beat, Filter in der URL, 404-Seite). Regeln dazu in `DESIGN.md`.
 
+- Branch `fix/katalog-paket-a`: Player-Position als externer Store (kein Re-Render pro Frame), Tastenkürzel nur
+  mit Fokus im Player, Media Session (Artwork, Seek, Positionsstatus), kein Waveform-Voll-Download für Besucher,
+  öffentliche Track-Liste per `"use cache"` + Tag `wip` (Invalidierung in `/api/ids`), `readWipMeta` pro Anfrage gecacht,
+  404 schon in `generateMetadata`, `error.tsx`/`global-error.tsx`, Sicherheits-Header, YouTube-Thumbnails unoptimiert,
+  Tapes (30 Namen, Breite nur bei Resize), Mini-Leiste (44 px, scroll-padding), Überschrift „Letzte Beats“,
+  Namenskorrektur WAMRTH → WARMTH (`korrekturen` in `src/content/beats-auswahl.ts`).
+
 ## Offen
 - [ ] Mehrfach-Upload und Verwaltung auf dem Vorschau-Deployment mit echtem Blob-Speicher testen
 - [ ] BPM je Beat in `src/content/bpm.ts` eintragen (dann Schläge statt weichem Schwellen)

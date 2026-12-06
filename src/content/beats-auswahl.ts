@@ -9,6 +9,7 @@
 export const beatsAuswahl: {
   ausgeschlossen: string[];
   namen: Record<string, string>;
+  korrekturen: Record<string, string>;
 } = {
   /** Diese Videos nie anzeigen. Eine ID pro Zeile, in Anführungszeichen, mit Komma. */
   ausgeschlossen: [
@@ -17,4 +18,9 @@ export const beatsAuswahl: {
 
   /** Großer Name auf der Seite, falls er nicht richtig erkannt wird. Beispiel: "E6COy03apYQ": "Nebula", */
   namen: {},
+
+  /** Tippfehler im erkannten Namen korrigieren, ohne die Video-ID zu kennen (Groß-/Kleinschreibung egal). */
+  korrekturen: {
+    WAMRTH: "WARMTH",
+  },
 };

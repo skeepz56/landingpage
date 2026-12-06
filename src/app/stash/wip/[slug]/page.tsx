@@ -10,7 +10,13 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const meta = await readWipMeta(slug).catch(() => null);
+  let meta;
+  try {
+    meta = await readWipMeta(slug);
+  } catch {
+    meta = undefined; // Speicherfehler: Seite trotzdem ausliefern
+  }
+  if (meta === null) notFound(); // echter 404-Status statt Soft-404
   const title = meta ? meta.title : texte.stash.titel;
   const description = texte.stash.metaEinzel;
   return {

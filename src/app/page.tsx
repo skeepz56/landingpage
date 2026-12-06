@@ -61,7 +61,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <Tapes names={beats.filter((b) => b.name || splitTitle(b.title).found).map((b) => beatName(b).name)} />
+      <Tapes names={beats.filter((b) => b.name || splitTitle(b.title).found).slice(0, 30).map((b) => beatName(b).name)} />
 
       <section aria-labelledby="beats-heading" className={`${shell} ${rhythm}`}>
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-10">

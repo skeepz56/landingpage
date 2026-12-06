@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { isOwner, unauthorized } from "@/lib/owner-auth";
 import { deleteWip, toOwnerTrack, updateWipMeta } from "@/lib/ids-storage";
 import { isSlug } from "@/lib/wip-format";
@@ -16,6 +17,7 @@ export async function PATCH(req: Request, { params }: Context) {
   if (!changes || !Object.keys(changes).length) return fail(400, "Angaben ungültig.");
   try {
     const meta = await updateWipMeta(slug, changes);
+    if (meta) revalidateTag("wip", { expire: 0 });
     return meta ? Response.json({ track: toOwnerTrack(meta) }) : fail(404, "Track nicht gefunden.");
   } catch (error) {
     console.error("Ändern fehlgeschlagen", error);
@@ -30,6 +32,7 @@ export async function DELETE(req: Request, { params }: Context) {
   if (!isSlug(slug)) return fail(400, "Ungültige Kennung.");
   try {
     const result = await deleteWip(slug, new URL(req.url).searchParams.get("verwaist") === "1");
+    if (result === "deleted") revalidateTag("wip", { expire: 0 });
     if (result === "missing") return fail(404, "Track nicht gefunden.");
     if (result === "exists") return fail(409, "Der Track ist bereits gespeichert.");
     return new Response(null, { status: 204 });

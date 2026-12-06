@@ -29,7 +29,7 @@ export const texte = {
     knopfBeats: "Alle Beats",
     knopfStash: "Zum Stash",
     neuesterBeat: "Neuester Beat",
-    ueberschriftBeats: "Frisch gedroppt",
+    ueberschriftBeats: "Letzte Beats",
     ueberschriftStash: "Stash",
     textStash: "Hier findest du meine unveröffentlichten Tracks.",
     knopfAlleStash: "Ganzen Stash öffnen",
@@ -165,6 +165,12 @@ export const texte = {
   },
 
   /** Seite für Adressen, die es nicht gibt */
+  fehler: {
+    titel: "Da ist was schiefgelaufen",
+    text: "Die Seite konnte nicht geladen werden. Versuch es noch einmal.",
+    neuLaden: "Neu laden",
+    start: "Zur Startseite",
+  },
   nichtGefunden: {
     code: "404",
     titel: "Hier läuft nichts",

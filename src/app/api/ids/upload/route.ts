@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { isOwner, unauthorized } from "@/lib/owner-auth";
 import { saveWipMeta } from "@/lib/ids-storage";
@@ -69,6 +70,7 @@ export async function PUT(req: Request) {
       waveform: cleanWaveform(waveform),
     });
     if (!saved) return Response.json({ error: "Audiodatei fehlt im Speicher." }, { status: 409 });
+    revalidateTag("wip", { expire: 0 });
   } catch (error) {
     console.error("Speichern fehlgeschlagen", error);
     return Response.json({ error: "Speichern fehlgeschlagen." }, { status: 500 });

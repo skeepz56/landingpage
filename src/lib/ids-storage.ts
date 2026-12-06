@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
 import { BlobNotFoundError, del, get, head, list, put } from "@vercel/blob";
 import { AUDIO_TYPES, WIP_PREFIX, audioPathFor, isSlug, type WipFormat } from "@/lib/wip-format";
 import type { OwnerTrack, WaveformData, WipTrack } from "@/lib/types";
@@ -82,9 +84,10 @@ async function writeMeta(slug: string, value: object): Promise<void> {
   });
 }
 
-export async function readWipMeta(slug: string): Promise<WipMeta | null> {
+/** Pro Anfrage nur einmal lesen: Detailseite und Metadaten teilen sich meta.json. */
+export const readWipMeta = cache(async (slug: string): Promise<WipMeta | null> => {
   return parseMeta(slug, await readRawMeta(slug));
-}
+});
 
 /**
  * Alle WIPs inklusive "nur per Link", neueste zuerst. Nur für den Besitzer;
@@ -110,8 +113,14 @@ export async function listWip(): Promise<WipMeta[]> {
     .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
 }
 
-/** Was Besucher in Listen sehen dürfen: ohne "nur per Link". */
+/**
+ * Was Besucher in Listen sehen dürfen: ohne "nur per Link".
+ * Zwischengespeichert; die schreibenden Routen unter /api/ids löschen den Tag "wip".
+ */
 export async function listPublicWip(): Promise<WipMeta[]> {
+  "use cache";
+  cacheTag("wip");
+  cacheLife("minutes");
   return (await listWip()).filter((m) => m.listed);
 }
 

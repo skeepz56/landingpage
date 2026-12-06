@@ -35,8 +35,10 @@ bei `prefers-reduced-motion` nur Farbwechsel, kein Pulsieren.
 ## Player
 Durchgehende Waveform aus 1200 Werten: außen überwiegend Bassband (Kicks, 808) mit Gesamtpegel,
 innen ein ruhiger Kern; Dynamik gespreizt, leise Stellen bleiben sichtbar. Gespielt als
-Wärmebild-Verlauf. Klick/Ziehen springt, Pfeile ±5 s, Bild auf/ab ±15 s, K/Leertaste Play, M Mute
-(seitenweit, solange man nicht tippt oder auf einem anderen Bedienelement steht).
+Wärmebild-Verlauf. Klick/Ziehen springt, Pfeile ±5 s, Bild auf/ab ±15 s, K/Leertaste Play, M Mute –
+nur mit Fokus im Player (`.player`) oder in der Mini-Leiste (`.mini-player`), nicht seitenweit (WCAG 2.1.4).
+Ohne gespeicherte Waveform zeigt der Player nur Zeitachse; es wird nie die ganze Datei im Browser analysiert.
+Mini-Leiste: Regler mit 44 px Trefferfläche, Seite bekommt `scroll-padding-bottom`, solange sie sichtbar ist.
 Playlist darunter, nächster Track läuft automatisch.
 
 ## Zugänglichkeit
