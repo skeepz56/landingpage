@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
 import { getBeats } from "@/lib/youtube";
 
-// /ids bewusst NICHT in der Sitemap.
+// /stash bewusst NICHT in der Sitemap.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const beats = await getBeats();
   return [

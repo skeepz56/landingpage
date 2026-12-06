@@ -335,7 +335,7 @@ export function BulkUpload({
 
                 {!busy ? (
                   <div className="mt-3 flex flex-wrap items-center gap-3">
-                    {row.status === "fertig" ? <ShareButton path={`/ids/wip/${row.slug}`} title={name} /> : null}
+                    {row.status === "fertig" ? <ShareButton path={`/stash/wip/${row.slug}`} title={name} /> : null}
                     {row.status === "fehler" ? (
                       <button type="button" className="btn btn-sm btn-lime" aria-label={`${t.erneut}: ${name}`} onClick={() => start(row.slug)}>
                         {t.erneut}
@@ -362,7 +362,7 @@ export function BulkUpload({
           {running && !startable ? t.laeuft : startable > 1 ? `${t.starten} (${startable})` : t.starten}
         </button>
         {rows.some((r) => r.status === "fertig") ? (
-          <Link href="/ids" className="btn btn-ghost btn-sm">{t.zurPlaylist}</Link>
+          <Link href="/stash" className="btn btn-ghost btn-sm">{t.zurPlaylist}</Link>
         ) : null}
       </div>
       {running ? <p className="mt-3 text-sm text-muted">{t.verlassen}</p> : null}

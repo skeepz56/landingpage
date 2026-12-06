@@ -129,34 +129,102 @@ body::after {
     0 12px calc(48px + var(--beat, 0) * 60px) hsl(calc(var(--hue, 0) + 241) 90% 62% / calc(0.22 + var(--beat, 0) * 0.35));
 }
 
-/* Kopfzeile: gerahmtes Namensschild wie auf Artist-Karten */
-.brand {
-  border: 2px solid var(--color-ink);
-  border-radius: 0.3rem;
-  padding: 0.1rem 0.5rem;
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-  text-transform: uppercase;
+/* Kopfzeile: schwebende Milchglas-Leiste mit Abstand zum Rand. Die Leiste hat eine eigene
+   Ebene (translateZ), damit backdrop-filter über YouTube-iframes keine Kacheln zerlegt. */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding: 0.6rem 0.6rem 0;
+  pointer-events: none;
 }
-.nav-link,
-.reactive-toggle {
+.site-bar {
+  pointer-events: auto;
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  justify-content: space-between;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 3.25rem;
+  margin-inline: auto;
+  padding: 0.2rem 0.45rem 0.2rem 1rem;
+  border-radius: 999px;
+  background:
+    linear-gradient(115deg, rgb(168 166 255 / 0.13), rgb(210 255 90 / 0.04) 55%, rgb(168 166 255 / 0.08)),
+    rgb(14 12 16 / 0.58);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  backdrop-filter: blur(18px) saturate(1.7);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 0 0 1px rgb(255 255 255 / 0.07),
+    0 12px 32px rgb(0 0 0 / 0.5);
+  transform: translateZ(0);
+}
+@media (min-width: 40rem) {
+  .site-bar { gap: 1.25rem; padding-left: 1.4rem; min-width: 30rem; }
+}
+/* Wortmarke ohne Rahmen, mit dezentem Thermal-Schein */
+.brand {
+  --glow: calc(1 + var(--beat, 0) * 0.5);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  text-shadow:
+    0 0 1px hsl(calc(var(--hue, 0) + 243) 100% 92%),
+    0 0 calc(7px * var(--glow)) hsl(calc(var(--hue, 0) + 243) 100% 78% / 0.75),
+    0 0 calc(18px * var(--glow)) hsl(calc(var(--hue, 0) + 250) 85% 62% / 0.55);
+}
+.nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
   min-height: 2.75rem;
   padding: 0 0.6rem;
-  border: 1px solid transparent;
-  border-radius: 0.3rem;
   color: var(--color-muted);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 700;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  cursor: pointer;
+  transition: color 180ms var(--ease-out);
 }
-.nav-link:hover,
-.reactive-toggle:hover { color: var(--color-ink); }
-.nav-link[aria-current="page"] { border-color: var(--color-ink); color: var(--color-ink); }
-.reactive-toggle { border-color: var(--color-line-strong); }
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0.35rem;
+  width: 1.1rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-accent-2);
+  box-shadow: 0 0 8px rgb(210 255 90 / 0.8);
+  translate: -50% 0;
+  scale: 0 1;
+  transition: scale 220ms var(--ease-out);
+}
+.nav-link:hover { color: var(--color-ink); }
+.nav-link[aria-current="page"] { color: var(--color-ink); }
+.nav-link[aria-current="page"]::after { scale: 1 1; }
+@media (min-width: 40rem) {
+  .nav-link { padding: 0 0.85rem; font-size: 0.85rem; }
+}
+
+/* React: kleiner runder Icon-Schalter, bewusst anders als die Links */
+.reactive-toggle {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.04);
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+}
+.reactive-toggle:hover { color: var(--color-ink); border-color: var(--color-ink); }
 .reactive-toggle[aria-pressed="true"] {
   border-color: var(--color-accent-2);
   background: var(--color-accent-2);
@@ -168,20 +236,22 @@ body::after {
 .reactive-bars i:nth-child(3) { height: 65%; }
 [data-reactive] .reactive-bars i { transform-origin: bottom; transform: scaleY(calc(0.55 + var(--beat, 0) * 0.45)); }
 
-.effects-toggle { border-color: var(--color-line-strong); }
-/* Schmale Bildschirme: Beschriftung unter dem Zeichen, Ziele bleiben mindestens 44 px */
-@media (max-width: 479px) {
-  .nav-link { padding: 0 0.35rem; font-size: 0.8rem; }
-  .reactive-toggle {
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.2rem;
-    min-width: 2.75rem;
-    padding: 0 0.2rem;
-    font-size: 0.6rem;
-  }
-  .brand { font-size: 0.85rem; padding-inline: 0.35rem; }
+/* Effekte: kleiner Schalter im Footer */
+.effects-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
 }
+.effects-toggle:hover { color: var(--color-ink); border-color: var(--color-ink); }
 @media (prefers-reduced-motion: reduce) {
   .effects-toggle { display: none; }
 }
@@ -406,7 +476,7 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
 .hero-cam {
   position: relative;
   isolation: isolate;
-  padding-block: clamp(1.5rem, 5svh, 4rem) clamp(1.5rem, 4svh, 3rem);
+  padding-block: clamp(1rem, 3svh, 2.5rem) clamp(0.5rem, 1.5svh, 1.25rem);
   touch-action: pan-y;
   cursor: crosshair;
 }
@@ -422,7 +492,7 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
 }
 .hero-cam[data-live] canvas { opacity: 1; }
 .hero-title {
-  font-size: clamp(3.2rem, min(16.5vw, 17svh), 9rem);
+  font-size: clamp(2.8rem, min(14vw, 15svh), 7.5rem);
   line-height: 1;
   text-transform: uppercase;
   overflow-wrap: anywhere;
@@ -443,12 +513,15 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
 .foil {
   --x: 50%;
   --y: 50%;
+  --rx: 0deg;
+  --ry: 0deg;
   position: relative;
   isolation: isolate;
   border: 1px solid var(--color-line);
   border-radius: 0.6rem;
   background: rgb(23 20 27 / 0.9);
   padding: 0.6rem;
+  transform: perspective(700px) rotateX(var(--rx)) rotateY(var(--ry));
   transition: transform 400ms var(--ease-out), box-shadow 400ms var(--ease-out), border-color 200ms;
 }
 .foil::after {
@@ -475,7 +548,6 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
   .foil:hover {
     border-color: var(--color-accent);
     box-shadow: 0 20px 60px rgb(127 107 255 / 0.45);
-    transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     transition: transform 80ms linear, box-shadow 400ms var(--ease-out);
   }
   .foil:hover::after { opacity: 0.75; }
@@ -487,17 +559,33 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
   .card-rest { display: none; }
 }
 
-/* Geladenes Video: klar markiert, nie gekippt, nichts über dem Player */
+/* Geladenes Video: klar markiert, nie gekippt, nichts über dem Player.
+   Der pulsierende Schein liegt auf einem eigenen Pseudo-Element mit festem Blur; der Beat steuert nur
+   dessen Deckkraft. Ein animierter box-shadow-Blur neben dem schnell neu gezeichneten Hero-Canvas
+   ließ Chromium das YouTube-iframe mit kaputten Kacheln zusammensetzen. */
 .video-frame { border-radius: 0.5rem; }
 .foil[data-loaded],
 .hero-beat[data-loaded],
 .video-frame[data-loaded] {
+  position: relative;
+  isolation: isolate;
+  transform: translateZ(0);
   border-color: var(--color-accent-2);
-  box-shadow:
-    0 0 0 2px var(--color-accent-2),
-    0 10px calc(36px + var(--beat, 0) * 50px) rgb(210 255 90 / calc(0.2 + var(--beat, 0) * 0.3));
+  box-shadow: 0 0 0 2px var(--color-accent-2);
 }
-.foil[data-loaded] { transform: none; transition: none; isolation: auto; }
+.foil[data-loaded]::before,
+.hero-beat[data-loaded]::before,
+.video-frame[data-loaded]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 10px 56px rgb(210 255 90 / 0.45);
+  opacity: calc(0.5 + var(--beat, 0) * 0.5);
+}
+.foil[data-loaded] { transition: none; }
 .foil[data-loaded]::after { content: none; }
 .player[data-playing] { border-color: var(--color-accent-2); }
 [data-still] .foil { transform: none; }
@@ -508,7 +596,7 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
 /* Tape-Bänder als Trenner */
 .tapes {
   position: relative;
-  height: clamp(9rem, 22vw, 14rem);
+  height: clamp(5.4rem, 13.2vw, 8.4rem);
   overflow: hidden;
   user-select: none;
 }
@@ -519,14 +607,14 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
   overflow: hidden;
   white-space: nowrap;
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 4.5vw, 3rem);
+  font-size: clamp(0.9rem, 2.7vw, 1.8rem);
   line-height: 1.55;
   text-transform: uppercase;
   color: var(--color-accent-ink);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.6);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.55);
 }
-.tape:first-child { top: 20%; background: var(--color-accent-2); rotate: -3deg; }
-.tape:last-child { top: 44%; background: var(--color-accent); rotate: 2.5deg; }
+.tape:first-child { top: 18%; background: var(--color-accent-2); rotate: -3deg; }
+.tape:last-child { top: 42%; background: var(--color-accent); rotate: 2.5deg; }
 .tape-run { display: inline-block; }
 .tape-name { display: inline-flex; align-items: center; vertical-align: top; }
 .tape-star { width: 0.6em; height: 0.6em; margin-inline: 0.5em; }

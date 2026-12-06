@@ -10,7 +10,7 @@ const VOLUME_KEY = "skeepz:wip-volume";
 /** Wird beim Start eines WIP-Tracks gefeuert, damit YouTube-Videos pausieren. */
 export const WIP_PLAY_EVENT = "skeepz:wip-play";
 
-export const audioUrl = (slug: string) => `/ids/wip/${slug}/audio`;
+export const audioUrl = (slug: string) => `/stash/wip/${slug}/audio`;
 
 function usePlayerState() {
   const audioRef = useRef<HTMLAudioElement>(null);

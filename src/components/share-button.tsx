@@ -40,7 +40,7 @@ export function CopyLinkButton({ path, title }: { path: string; title: string })
       setCopied(true);
       timer.current = window.setTimeout(() => setCopied(false), 2500);
     } else {
-      window.prompt(texte.wip.manuell, link);
+      window.prompt(texte.stash.manuell, link);
     }
   }
 
@@ -51,12 +51,12 @@ export function CopyLinkButton({ path, title }: { path: string; title: string })
         onClick={copyLink}
         className="btn-share btn-share-icon mx-2 shrink-0"
         data-copied={copied || undefined}
-        aria-label={`${texte.wip.linkKopieren}: ${title}`}
-        title={copied ? texte.wip.kopiert : texte.wip.linkKopieren}
+        aria-label={`${texte.stash.linkKopieren}: ${title}`}
+        title={copied ? texte.stash.kopiert : texte.stash.linkKopieren}
       >
         <span>{copied ? <CheckIcon /> : <LinkIcon />}</span>
       </button>
-      <span role="status" className="sr-only">{copied ? texte.wip.kopiert : ""}</span>
+      <span role="status" className="sr-only">{copied ? texte.stash.kopiert : ""}</span>
     </>
   );
 }
@@ -94,13 +94,13 @@ export function ShareButton({ path, title }: { path: string; title: string }) {
     <>
       <button type="button" onClick={share} className="btn-share" data-copied={state === "copied" || undefined}>
         <span>
-          <ShareIcon /> {state === "copied" ? texte.wip.kopiert : texte.wip.teilen}
+          <ShareIcon /> {state === "copied" ? texte.stash.kopiert : texte.stash.teilen}
         </span>
       </button>
-      <span role="status" className="sr-only">{state === "copied" ? texte.wip.kopiert : ""}</span>
+      <span role="status" className="sr-only">{state === "copied" ? texte.stash.kopiert : ""}</span>
       {state === "manual" ? (
         <label className="block w-full text-sm text-muted">
-          {texte.wip.manuell}
+          {texte.stash.manuell}
           <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} autoFocus className="field mt-1 font-mono text-sm" />
         </label>
       ) : null}
