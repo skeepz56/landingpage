@@ -5,15 +5,20 @@ import { Waveform, formatTime } from "@/components/waveform";
 import { CopyLinkButton, ShareButton } from "@/components/share-button";
 import { BackIcon, DownloadIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, VolumeIcon } from "@/components/icons";
 import { texte } from "@/content/texte";
-import { decodeAudio } from "@/lib/waveform";
 import { ReactHint } from "@/components/now-playing";
-import { audioUrl, usePlayer } from "@/components/player-provider";
-import type { WaveformData, WipTrack } from "@/lib/types";
+import { audioUrl, playerTime, usePlayer, usePlayerTime } from "@/components/player-provider";
+import type { WipTrack } from "@/lib/types";
 
 const SKIP = 10;
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "short", year: "numeric", timeZone: "Europe/Berlin" });
+
+/** Verstrichene Zeit; nur diese Zeile rendert pro Frame. */
+function Elapsed({ live }: { live: boolean }) {
+  const time = usePlayerTime();
+  return <span>{formatTime(live ? time : 0)}</span>;
+}
 
 /** Ein Player mit großer Waveform; bei mehreren Tracks darunter die Playlist. */
 export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseite: Name steht darüber, alles größer. */ solo?: boolean }) {
@@ -21,7 +26,6 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
   const { cue, adopt, register, started } = player;
   const controlsRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState(tracks[0].slug);
-  const [decoded, setDecoded] = useState<Record<string, WaveformData>>({});
 
   // Läuft ein Track dieser Seite, zeigt der Player ihn; sonst den zuletzt gewählten.
   const live = tracks.find((t) => t.slug === player.track?.slug);
@@ -31,9 +35,9 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
   const playing = active && player.playing;
   const loading = active && player.loading;
   const failed = active && player.failed;
-  const current = active ? player.current : 0;
   const duration = active ? player.duration : (track.duration ?? 0);
-  const waveform = track.waveform ?? decoded[track.slug];
+  // Ohne gespeicherte Waveform bleibt es bei der Zeitachse (kein Laden der ganzen Datei im Browser).
+  const waveform = track.waveform;
   const { level } = player;
   const isList = tracks.length > 1;
 
@@ -62,20 +66,6 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
   useEffect(() => {
     if (!started) cue(tracks, track.slug);
   }, [started, cue, tracks, track.slug]);
-
-  // Ältere Uploads ohne gespeicherte Waveform einmalig im Browser analysieren.
-  useEffect(() => {
-    if (track.waveform || decoded[track.slug]) return;
-    const abort = new AbortController();
-    fetch(audioUrl(track.slug), { signal: abort.signal })
-      .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(String(res.status)))))
-      .then(decodeAudio)
-      .then(({ waveform: data }) => setDecoded((all) => ({ ...all, [track.slug]: data })))
-      .catch(() => {
-        /* Ohne Analyse bleibt die Zeitachse bedienbar. */
-      });
-    return () => abort.abort();
-  }, [track.slug, track.waveform, decoded]);
 
   function select(next: number, andPlay: boolean) {
     const target = tracks[next];
@@ -118,9 +108,9 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
         </div>
 
         <div className="mt-6">
-          <Waveform tall={solo} data={waveform} current={current} duration={duration} onSeek={seek} label={`${track.title}: Position`} />
+          <Waveform tall={solo} data={waveform} live={active} duration={duration} onSeek={seek} label={`${track.title}: Position`} />
           <div className="mt-1 flex justify-between font-mono text-xs tabular-nums text-muted">
-            <span>{formatTime(current)}</span>
+            <Elapsed live={active} />
             <span>{formatTime(duration)}</span>
           </div>
         </div>
@@ -132,13 +122,13 @@ export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseit
                 <PrevIcon className="size-5" />
               </button>
             ) : null}
-            <button type="button" className="ctl" aria-label={`${SKIP} Sekunden zurück`} onClick={() => seek(current - SKIP)}>
+            <button type="button" className="ctl" aria-label={`${SKIP} Sekunden zurück`} onClick={() => seek(playerTime.get() - SKIP)}>
               <BackIcon className="size-5" />
             </button>
             <button type="button" className={solo ? "ctl-main ctl-solo" : "ctl-main"} aria-label={playing ? "Pause" : "Abspielen"} aria-busy={loading} onClick={toggle}>
               {playing ? <PauseIcon className={solo ? "size-9" : "size-6"} /> : <PlayIcon className={solo ? "ml-1 size-9" : "ml-0.5 size-6"} />}
             </button>
-            <button type="button" className="ctl" aria-label={`${SKIP} Sekunden vor`} onClick={() => seek(current + SKIP)}>
+            <button type="button" className="ctl" aria-label={`${SKIP} Sekunden vor`} onClick={() => seek(playerTime.get() + SKIP)}>
               <ForwardIcon className="size-5" />
             </button>
             {isList ? (

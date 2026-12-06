@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { usePlayer } from "@/components/player-provider";
+import { usePlayer, usePlayerTime } from "@/components/player-provider";
 import { formatTime } from "@/components/waveform";
 import { BackIcon, CloseIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon } from "@/components/icons";
 import { texte } from "@/content/texte";
@@ -12,7 +12,8 @@ const SKIP = 10;
 
 /** Schwebt unten, sobald ein Track läuft und die Steuerung seines großen Players nicht im Bild ist. */
 export function MiniPlayer() {
-  const { track, queue, index, started, isShown, playing, failed, current, duration, toggle, seek, step, close } = usePlayer();
+  const { track, queue, index, started, isShown, playing, failed, duration, toggle, seek, step, close } = usePlayer();
+  const current = usePlayerTime();
   const video = useVideo();
   // Nie eine Leiste über ein laufendes Video legen.
   if (!started || isShown || !track || video?.playing) return null;

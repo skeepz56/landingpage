@@ -5,7 +5,7 @@ import { ViewTransition, useEffect, useLayoutEffect, useRef, useState } from "re
 import { reactive } from "@/lib/reactive";
 import { bpm } from "@/content/bpm";
 import { playback, useVideo } from "@/lib/playback";
-import { WIP_PLAY_EVENT, usePlayer } from "@/components/player-provider";
+import { WIP_PLAY_EVENT, usePlayerActions } from "@/components/player-provider";
 import { PlayIcon } from "@/components/icons";
 
 interface Props {
@@ -27,7 +27,7 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes }: Pro
   const [noHiRes, setNoHiRes] = useState(false);
   const alive = useRef(true);
   const frame = useRef<HTMLIFrameElement>(null);
-  const { pause } = usePlayer();
+  const { pause } = usePlayerActions();
   const loaded = !hidden && video?.id === videoId;
 
   // Verlässt man die Seite (oder filtert die Karte weg), endet das Video.
