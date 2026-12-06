@@ -1,3 +1,5 @@
+import type { Stat } from "@/lib/stats-marks";
+
 /** Fertiger Beat, der auf YouTube liegt. Nur verifizierbare Felder. */
 export interface Beat {
   /** interne ID (= YouTube videoId) */
@@ -37,6 +39,13 @@ export interface WipTrack {
   waveform?: WaveformData;
   /** Gesetzt auf /s/<token>: Audio und Download laufen über den persönlichen Link. */
   shareToken?: string;
+}
+
+/** Antwort von GET /api/ids/stats. */
+export interface OwnerStats {
+  connected: boolean;
+  tracks: Record<string, Stat>;
+  shares: Record<string, Stat>;
 }
 
 /** Angaben für die Verwaltung; geht nur an den angemeldeten Besitzer (ohne Waveform). */

@@ -5,7 +5,8 @@ import { CopyLinkButton } from "@/components/share-button";
 import { texte } from "@/content/texte";
 import { errorKind, ownerFetch } from "@/lib/owner-api";
 import { NOTES_MAX, TITLE_MAX } from "@/lib/wip-format";
-import type { OwnerTrack } from "@/lib/types";
+import { TrackLinks, StatLine } from "@/components/track-links";
+import type { OwnerStats, OwnerTrack } from "@/lib/types";
 
 const t = texte.verwaltung;
 
@@ -21,9 +22,10 @@ interface Props {
   tracks: OwnerTrack[] | null;
   setTracks: Dispatch<SetStateAction<OwnerTrack[] | null>>;
   requirePassword: () => string | null;
+  stats: OwnerStats | null;
 }
 
-export function TrackManager({ tracks, setTracks, requirePassword }: Props) {
+export function TrackManager({ tracks, setTracks, requirePassword, stats }: Props) {
   const [announcement, setAnnouncement] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -43,6 +45,7 @@ export function TrackManager({ tracks, setTracks, requirePassword }: Props) {
             <TrackItem
               key={track.slug}
               track={track}
+              stats={stats}
               requirePassword={requirePassword}
               announce={setAnnouncement}
               onSaved={(next) => setTracks((all) => all?.map((x) => (x.slug === next.slug ? next : x)) ?? all)}
@@ -62,12 +65,14 @@ export function TrackManager({ tracks, setTracks, requirePassword }: Props) {
 
 function TrackItem({
   track,
+  stats,
   requirePassword,
   announce,
   onSaved,
   onDeleted,
 }: {
   track: OwnerTrack;
+  stats: OwnerStats | null;
   requirePassword: () => string | null;
   announce: (text: string) => void;
   onSaved: (track: OwnerTrack) => void;
@@ -108,6 +113,7 @@ function TrackItem({
         notes: String(data.get("notes")),
         download: data.get("download") === "on",
         listed: data.get("listed") === "on",
+        openLink: data.get("openLink") === "on",
       });
       const body = (await res.json()) as { track: OwnerTrack };
       onSaved(body.track);
@@ -155,6 +161,10 @@ function TrackItem({
           <p className="mt-1 text-sm">
             <span className={track.listed ? "text-muted" : "font-semibold text-accent-3"}>{track.listed ? t.inPlaylist : t.nurLink}</span>
             {track.download ? <span className="text-muted"> · {t.mitDownload}</span> : null}
+            {track.openLink ? null : <span className="font-semibold text-accent-3"> · {t.gesperrt}</span>}
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            <StatLine stats={stats} stat={stats?.tracks[track.slug]} />
           </p>
         </div>
         <CopyLinkButton path={path} title={track.title} />
@@ -182,7 +192,12 @@ function TrackItem({
               <input name="listed" type="checkbox" defaultChecked={track.listed} className="size-5" />
               {texte.upload.sichtbar}
             </label>
+            <label className="flex min-h-11 items-center gap-3">
+              <input name="openLink" type="checkbox" defaultChecked={track.openLink} className="size-5" />
+              {t.offenerLink}
+            </label>
           </div>
+          <p className="text-sm text-muted">{t.offenerLinkHinweis}</p>
           <div className="flex flex-wrap gap-3">
             <button type="submit" disabled={busy} className="btn btn-sm btn-lime">{t.speichern}</button>
             <button type="button" disabled={busy} className="btn btn-sm btn-ghost" onClick={close}>{t.abbrechen}</button>
@@ -211,6 +226,7 @@ function TrackItem({
         </div>
       )}
       {error ? <p role="alert" className="mt-3 text-danger">{error}</p> : null}
+      {mode === "view" ? <TrackLinks track={track} stats={stats} requirePassword={requirePassword} announce={announce} /> : null}
     </li>
   );
 }

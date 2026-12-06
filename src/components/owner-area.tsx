@@ -5,7 +5,7 @@ import { BulkUpload } from "@/components/bulk-upload";
 import { TrackManager } from "@/components/track-manager";
 import { texte } from "@/content/texte";
 import { errorKind, ownerFetch } from "@/lib/owner-api";
-import type { OwnerTrack } from "@/lib/types";
+import type { OwnerStats, OwnerTrack } from "@/lib/types";
 
 const t = texte.verwaltung;
 
@@ -13,6 +13,7 @@ const t = texte.verwaltung;
 export function OwnerArea() {
   const [password, setPassword] = useState("");
   const [tracks, setTracks] = useState<OwnerTrack[] | null>(null);
+  const [stats, setStats] = useState<OwnerStats | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -27,6 +28,10 @@ export function OwnerArea() {
       const res = await ownerFetch("/api/ids/tracks", secret);
       const body = (await res.json()) as { tracks: OwnerTrack[] };
       if (id === request.current) setTracks(body.tracks);
+      // Zahlen sind Beiwerk: schlägt das fehl, bleibt die Liste benutzbar.
+      const statsRes = await ownerFetch("/api/ids/stats", secret).catch(() => null);
+      const next = statsRes ? ((await statsRes.json().catch(() => null)) as OwnerStats | null) : null;
+      if (id === request.current) setStats(next);
     } catch (err) {
       if (id !== request.current) return;
       const kind = errorKind(err);
@@ -80,7 +85,7 @@ export function OwnerArea() {
         }}
       />
 
-      <TrackManager tracks={tracks} setTracks={setTracks} requirePassword={requirePassword} />
+      <TrackManager tracks={tracks} setTracks={setTracks} stats={stats} requirePassword={requirePassword} />
     </div>
   );
 }
