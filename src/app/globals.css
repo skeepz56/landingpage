@@ -87,12 +87,13 @@ body {
     var(--color-bg);
 }
 
-/* Filmkorn über der ganzen Seite */
+/* Filmkorn nur auf dem Hintergrund (über dem Lichtfeld, unter dem Inhalt). Liegt es über
+   YouTube-Videos, zeichnet Chromium beim Scrollen graue Rauschblöcke. */
 body::after {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: -1;
   pointer-events: none;
   opacity: 0.16;
   background-image: url("/grain.png"); /* vorgerenderte, nahtlose Kachel (220 px) */
