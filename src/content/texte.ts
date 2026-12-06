@@ -68,6 +68,13 @@ export const texte = {
     stashFehler: "Der Stash ist gerade nicht erreichbar. Versuch es später nochmal.",
   },
 
+  /** Karte „Gerade dran“ im Hero-Bereich (Pflege im Upload-Bereich) */
+  jetzt: {
+    titel: "Gerade dran",
+    bpm: "BPM",
+    snippet: "Snippet hören",
+  },
+
   beats: {
     titel: "Alle Beats",
     intro: "Alles, was ich auf YouTube droppe.",
@@ -127,6 +134,18 @@ export const texte = {
     versionAktuell: "aktuell",
     versionWaehlen: "Version abspielen",
     versionGespielt: "läuft",
+    status: { idee: "Idee", arbeit: "In Arbeit", mix: "Im Mix", fertig: "Fertig", released: "Veröffentlicht" },
+    statusFilter: "Nach Status filtern",
+    statusAlle: "Alle",
+    statusLeer: "Kein Track mit diesem Status.",
+    zumBeat: "Zum Beat auf YouTube",
+    fruehVersion: "Frühe Version im Stash hören",
+    lyricsCredits: "Lyrics & Credits",
+    lyrics: "Lyrics",
+    credits: "Credits",
+    kapitel: "Kapitel",
+    kapitelSpringen: "Springe zu",
+    miniWelle: "Verlauf",
   },
 
   /** Persönliche Links (/s/<token>) */
@@ -146,6 +165,8 @@ export const texte = {
     name: "Mini-Player",
     zumTrack: "Zum Track im Stash",
     schliessen: "Player schließen",
+    aufklappen: "Player aufklappen",
+    einklappen: "Player einklappen",
     fehler: "Der Track lässt sich gerade nicht abspielen.",
   },
 
@@ -234,6 +255,20 @@ export const texte = {
     loeschenFolge: "Audio und Angaben werden entfernt. Das lässt sich nicht rückgängig machen.",
     loeschenJa: "Ja, endgültig löschen",
     geloescht: "Gelöscht",
+    statusFeld: "Status",
+    videoId: "YouTube-ID des fertigen Beats (11 Zeichen, bei „Veröffentlicht“)",
+    lyrics: "Lyrics (optional, höchstens 5000 Zeichen)",
+    credits: "Credits (eine Zeile je Eintrag, „Rolle: Name“, höchstens 10)",
+    marker: "Marker (eine Zeile je Marker, „1:24 Drop“, höchstens 20)",
+    jetztTitel: "Gerade dran",
+    jetztHinweis: "Kurzer Status für die Startseite. Erscheint dort als kleine Karte mit Datum.",
+    jetztText: "Woran arbeitest du? (höchstens 120 Zeichen)",
+    jetztBpm: "BPM (optional)",
+    jetztTrack: "Snippet aus dem Stash (optional)",
+    jetztKein: "Kein Snippet",
+    jetztAusblenden: "Auf der Startseite ausblenden",
+    jetztSpeichern: "Status speichern",
+    jetztGespeichert: "Status gespeichert",
     versionen: "Versionen",
     versionenHinweis: "Eine neue Version wird sofort die aktuelle; Hörer sehen sie im Player und können ältere Versionen weiter anhören.",
     versionAktuell: "Aktuell",
@@ -261,6 +296,9 @@ export const texte = {
       speicher: "Das hat nicht geklappt. Bitte erneut versuchen.",
       fehlt: "Diesen Track gibt es nicht mehr. Lade die Liste neu.",
       angaben: "Angaben ungültig. Titel und Notiz prüfen.",
+      credits: "Credits ungültig: je Zeile „Rolle: Name“, höchstens 10 Zeilen.",
+      marker: "Marker ungültig: je Zeile „1:24 Name“ (Minuten:Sekunden), höchstens 20 Zeilen.",
+      videoId: "Die YouTube-ID hat genau 11 Zeichen (Buchstaben, Ziffern, - und _).",
       versionKonflikt: "Das geht nicht: die aktuelle und die letzte Version lassen sich nicht löschen.",
       linkAngaben: "Angaben ungültig. Name (höchstens 60 Zeichen) und Ablaufdatum (in der Zukunft) prüfen.",
     },
@@ -283,6 +321,8 @@ export const texte = {
   },
 
   fusszeile: {
+    rss: "RSS",
+    rssTitel: "skeepz: neue Beats und Tracks (RSS)",
     hinweis: "Mein Hobbyprojekt, nicht kommerziell. Die Rechte an der Musik liegen bei den jeweiligen Rechteinhabern.",
   },
 
