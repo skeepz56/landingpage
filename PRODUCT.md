@@ -1,10 +1,15 @@
 # PRODUCT.md — skeepz / Beatspage
 
-Stand: 2026-12-05 · Arbeitstitel: **Beatspage** · Anzeigename: **skeepz**
+Stand: 2026-12-06 · Arbeitstitel: **Beatspage** · Anzeigename: **skeepz**
+
+## Fokus (ab 2026-12-06)
+Der Schwerpunkt der Seite ist der **Stash**: privates Teilen eigener, noch nicht fertiger Tracks (hochladen, Link/Tape an Leute
+schicken, die hören rein und geben Feedback). Die YouTube-Beats bleiben als Archiv und werden nur gepflegt; viele neue
+YouTube-Uploads sind nicht geplant. Neue Features und Ideen drehen sich vorrangig um den Stash (siehe docs/DECISIONS/ADR-0002-fokus-stash.md).
 
 ## Produkt / Angebot
-Persönliche **Beat-Portfolio-Website** (kein Beatstars-Klon): fertige Beats hörbar,
-unfertige Work-in-Progress-Tracks über direkten Link teilbar.
+Persönliche **Stash-Seite** zum privaten Teilen unfertiger Tracks (kein Beatstars-Klon), dazu ein Archiv der fertigen
+YouTube-Beats (hörbar, nur gepflegt).
 Privates Hobbyprojekt, ausdrücklich nicht kommerziell: keine Anfragen, keine Lizenzvermarktung.
 
 ## Zielgruppen / Jobs
@@ -12,8 +17,8 @@ Privates Hobbyprojekt, ausdrücklich nicht kommerziell: keine Anfragen, keine Li
 - **Fans:** hören, Kanal entdecken.
 
 ## Kern-Tasks
-1. Beat hören (Start + /beats + /beats/[slug]); Radio (zufällige Beats am Stück).
-2. WIP-Track hören + Link teilen (/stash, /stash/wip/[slug]).
+1. WIP-Track hochladen, Link/Tape teilen, hören und Feedback geben (/stash, /stash/wip/[slug], /s/<token>, /t/<id>).
+2. Beat aus dem Archiv hören (Start + /beats + /beats/[slug]); Radio (zufällige Beats am Stück).
 3. Zum YouTube-Kanal wechseln.
 
 ## Weitere Bereiche

@@ -47,6 +47,7 @@ schwere Typo, leuchtende Ränder um große Wörter, harte Kanten. Eigenständig,
   grau im Ruhezustand, bei Hover/Fokus/aktiv im Wärmeverlauf.
 - Schalter „Effekte“ in der Kopfzeile friert alle Dauerbewegung ein (localStorage `skeepz:effekte`).
 - Über einem laufenden YouTube-iframe liegt nie Korn, Filter oder Overlay.
+- Video-Lautstärke: eigene Leiste (`video-volume.tsx`, Stumm-Knopf + Regler) unter dem iframe, nie darüber, nur solange das Video geladen ist; gleiche Lautstärke wie der Stash-Player (`skeepz:wip-volume`), `useVideoBridge` gleicht sie per postMessage mit YouTube ab. Auf iOS nur der Stumm-Knopf. M nur mit Fokus in der Leiste.
 - Es läuft immer nur eine Quelle (ein Video, ein WIP-Track oder der A/B-Vergleich; ein Start beendet den anderen).
 
 ## Katalog, Radio, Visualizer, Rückblick
