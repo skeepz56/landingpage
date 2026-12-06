@@ -12,7 +12,7 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="site-bar">
-        <Link href="/" className="flex min-h-11 items-center">
+        <Link href="/" className="brand-link flex min-h-11 items-center">
           <span className="brand">{siteConfig.name}</span>
         </Link>
         <nav aria-label="Hauptnavigation">

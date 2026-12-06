@@ -143,10 +143,12 @@ body::after {
   position: sticky;
   top: 0;
   z-index: 50;
+  min-height: 3.85rem;
   padding: 0.6rem 0.6rem 0;
   pointer-events: none;
 }
 .site-bar {
+  position: relative;
   pointer-events: auto;
   display: flex;
   align-items: center;
@@ -169,22 +171,76 @@ body::after {
     0 12px 32px rgb(0 0 0 / 0.5);
   transform: translateZ(0);
 }
+/* Dunkle Schicht, die beim Scrollen eingeblendet wird (Verläufe lassen sich nicht überblenden, Deckkraft schon) */
+.site-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgb(10 8 12 / 0.7);
+  opacity: 0;
+  pointer-events: none;
+}
+/* Ab ca. 80 px Scroll: Leiste wird kompakter und dunkler. Ohne Unterstützung bleibt sie statisch.
+   Die Kopfzeile hat eine feste Mindesthöhe, der Inhalt springt dabei nicht. */
+@keyframes bar-compact {
+  to {
+    min-height: 2.9rem;
+    padding-block: 0.05rem;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.18),
+      inset 0 0 0 1px rgb(255 255 255 / 0.06),
+      0 8px 22px rgb(0 0 0 / 0.65);
+  }
+}
+@keyframes bar-dark {
+  to { opacity: 1; }
+}
+@supports (animation-timeline: scroll()) {
+  .site-bar {
+    animation: bar-compact linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 80px;
+  }
+  .site-bar::before {
+    animation: bar-dark linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 80px;
+  }
+}
+[data-still] .site-bar,
+[data-still] .site-bar::before { animation: none; }
 @media (min-width: 40rem) {
   .site-bar { gap: 1.25rem; padding-left: 1.4rem; min-width: 30rem; }
 }
-/* Wortmarke ohne Rahmen, mit dezentem Thermal-Schein */
+/* Wortmarke ohne Rahmen, mit dezentem Thermal-Schein. Bei Hover/Fokus heizt sie kurz auf (--heat 0 bis 1)
+   und kühlt über ca. 600 ms wieder ab. */
+@property --heat {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
 .brand {
-  --glow: calc(1 + var(--beat, 0) * 0.5);
+  --glow: calc(1 + var(--beat, 0) * 0.5 + var(--heat) * 1.3);
+  --tone: calc(var(--hue, 0) + 243 - var(--heat) * 190);
+  display: inline-block;
   font-family: var(--font-display);
   font-size: 1rem;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: var(--color-ink);
+  color: color-mix(in oklab, var(--color-ink), var(--color-accent-3) calc(var(--heat) * 60%));
   text-shadow:
-    0 0 1px hsl(calc(var(--hue, 0) + 243) 100% 92%),
-    0 0 calc(7px * var(--glow)) hsl(calc(var(--hue, 0) + 243) 100% 78% / 0.75),
-    0 0 calc(18px * var(--glow)) hsl(calc(var(--hue, 0) + 250) 85% 62% / 0.55);
+    0 0 1px hsl(var(--tone) 100% 92%),
+    0 0 calc(7px * var(--glow)) hsl(var(--tone) 100% 78% / 0.75),
+    0 0 calc(18px * var(--glow)) hsl(calc(var(--tone) + 7) 85% 62% / 0.55);
+  transition: --heat 600ms var(--ease-out);
 }
+.brand-link:is(:hover, :focus-visible) .brand {
+  --heat: 1;
+  transition-duration: 120ms;
+}
+[data-still] .brand { transition: none; }
 .nav-link {
   position: relative;
   display: flex;
@@ -799,16 +855,41 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
 
 .ctl-solo { width: 6rem; height: 6rem; }
 
+/* Seitenwechsel als Wärme-Wipe (ca. 300 ms): die alte Seite kühlt von unten nach oben aus (Maske, heller),
+   die neue glüht aus Schwarz auf. Kopfzeile und Mini-Leiste bleiben stehen (eigene Gruppe), Cover und Name
+   wandern weiter per Morph (eigene Gruppen, sie sind nicht Teil des Root-Bildes). */
+@keyframes heat-out {
+  from { mask-position: 0 100%; filter: brightness(1); }
+  to { mask-position: 0 0; filter: brightness(1.8) saturate(1.4); }
+}
+@keyframes glow-up {
+  from { filter: brightness(0); }
+  to { filter: brightness(1); }
+}
+::view-transition-old(root) {
+  animation: heat-out 300ms cubic-bezier(0.4, 0, 0.7, 1) both;
+  mask-image: linear-gradient(to bottom, transparent 0 33%, #000 66% 100%);
+  mask-size: 100% 300%;
+  mask-repeat: no-repeat;
+}
+::view-transition-new(root) {
+  animation: glow-up 240ms var(--ease-out) 60ms both;
+}
+
 /* Cover-Morph zwischen Karte und Detailseite */
 .site-header { view-transition-name: site-header; }
+.mini-player { view-transition-name: mini-player; }
 ::view-transition { pointer-events: none; }
 ::view-transition-group(.morph) {
   animation-duration: 550ms;
   animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
-::view-transition-group(site-header) { animation: none; z-index: 100; }
-::view-transition-old(site-header) { display: none; }
-::view-transition-new(site-header) { animation: none; }
+::view-transition-group(site-header),
+::view-transition-group(mini-player) { animation: none; z-index: 100; }
+::view-transition-old(site-header),
+::view-transition-old(mini-player) { display: none; }
+::view-transition-new(site-header),
+::view-transition-new(mini-player) { animation: none; }
 html[data-still]::view-transition-group(*),
 html[data-still]::view-transition-old(*),
 html[data-still]::view-transition-new(*) { animation-duration: 0s !important; }
