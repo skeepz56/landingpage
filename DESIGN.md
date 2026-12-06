@@ -8,7 +8,7 @@ schwere Typo, leuchtende Ränder um große Wörter, harte Kanten. Eigenständig,
 - Farben als Tokens in `src/app/globals.css`: bg, surface, ink, muted, periwinkle, lime, peach, ice.
 - Schriften: Dela Gothic One (Display, Knöpfe), Schibsted Grotesk (Text), JetBrains Mono (Zeiten, Daten).
 - `.thermal` (dunkler Kern, violetter Halo) nur für Seitentitel (auch 404 und Name eines geteilten WIP-Tracks),
-  Hero-Titel und Fußzeilen-Name; dazu „Noch leer“ im leeren Stash als eisblaue Variante (`.thermal-ice`, kalte flache Wellenlinie darunter).
+  Hero-Titel, Fußzeilen-Name, die großen Jahreszahlen auf `/story` und `/wrapped/[jahr]` sowie den Titel im Visualizer; dazu „Noch leer“ im leeren Stash als eisblaue Variante (`.thermal-ice`, kalte flache Wellenlinie darunter).
 - Abschnitte der Startseite unterscheiden sich: Tape-Bänder als Trenner (nur an dieser einen Stelle; daneben nur als Mini-Tape, s. u.),
   „Stash“ groß in Peach.
 - Beat-Cover bleiben unverfärbt: kein Wärmebild- oder Farbfilter.
@@ -49,6 +49,18 @@ schwere Typo, leuchtende Ränder um große Wörter, harte Kanten. Eigenständig,
 - Über einem laufenden YouTube-iframe liegt nie Korn, Filter oder Overlay.
 - Es läuft immer nur eine Quelle (ein Video oder ein WIP-Track).
 
+## Katalog, Radio, Visualizer, Rückblick
+- Tempo, Tonart und Stimmungen stehen dezent in Mono (`BeatFacts`), nur wenn gepflegt. Filter-Auswahlen zeigen nur Werte, die vorkommen.
+- Radio: `radio.ts` hält die gemischte Reihenfolge; die Leiste `.radio-bar` (Stil wie die Mini-Leiste) enthält das Embed neben „Nächster“ und „Stopp“,
+  nie darüber. Ein Radio-Beat gehört der Leiste: seine Karte zeigt nur das Cover (`playback` kennt `radio`). Startet ein WIP-Track oder ein Klick auf
+  eine Karte, endet das Radio.
+- Visualizer (`/visualizer`, noindex): zweite `LightField`-Instanz (`stage`) füllt die Bühne und liest `--beat`/`--hue` vom globalen Lichtfeld; der
+  Ring (`wave-ring.tsx`, Canvas) folgt `--beat` (WIP: Balken aus der gespeicherten Waveform an der Position; YouTube: ruhige Form, Atmen im Beat). Bei reduzierter
+  Bewegung oder „Effekte“ aus einmal gezeichnet. Das YouTube-Video liegt in der Ecke neben den Knöpfen, nie unter einem Overlay. Vollbild nur per Knopf.
+- Rückblick: Scroll-Snap-Folien mit `proximity` (nie `mandatory`), große Zahlen in den Akzentfarben; nur echte Daten, fehlende Folien entfallen.
+- Kopfzeile: unter 26 rem entfällt „Start“ (die Wortmarke führt nach Hause), damit Story/About Platz haben.
+- Kürzel `/` fokussiert die Suche auf `/beats` (gleiche Regeln wie `?`, J, L: nicht beim Tippen, abschaltbar).
+
 ## Tastatur und Ton
 - Seiten-Kürzel (WCAG 2.1.4, abschaltbar im Dialog und per Footer-Knopf „Kürzel“, localStorage `skeepz:kuerzel`): `?` öffnet die
   Kürzel-Übersicht (native `<dialog>`, Esc, Tab-Falle, kein Weichzeichner, nie über einem laufenden Video), J/L springen auf der
@@ -60,7 +72,7 @@ schwere Typo, leuchtende Ränder um große Wörter, harte Kanten. Eigenständig,
 ## React-Modus
 Schalter in der Kopfzeile; geht beim ersten Abspielen an, außer er wurde schon bewusst aus- oder
 eingeschaltet. Nie dunkler als im Ruhezustand. Der Puls (`--beat` 0–1, `--hue`) wird beim WIP-Track aus der gespeicherten Waveform (Bassband) an `audio.currentTime` abgeleitet, nicht live analysiert: `reactive.ts` nutzt bewusst kein `createMediaElementSource`, damit iOS bei gesperrtem Bildschirm weiterspielt. Ohne gespeicherte Waveform kein Puls.
-YouTube gibt keinen Ton heraus: dort pulsiert die Seite im Tempo aus `src/content/bpm.ts`,
+YouTube gibt keinen Ton heraus: dort pulsiert die Seite im Tempo aus den Beat-Angaben (`site/beat-meta.json`, Rückfall `src/content/bpm.ts`),
 ohne Eintrag nur langsames, weiches Schwellen. Kein Stroboskop;
 bei `prefers-reduced-motion` nur Farbwechsel, kein Pulsieren.
 

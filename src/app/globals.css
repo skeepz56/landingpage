@@ -321,6 +321,8 @@ body::after {
   .brand { font-size: 0.85rem; }
   .nav-link { padding: 0 0.4rem; font-size: 0.72rem; letter-spacing: 0.03em; }
   .nav-divider { margin-left: 0.1rem; padding-left: 0.5rem; }
+  /* „Start“ entfällt: die Wortmarke führt auch nach Hause, so bleibt Platz für Story und About */
+  .nav-start { display: none; }
 }
 /* React: kleiner runder Icon-Schalter, bewusst anders als die Links */
 .reactive-toggle {
