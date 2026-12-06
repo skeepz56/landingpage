@@ -10,7 +10,8 @@ import { StatusLabel } from "@/components/status-label";
 import { Equalizer } from "@/components/equalizer";
 import { texte } from "@/content/texte";
 import { ReactHint } from "@/components/now-playing";
-import { audioDownloadUrl, playerTime, usePlayer, usePlayerTime } from "@/components/player-provider";
+import { audioDownloadUrl, fileUrl, playerTime, usePlayer, usePlayerTime } from "@/components/player-provider";
+import { formatBytes } from "@/lib/wip-format";
 import type { WipTrack } from "@/lib/types";
 
 const SKIP = 10;
@@ -258,6 +259,22 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
             </a>
           ) : null}
         </div>
+
+        {solo && track.files?.length ? (
+          <div className="mt-4 border-t border-line pt-2">
+            <h3 className="flex min-h-11 items-center text-lg">{texte.dateien.hoererTitel}</h3>
+            <ul aria-label={texte.dateien.hoererLabel} className="space-y-1">
+              {track.files.map((f) => (
+                <li key={f.name}>
+                  <a href={fileUrl(track.slug, f.name, track.shareToken, track.tapeId)} download className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-1 text-accent-2 underline">
+                    <DownloadIcon /> <span className="break-all font-mono text-sm">{f.name}</span>
+                    <span className="font-mono text-xs text-muted">{formatBytes(f.sizeBytes)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
 
         {track.versions && track.versions.length > 1 ? (
           <details className="mt-4 border-t border-line pt-2">

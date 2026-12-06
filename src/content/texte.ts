@@ -169,6 +169,36 @@ export const texte = {
   /** Text in den automatisch erzeugten Vorschaubildern (Link-Vorschau) */
   og: { stempel: "UNRELEASED", beat: "BEAT" },
 
+  /** Anhänge eines Tracks (Downloads) */
+  dateien: {
+    titel: "Downloads",
+    hinweis: "Zusätzliche Dateien zum Track (WAV-Master, MP3, Stems-ZIP; WAV, MP3, FLAC, AIFF oder ZIP, bis 500 MB, höchstens 10). Hörer sehen nur freigegebene Dateien. Neue Dateien sind zunächst nicht freigegeben.",
+    keine: "Noch keine Dateien.",
+    neu: "Datei hochladen",
+    datei: "Datei (bis 500 MB)",
+    hochladen: "Datei hochladen",
+    laedt: "Lädt hoch…",
+    speichert: "Speichern…",
+    fortschritt: "Upload-Fortschritt",
+    hochgeladen: "Datei hochgeladen",
+    freigegeben: "Freigegeben",
+    nichtFreigegeben: "Nicht freigegeben",
+    freigeben: "Freigabe",
+    loeschen: "Datei löschen",
+    loeschenFolge: "Die Datei wird entfernt. Das lässt sich nicht rückgängig machen.",
+    loeschenJa: "Ja, Datei löschen",
+    geloescht: "Datei gelöscht",
+    fehler: {
+      angaben: "Das hat nicht geklappt: Name, Endung oder Anzahl prüfen.",
+      leer: "Ungültige Datei: sie ist leer.",
+      format: "Ungültige Datei: nur WAV, MP3, FLAC, AIFF oder ZIP.",
+      zuGross: "Ungültige Datei: größer als 500 MB.",
+      zuViele: "Es sind höchstens 10 Dateien je Track möglich.",
+    },
+    hoererTitel: "Downloads",
+    hoererLabel: "Dateien zum Herunterladen",
+  },
+
   /** Persönliche Tapes (/t/<id>) und ihre Verwaltung */
   tape: {
     stempel: "FÜR DICH",

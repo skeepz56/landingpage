@@ -2,7 +2,7 @@ import { revalidateTag } from "next/cache";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { isOwner, unauthorized } from "@/lib/owner-auth";
 import { readWipMeta, saveWipMeta, saveWipVersion, toOwnerTrack } from "@/lib/ids-storage";
-import { AUDIO_TYPES, MAX_UPLOAD_BYTES, MAX_VERSION, VERSION_NOTE_MAX, isSlug, parseVersionPath, type WipFormat } from "@/lib/wip-format";
+import { AUDIO_TYPES, FILES_MAX, FILE_MAX_BYTES, FILE_TYPES, MAX_UPLOAD_BYTES, MAX_VERSION, VERSION_NOTE_MAX, isSlug, parseFilePath, parseVersionPath, type WipFormat } from "@/lib/wip-format";
 import { parseFields } from "@/lib/wip-input";
 import type { WaveformData } from "@/lib/types";
 
@@ -19,6 +19,14 @@ export async function POST(req: Request) {
       request: req,
       token: process.env.BLOB_READ_WRITE_TOKEN,
       onBeforeGenerateToken: async (pathname) => {
+        // Anhänge: ids/wip/<slug>/files/<name> (strenger Name, erlaubte Endung, höchstens 500 MB, Track muss existieren).
+        const file = parseFilePath(pathname);
+        if (file) {
+          const meta = await readWipMeta(file.slug);
+          if (!meta) throw new Error("Track fehlt.");
+          if (meta.files.length >= FILES_MAX && !meta.files.some((f) => f.name === file.name)) throw new Error("Zu viele Anhänge.");
+          return { allowedContentTypes: [FILE_TYPES[file.ext]], maximumSizeInBytes: FILE_MAX_BYTES, addRandomSuffix: false, allowOverwrite: true };
+        }
         // Erlaubt sind nur ids/wip/<slug>/audio.<ext> (erste Version) und ids/wip/<slug>/v<n>/audio.<ext> (n >= 2).
         const parsed = parseVersionPath(pathname);
         if (!parsed) throw new Error("Ungültiger Pfad.");

@@ -162,3 +162,77 @@ export function markersFromText(text: string): Marker[] | null {
   });
   return parseMarkers(out);
 }
+
+/**
+ * Anhänge eines Tracks (Master, Stems-ZIP …) liegen unter ids/wip/<slug>/files/<name>.
+ * Namen sind streng: ASCII, keine Pfadtrenner, keine "..", nur diese Endungen.
+ */
+export const FILE_MAX_BYTES = 500 * 1024 * 1024;
+export const FILES_MAX = 10;
+export const FILE_NAME_MAX = 100;
+export const FILE_TYPES = {
+  wav: "audio/wav",
+  mp3: "audio/mpeg",
+  flac: "audio/flac",
+  aiff: "audio/aiff",
+  zip: "application/zip",
+} as const;
+export type FileExt = keyof typeof FILE_TYPES;
+
+const FILE_ALIASES: Record<string, FileExt> = { wave: "wav", aif: "aiff" };
+const FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+export const fileExtOf = (name: string): FileExt | null => {
+  const ext = name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
+  return Object.hasOwn(FILE_TYPES, ext) ? (ext as FileExt) : null;
+};
+
+/** Gültiger gespeicherter Dateiname (exakt, ohne Umformen). */
+export function isFileName(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length <= FILE_NAME_MAX &&
+    FILE_NAME.test(value) &&
+    !value.includes("..") &&
+    /\.(wav|mp3|flac|aiff|zip)$/.test(value)
+  );
+}
+
+/**
+ * Macht aus einem Dateinamen des Browsers einen sicheren: Umlaute ersetzt, Sonderzeichen zu "_", Endung klein.
+ * null, wenn die Endung nicht erlaubt ist oder nichts übrig bleibt.
+ */
+export function sanitizeFileName(original: string): string | null {
+  const base = original.split(/[\\/]/).pop() ?? "";
+  const dot = base.lastIndexOf(".");
+  if (dot < 1) return null;
+  const rawExt = base.slice(dot + 1).toLowerCase();
+  const ext = Object.hasOwn(FILE_TYPES, rawExt) ? (rawExt as FileExt) : FILE_ALIASES[rawExt];
+  if (!ext) return null;
+  const stem = base
+    .slice(0, dot)
+    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/Ä/g, "Ae").replace(/Ö/g, "Oe").replace(/Ü/g, "Ue").replace(/ß/g, "ss")
+    .replace(/[^A-Za-z0-9._-]+/g, "_")
+    .replace(/\.{2,}/g, ".")
+    .replace(/^[^A-Za-z0-9]+/, "")
+    .slice(0, FILE_NAME_MAX - ext.length - 1);
+  const name = `${stem.replace(/[._-]+$/, "")}.${ext}`;
+  return stem.replace(/[._-]+$/, "") && isFileName(name) ? name : null;
+}
+
+export const filePathFor = (slug: string, name: string) => `${WIP_PREFIX}/${slug}/files/${name}`;
+
+/** Slug und Name aus einem Upload-Pfad für Anhänge; null, wenn er nicht exakt dem Schema entspricht. */
+export function parseFilePath(pathname: string): { slug: string; name: string; ext: FileExt } | null {
+  const m = pathname.match(/^ids\/wip\/([^/]+)\/files\/([^/]+)$/);
+  if (!m || !isSlug(m[1]) || !isFileName(m[2])) return null;
+  const ext = fileExtOf(m[2]);
+  return ext ? { slug: m[1], name: m[2], ext } : null;
+}
+
+/** Größe für die Anzeige, z. B. "12,4 MB". */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1).replace(".", ",")} MB`;
+  return `${(bytes / 1024 ** 3).toFixed(2).replace(".", ",")} GB`;
+}

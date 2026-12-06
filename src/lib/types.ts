@@ -70,6 +70,8 @@ export interface WipTrack {
   audioVersion?: number;
   /** Alle Versionen, nur auf Einzelseiten (mit Waveform je Version). */
   versions?: WipVersionInfo[];
+  /** Freigegebene Anhänge (nur auf Einzelseiten) */
+  files?: { name: string; sizeBytes: number }[];
   /** Gesetzt auf /s/<token>: Audio und Download laufen über den persönlichen Link. */
   shareToken?: string;
   /** Gesetzt auf /t/<id>: Audio läuft über den Tape (nie Download). */
@@ -94,7 +96,15 @@ export interface OwnerVersion {
   sizeBytes?: number;
 }
 
-export interface OwnerTrack extends Omit<WipTrack, "waveform" | "version" | "versionCount" | "audioVersion" | "versions" | "spark" | "credits" | "markers"> {
+export interface OwnerFile {
+  name: string;
+  sizeBytes: number;
+  downloadable: boolean;
+}
+
+export interface OwnerTrack extends Omit<WipTrack, "waveform" | "version" | "versionCount" | "audioVersion" | "versions" | "spark" | "credits" | "markers" | "files"> {
+  /** Alle Anhänge, auch nicht freigegebene */
+  files: OwnerFile[];
   credits: Credit[];
   markers: Marker[];
   /** Alle Versionen, älteste zuerst; ohne Waveform und Pfade */

@@ -10,12 +10,24 @@ export async function uploadAudioFile(opts: {
   secret: string;
   onProgress?: (percent: number) => void;
 }): Promise<void> {
-  const { path, file, format, secret, onProgress } = opts;
+  const { format, ...rest } = opts;
+  return uploadBlobFile({ ...rest, contentType: AUDIO_TYPES[format] });
+}
+
+/** Wie uploadAudioFile für beliebige erlaubte Pfade (z. B. Anhänge unter ids/wip/<id>/files/). */
+export async function uploadBlobFile(opts: {
+  path: string;
+  file: File;
+  contentType: string;
+  secret: string;
+  onProgress?: (percent: number) => void;
+}): Promise<void> {
+  const { path, file, contentType, secret, onProgress } = opts;
   try {
     await upload(path, file, {
       access: "private",
       handleUploadUrl: "/api/ids/upload",
-      contentType: AUDIO_TYPES[format],
+      contentType,
       headers: authHeaders(secret),
       multipart: file.size > 8 * 1024 * 1024,
       onUploadProgress: ({ percentage }) => onProgress?.(Math.round(percentage)),

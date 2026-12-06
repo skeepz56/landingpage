@@ -46,6 +46,12 @@ export const audioUrl = (slug: string, k?: string, v?: number, t?: string) => {
 
 export const audioDownloadUrl = (slug: string, k?: string, v?: number) => `${audioUrl(slug, k, v)}${k || v ? "&" : "?"}download=1`;
 
+/** Download-Adresse eines freigegebenen Anhangs; `k` (persönlicher Link) oder `t` (Tape) belegen den Zugang, wenn der offene Link aus ist. */
+export const fileUrl = (slug: string, name: string, k?: string, t?: string) => {
+  const query = [k && `k=${k}`, t && `t=${t}`].filter(Boolean).join("&");
+  return `/stash/wip/${slug}/files/${encodeURIComponent(name)}${query ? `?${query}` : ""}`;
+};
+
 /** Adresse der Track-Seite: persönlicher Link, Tape oder offene Adresse. */
 export const trackPath = (t: { slug: string; shareToken?: string; tapeId?: string }) =>
   t.shareToken ? `/s/${t.shareToken}` : t.tapeId ? `/t/${t.tapeId}` : `/stash/wip/${t.slug}`;
