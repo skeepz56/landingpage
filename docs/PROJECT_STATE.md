@@ -60,7 +60,14 @@ Stand: 2026-12-06
   Kürzel-Übersicht (`?`) mit Abschalter (WCAG 2.1.4), Klick-Töne als Opt-in. Regeln in `DESIGN.md`. Noch nicht auf echtem Handy/Safari geprüft
   (View-Transition-Maske, `animation-timeline`).
 
+- Branch `feat/katalog-paket-g`: Mini-Waveform-Sparkline in der Stash-Playlist, Waveform-Entwicklung (500 ms), Playhead-Glow und Thermal-Hover-Zeit,
+  Mini-Player einzeilig auf Mobil (Tippen/Wischen/Knopf) und eigener Wärme-Fortschrittsregler, kalter Leerzustand im Stash, Karte „Gerade dran“
+  (`site/now.json`, `/api/ids/now`), Status je Track mit Filter-Chips und Beat-Verknüpfung (`/beats/[slug]`-Hinweis), Lyrics, Credits, Marker (Kapitel),
+  RSS `/feed.xml`. Daten und Routen: docs/IDS_UPLOAD.md. Noch nicht auf echtem Handy/Safari und nicht gegen den echten Blob-Speicher geprüft
+  (lokal ohne Blob-Token: Build, Tests, Feed und 401 bei `PUT /api/ids/now` geprüft).
+
 ## Offen
+- [ ] Paket G auf dem Vorschau-Deployment prüfen: Mini-Player mobil (Tippen, Wischen, Fokus), Waveform-Entwicklung und Playhead-Glow, Statusfilter, Marker/Lyrics, „Gerade dran“, `/feed.xml` mit echten Stash-Tracks
 - [ ] Paket F auf dem Vorschau-Deployment prüfen: Wärme-Wipe (Chrome/Safari), Wischen auf Touch, Klick-Töne (iOS braucht Nutzergeste), Kürzel-Dialog mit Screenreader
 - [ ] iOS: Hintergrundaudio bei gesperrtem Bildschirm auf echtem iPhone prüfen; Waveform-Worker und Beat-Cache (`site/beats-cache.json`) auf dem Vorschau-Deployment prüfen
 - [ ] Versionen auf dem Vorschau-Deployment testen (Bestandstrack: v1 spielt, neue Version hochladen, aktuell setzen, löschen)

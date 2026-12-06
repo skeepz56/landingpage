@@ -8,7 +8,7 @@ schwere Typo, leuchtende Ränder um große Wörter, harte Kanten. Eigenständig,
 - Farben als Tokens in `src/app/globals.css`: bg, surface, ink, muted, periwinkle, lime, peach, ice.
 - Schriften: Dela Gothic One (Display, Knöpfe), Schibsted Grotesk (Text), JetBrains Mono (Zeiten, Daten).
 - `.thermal` (dunkler Kern, violetter Halo) nur für Seitentitel (auch 404 und Name eines geteilten WIP-Tracks),
-  Hero-Titel und Fußzeilen-Name.
+  Hero-Titel und Fußzeilen-Name; dazu „Noch leer“ im leeren Stash als eisblaue Variante (`.thermal-ice`, kalte flache Wellenlinie darunter).
 - Abschnitte der Startseite unterscheiden sich: Tape-Bänder als Trenner (nur an dieser einen Stelle; daneben nur als Mini-Tape, s. u.),
   „Stash“ groß in Peach.
 - Beat-Cover bleiben unverfärbt: kein Wärmebild- oder Farbfilter.
@@ -40,6 +40,11 @@ schwere Typo, leuchtende Ränder um große Wörter, harte Kanten. Eigenständig,
 - Startseite oben: Titel als Wärmekamera (`hero-title.tsx`); ohne JavaScript/Canvas steht die Leuchtschrift.
 - Beat-Karten: Thermal-Foil (Kippen, Glanz, Schein bei Zeiger/Fokus), nie während das Video geladen ist.
 - Cover und Name wandern per View Transition zur Detailseite (Links mit `prefetch`; Zurück-Taste ohne Animation).
+- Waveform: beim ersten Zeichnen (neue Daten) wächst die Hüllkurve in ~500 ms aus der Mittellinie; der Playhead leuchtet (Canvas
+  `shadowBlur` nur dort) und skaliert im React-Modus leicht mit `--beat`; Hover-Zeit im Thermal-Stil (`.wave-time`). Alles aus bei
+  reduzierter Bewegung und „Effekte“ aus (`effects.still()`). Marker sind kleine Ticks, die klickbare Kapitelliste steht darunter.
+- Stash-Playlist: Mini-Waveform (`Spark`, 60 Punkte, serverseitig aus der Waveform heruntergerechnet) rechts neben dem Titel,
+  grau im Ruhezustand, bei Hover/Fokus/aktiv im Wärmeverlauf.
 - Schalter „Effekte“ in der Kopfzeile friert alle Dauerbewegung ein (localStorage `skeepz:effekte`).
 - Über einem laufenden YouTube-iframe liegt nie Korn, Filter oder Overlay.
 - Es läuft immer nur eine Quelle (ein Video oder ein WIP-Track).
@@ -65,7 +70,12 @@ innen ein ruhiger Kern; Dynamik gespreizt, leise Stellen bleiben sichtbar. Gespi
 Wärmebild-Verlauf. Klick/Ziehen springt, Pfeile ±5 s, Bild auf/ab ±15 s, K/Leertaste Play, M Mute –
 nur mit Fokus im Player (`.player`) oder in der Mini-Leiste (`.mini-player`), nicht seitenweit (WCAG 2.1.4).
 Ohne gespeicherte Waveform zeigt der Player nur Zeitachse; es wird nie die ganze Datei im Browser analysiert.
-Mini-Leiste: Regler mit 44 px Trefferfläche, Seite bekommt `scroll-padding-bottom`, solange sie sichtbar ist.
+Mini-Leiste: Regler mit 44 px Trefferfläche, Seite bekommt `scroll-padding-bottom`, solange sie sichtbar ist. Der Fortschritt ist
+ein eigener Regler (`.seek-range`, gespielter Teil im Wärmeverlauf), die Lautstärke bleibt `.volume-range`. Unter 640 px ist die Leiste im
+Ruhezustand einzeilig (Titel, Play, Schließen, Wärme-Fortschrittsstreifen); Tippen auf den Titel klappt auf, Wischen nach unten oder der
+Einklappen-Knopf (Alternative zur Geste, WCAG 2.5.1) schließt; der Platzhalter passt seine Höhe an.
+Stash-Tracks haben einen Status (Label in Playlist und Player, Filter-Chips auf `/stash?status=…`), optional Marker (Kapitel),
+Lyrics und Credits (aufklappbar unter dem Einzelplayer).
 Playlist darunter, nächster Track läuft automatisch.
 
 ## Zugänglichkeit

@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { siteConfig } from "@/config/site";
 import { texte } from "@/content/texte";
 import { buildFeed, type FeedItem } from "@/lib/feed";
@@ -9,6 +10,8 @@ const LIMIT = 20;
 
 /** RSS: neueste Beats (Detailseiten) und öffentliche Stash-Tracks (sichtbar und mit offenem Link). */
 export async function GET() {
+  // Nie beim Build einbacken: ohne Speicherzugriff zur Bauzeit würde der Stash-Teil fehlen.
+  await connection();
   const items: FeedItem[] = [];
 
   const beats = await getBeats().catch(() => []);
