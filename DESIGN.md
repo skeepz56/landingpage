@@ -47,7 +47,7 @@ schwere Typo, leuchtende Ränder um große Wörter, harte Kanten. Eigenständig,
   grau im Ruhezustand, bei Hover/Fokus/aktiv im Wärmeverlauf.
 - Schalter „Effekte“ in der Kopfzeile friert alle Dauerbewegung ein (localStorage `skeepz:effekte`).
 - Über einem laufenden YouTube-iframe liegt nie Korn, Filter oder Overlay.
-- Es läuft immer nur eine Quelle (ein Video oder ein WIP-Track).
+- Es läuft immer nur eine Quelle (ein Video, ein WIP-Track oder der A/B-Vergleich; ein Start beendet den anderen).
 
 ## Katalog, Radio, Visualizer, Rückblick
 - Tempo, Tonart und Stimmungen stehen dezent in Mono (`BeatFacts`), nur wenn gepflegt. Filter-Auswahlen zeigen nur Werte, die vorkommen.
@@ -89,6 +89,7 @@ Einklappen-Knopf (Alternative zur Geste, WCAG 2.5.1) schließt; der Platzhalter 
 Stash-Tracks haben einen Status (Label in Playlist und Player, Filter-Chips auf `/stash?status=…`), optional Marker (Kapitel),
 Lyrics und Credits (aufklappbar unter dem Einzelplayer).
 Playlist darunter, nächster Track läuft automatisch.
+A/B-Vergleich (Einzelseite, ab zwei Versionen): zwei `<audio>`-Elemente statt Web Audio, Tasten A/B nur mit Fokus im Player. Tapes (`/t/<id>`) nutzen den Playlist-Player im Stash-Look (Peach, `data-zone="stash"`).
 
 ## Zugänglichkeit
 Ziel WCAG 2.2 AA: sichtbarer Fokus, Ziele ab 44 px, `prefers-reduced-motion`, 320 px ohne Querscrollen.
