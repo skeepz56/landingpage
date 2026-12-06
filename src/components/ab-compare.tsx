@@ -8,6 +8,7 @@ import { texte } from "@/content/texte";
 import { AB_FADE_MS, fadeVolumes, loudnessGains, needsResync, type AbSide } from "@/lib/ab";
 import { sendListen } from "@/lib/listen-client";
 import { playback } from "@/lib/playback";
+import { volumeWorks } from "@/lib/volume-support";
 import type { WipTrack } from "@/lib/types";
 
 const t = texte.ab;
@@ -16,17 +17,6 @@ const LABEL: Record<AbSide, string> = { a: "A", b: "B" };
 
 /** Nur der eigene Start löst WIP_PLAY_EVENT aus; fremde Starts (großer Player, Mini-Leiste) beenden den Vergleich. */
 let ownStart = false;
-
-/** Unterstützt dieses Gerät `volume`? (iOS ignoriert es: dort schaltet nur `muted`, ohne Überblendung und ohne Lautheitsangleichung.) */
-function volumeWorks(): boolean {
-  try {
-    const probe = new Audio();
-    probe.volume = 0.5;
-    return probe.volume === 0.5;
-  } catch {
-    return false;
-  }
-}
 
 const versionLabel = (v: { n: number; note?: string }) => `v${v.n}${v.note ? ` · ${v.note.length > 40 ? `${v.note.slice(0, 39)}…` : v.note}` : ""}`;
 

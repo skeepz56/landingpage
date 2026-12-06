@@ -6,6 +6,7 @@ import { reactive } from "@/lib/reactive";
 import { playback, useEverStarted, useVideo } from "@/lib/playback";
 import { YOUTUBE_ORIGIN as ORIGIN, useVideoBridge } from "@/components/use-video-bridge";
 import { PlayIcon } from "@/components/icons";
+import { VideoVolume } from "@/components/video-volume";
 
 interface Props {
   videoId: string;
@@ -58,6 +59,7 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes, hero,
   useVideoBridge(frame, videoId, loaded, given);
 
   return (
+    <>
     <ViewTransition name={`beat-cover-${videoId}`} share="morph" default="none">
       <div
         className="relative aspect-video w-full overflow-hidden rounded-md bg-surface bg-cover bg-center"
@@ -105,5 +107,7 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes, hero,
         )}
       </div>
     </ViewTransition>
+    {loaded ? <VideoVolume className="mt-1" /> : null}
+    </>
   );
 }

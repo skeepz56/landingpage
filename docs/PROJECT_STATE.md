@@ -3,6 +3,15 @@
 Stand: 2026-12-06
 
 ## Aktuell
+- Fokus-Entscheidung (2026-12-06, ADR-0002): Der Stash ist der Schwerpunkt, die YouTube-Beats bleiben Archiv und werden nur gepflegt.
+  PRODUCT.md, AGENTS.md und DESIGN.md angepasst.
+- Branch `feat/video-lautstaerke`: eigene Lautstärke-Leiste (`src/components/video-volume.tsx`) unter YouTube-Embeds, weil YouTubes Regler im iframe
+  beim Verlassen zuklappt. Sie erscheint unter dem Video (Beat-Karten, Detailseite, Startseite, Visualizer über `YouTubeEmbed`, Radio-Leiste), nie darüber,
+  und nutzt dieselbe Lautstärke wie der Stash-Player (`skeepz:wip-volume`). `useVideoBridge` sendet setVolume/mute/unMute, sobald der Player antwortet und bei jeder
+  Änderung; meldet YouTube einen anderen Wert (eigener Regler), wird der gemeinsame Zustand nachgeführt (Echo-Schutz: Toleranz 1 %, 800 ms Sperre nach dem Senden).
+  M schaltet stumm, nur mit Fokus in der Leiste und nur bei aktiven Kürzeln. iOS: `volume` ist dort nicht setzbar, daher nur Stumm-Knopf
+  (`volumeWorks()` jetzt in `src/lib/volume-support.ts`, auch vom A/B-Vergleich genutzt). Geprüft: lint, tsc, vitest (neu: `video-volume.test.ts`), build,
+  `/`, `/beats`, `/stash` liefern 200. Nicht in einem echten Browser getestet (Rückmeldung von YouTube, iOS).
 - Live-Stand (vorher nur als CLI-Deployment) ist im Repo.
 - Branch `feat/live-stand-und-relaunch`: YouTube-Auto-Import, neuer WIP-Player und Playlist,
   Uploads über 4,5 MB, Range-Streaming, Redesign.

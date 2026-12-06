@@ -18,7 +18,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Projekt
 
-- **Zweck:** Beat-Portfolio mit YouTube-Import und Stash-Player (siehe README).
+- **Zweck:** Stash zum privaten Teilen unfertiger Tracks, dazu Beat-Archiv mit YouTube-Import (siehe README).
+- **Fokus:** Stash (privates Teilen unfertiger Tracks). Feature-Ideen zuerst dort; YouTube-Beats nur Pflege. Siehe PRODUCT.md und ADR-0002.
 - **Stack:** Next.js 16.5 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS 4.
 - **Package Manager:** npm.
 - **Hosting:** Vercel Hobby, Quelle: persönliches GitHub-Repo.
