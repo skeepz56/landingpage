@@ -440,6 +440,31 @@ export const texte = {
     zuYoutube: "YouTube-Kanal",
   },
 
+  /** „Demnächst“: Karte auf der Startseite und Pflege im Upload-Bereich */
+  demnaechst: {
+    titel: "Demnächst",
+    countdown: "Noch",
+    jetztDraussen: "Jetzt draußen",
+    snippet: "Snippet hören",
+    weitere: "Außerdem geplant",
+    editor: {
+      titel: "Demnächst",
+      hinweis: "Angekündigte Releases mit Countdown auf der Startseite (höchstens 10). Nach dem Termin ersetzt ein Link zum Beat den Countdown, sofern ein Beat mit gleichem Namen existiert, sonst verschwindet der Eintrag.",
+      name: "Name des Beats (höchstens 60 Zeichen)",
+      datum: "Termin",
+      track: "Snippet aus dem Stash (optional)",
+      kein: "Kein Snippet",
+      entfernen: "Entfernen",
+      hinzufuegen: "Eintrag hinzufügen",
+      speichern: "Demnächst speichern",
+      gespeichert: "Demnächst gespeichert",
+      leer: "Noch nichts geplant.",
+      zuViele: "Höchstens 10 Einträge.",
+      fehlerAngaben: "Angaben ungültig: Name (höchstens 60 Zeichen) und Termin prüfen.",
+      eintrag: "Eintrag",
+    },
+  },
+
   /** Seite für Adressen, die es nicht gibt */
   fehler: {
     titel: "Da ist was schiefgelaufen",

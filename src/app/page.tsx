@@ -12,6 +12,7 @@ import { HeroTitle } from "@/components/hero-title";
 import { Tapes } from "@/components/tapes";
 import { NowCard } from "@/components/now-card";
 import { StatsBand } from "@/components/stats-band";
+import { UpcomingCard } from "@/components/upcoming-card";
 import { RadioButton } from "@/components/radio";
 import { LiveCard } from "@/components/live-card";
 import { NowPlaying, VideoEqualizer } from "@/components/now-playing";
@@ -52,6 +53,9 @@ export default async function Home() {
             </div>
             <Suspense fallback={null}>
               <NowCard step={3} />
+            </Suspense>
+            <Suspense fallback={null}>
+              <UpcomingCard beats={beats} step={4} />
             </Suspense>
           </div>
 

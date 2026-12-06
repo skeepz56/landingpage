@@ -4,10 +4,12 @@ import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { BulkUpload } from "@/components/bulk-upload";
 import { NowEditor } from "@/components/now-editor";
+import { UpcomingEditor } from "@/components/upcoming-editor";
 import { TrackManager } from "@/components/track-manager";
 import { texte } from "@/content/texte";
 import { errorKind, ownerFetch } from "@/lib/owner-api";
 import type { Now } from "@/lib/now-input";
+import type { Upcoming } from "@/lib/upcoming";
 import type { OwnerStats, OwnerTrack } from "@/lib/types";
 
 const t = texte.verwaltung;
@@ -18,6 +20,7 @@ export function OwnerArea() {
   const [tracks, setTracks] = useState<OwnerTrack[] | null>(null);
   const [stats, setStats] = useState<OwnerStats | null>(null);
   const [now, setNow] = useState<Now | null>(null);
+  const [upcoming, setUpcoming] = useState<Upcoming | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -39,6 +42,9 @@ export function OwnerArea() {
       const nowRes = await ownerFetch("/api/ids/now", secret).catch(() => null);
       const nowBody = nowRes ? ((await nowRes.json().catch(() => null)) as { now: Now | null } | null) : null;
       if (id === request.current) setNow(nowBody?.now ?? null);
+      const upRes = await ownerFetch("/api/ids/upcoming", secret).catch(() => null);
+      const upBody = upRes ? ((await upRes.json().catch(() => null)) as { upcoming: Upcoming | null } | null) : null;
+      if (id === request.current) setUpcoming(upBody?.upcoming ?? null);
     } catch (err) {
       if (id !== request.current) return;
       const kind = errorKind(err);
@@ -90,6 +96,8 @@ export function OwnerArea() {
       </p>
 
       {tracks ? <NowEditor now={now} tracks={tracks} requirePassword={requirePassword} onSaved={setNow} /> : null}
+
+      {tracks ? <UpcomingEditor upcoming={upcoming} tracks={tracks} requirePassword={requirePassword} onSaved={setUpcoming} /> : null}
 
       <BulkUpload
         password={password}
