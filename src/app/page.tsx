@@ -1,6 +1,6 @@
 import { texte } from "@/content/texte";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type CSSProperties } from "react";
 import { connection } from "next/server";
 import { listPublicWip, toPublicTrack } from "@/lib/ids-storage";
 import { getBeats } from "@/lib/youtube";
@@ -21,6 +21,8 @@ const shell = "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8";
 const heading = "text-[clamp(2rem,6vw,3.8rem)]";
 /** Gleichmäßiger vertikaler Rhythmus zwischen den Sektionen. */
 const rhythm = "py-14 sm:py-20";
+/** Gestaffeltes Hero-Intro: je 60 ms später (siehe .intro in globals.css). */
+const intro = (step: number) => ({ "--i": step }) as CSSProperties;
 
 export default async function Home() {
   const beats = await getBeats();
@@ -33,10 +35,10 @@ export default async function Home() {
         <HeroTitle lines={[texte.start.titelZeile1, texte.start.titelZeile2]} />
         <div className={`${shell} grid items-center gap-8 mt-8 pb-14 sm:mt-12 sm:pb-20 lg:mt-16 lg:grid-cols-[minmax(0,24rem)_minmax(0,29rem)] lg:justify-center lg:gap-14`}>
           <div className="min-w-0">
-            <p className="max-w-md text-lg text-pretty text-muted">
+            <p className="intro max-w-md text-lg text-pretty text-muted" style={intro(0)}>
               {texte.start.intro}
             </p>
-            <div className="mt-5 flex flex-wrap gap-3">
+            <div className="intro mt-5 flex flex-wrap gap-3" style={intro(1)}>
               <Link href="/beats" className="btn btn-lime">
                 {texte.start.knopfBeats} ({beats.length})
               </Link>
@@ -47,8 +49,8 @@ export default async function Home() {
           </div>
 
           {newest ? (
-            <LiveCard videoId={newest.youtubeId} className="hero-beat halo panel min-w-0 p-2.5 sm:p-3">
-              <YouTubeEmbed videoId={newest.youtubeId} title={newest.title} thumbnail={newest.thumbnail} priority />
+            <LiveCard videoId={newest.youtubeId} className="hero-beat intro halo panel min-w-0 p-2.5 sm:p-3" style={intro(2)}>
+              <YouTubeEmbed videoId={newest.youtubeId} title={newest.title} thumbnail={newest.thumbnail} priority hero />
               <div className="flex items-end justify-between gap-4 px-1 pt-3">
                 <div className="min-w-0">
                   <h2 className="break-words text-3xl">
@@ -68,7 +70,7 @@ export default async function Home() {
 
       <section aria-labelledby="beats-heading" className={`${shell} ${rhythm}`}>
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-10">
-          <h2 id="beats-heading" className={heading}>
+          <h2 id="beats-heading" className={`${heading} heat-in`}>
             {texte.start.ueberschriftBeats}
           </h2>
           <Link href="/beats" className="btn btn-ghost">
@@ -89,7 +91,7 @@ export default async function Home() {
         <div className={`${shell} ${rhythm}`}>
           <div className="flex flex-wrap items-end justify-between gap-4 border-t-2 border-accent-3 pt-8">
             <div>
-              <h2 id="stash-heading" className={`${heading} text-accent-3`}>
+              <h2 id="stash-heading" className={`${heading} heat-in heat-in-peach text-accent-3`}>
                 {texte.start.ueberschriftStash}
               </h2>
               <p className="mt-3 max-w-md text-muted">{texte.start.textStash}</p>

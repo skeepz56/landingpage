@@ -1,6 +1,6 @@
 "use client";
 
-import type { PointerEvent, ReactNode } from "react";
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { effects } from "@/lib/effects";
 import { useVideo } from "@/lib/playback";
 
@@ -8,6 +8,7 @@ interface Props {
   videoId: string;
   foil?: boolean;
   className?: string;
+  style?: CSSProperties;
   children: ReactNode;
 }
 
@@ -15,7 +16,7 @@ interface Props {
  * Rahmen um ein Video: markiert "geladen" und "läuft". Mit `foil` kippt und glänzt er unter
  * dem Zeiger, aber nie, während sein Video geladen ist.
  */
-export function LiveCard({ videoId, foil, className = "", children }: Props) {
+export function LiveCard({ videoId, foil, className = "", style, children }: Props) {
   const video = useVideo();
   const loaded = video?.id === videoId;
 
@@ -43,6 +44,7 @@ export function LiveCard({ videoId, foil, className = "", children }: Props) {
   return (
     <div
       className={`${foil ? "foil" : ""} ${className}`}
+      style={style}
       data-loaded={loaded || undefined}
       data-playing={(loaded && video.playing) || undefined}
       onPointerMove={foil ? move : undefined}

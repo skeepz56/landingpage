@@ -4,7 +4,7 @@ import Image from "next/image";
 import { ViewTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { reactive } from "@/lib/reactive";
 import { bpm } from "@/content/bpm";
-import { playback, useVideo } from "@/lib/playback";
+import { playback, useEverStarted, useVideo } from "@/lib/playback";
 import { WIP_PLAY_EVENT, usePlayerActions } from "@/components/player-provider";
 import { PlayIcon } from "@/components/icons";
 
@@ -15,13 +15,16 @@ interface Props {
   priority?: boolean;
   /** Große Ansicht: zuerst das 1280er-Vorschaubild versuchen. */
   hiRes?: boolean;
+  /** Hero-Karte: Play-Badge atmet bis zum ersten Abspielen, bei Hover/Fokus wächst es mit Lime-Schein. */
+  hero?: boolean;
 }
 
 const ORIGIN = "https://www.youtube-nocookie.com";
 
 /** Click-to-play: das YouTube-iframe lädt erst nach Klick (youtube-nocookie). */
-export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes }: Props) {
+export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes, hero }: Props) {
   const video = useVideo();
+  const everStarted = useEverStarted();
   /** Seite liegt versteckt im Hintergrund (React Activity): dann nie ein iframe halten. */
   const [hidden, setHidden] = useState(false);
   /** Große Ansicht: 0 = maxres, 1 = sddefault, 2 = mitgeliefertes Bild. */
@@ -141,7 +144,7 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes }: Pro
               playback.start(videoId, title);
             }}
             aria-label={`${title} abspielen`}
-            className="group absolute inset-0 cursor-pointer focus-visible:-outline-offset-4"
+            className={`group absolute inset-0 cursor-pointer focus-visible:-outline-offset-4 ${hero ? "hero-play" : ""}`}
           >
             <Image
               src={cover}
@@ -154,7 +157,10 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes }: Pro
               sizes={hiRes ? "(max-width: 896px) 100vw, 896px" : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"}
               className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
             />
-            <span className="absolute bottom-3 left-3 grid size-12 place-items-center rounded-md bg-accent-2 text-bg">
+            <span
+              className={`absolute bottom-3 left-3 grid size-12 place-items-center rounded-md bg-accent-2 text-bg ${hero ? "play-badge" : ""}`}
+              data-breathe={hero && !everStarted ? "" : undefined}
+            >
               <PlayIcon className="ml-0.5 size-5" />
             </span>
           </button>

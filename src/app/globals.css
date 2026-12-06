@@ -733,6 +733,66 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
   .hero-beat { justify-self: start; }
 }
 
+/* Gestaffeltes Hero-Intro (Text, Knöpfe, Karte): je 60 ms später, nur Deckkraft und Versatz (kein CLS).
+   @starting-style greift beim ersten Rendern; bei reduzierter Bewegung und angehaltenen Effekten steht alles sofort. */
+.intro {
+  transition: opacity 420ms var(--ease-out), translate 420ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+@starting-style {
+  .intro { opacity: 0; translate: 0 0.75rem; }
+}
+[data-still] .intro { transition: none; }
+
+/* Play-Badge im Hero: atmet langsam bis zum ersten Abspielen; bei Hover/Fokus größer mit Lime-Schein */
+.play-badge { transition: scale 180ms var(--ease-out), box-shadow 180ms var(--ease-out); }
+.play-badge[data-breathe] { animation: badge-breathe 4s ease-in-out infinite; }
+@keyframes badge-breathe {
+  0%, 100% { scale: 1; box-shadow: 0 0 0 0 rgb(210 255 90 / 0); }
+  50% { scale: 1.06; box-shadow: 0 0 22px 2px rgb(210 255 90 / 0.4); }
+}
+.hero-play:is(:hover, :focus-visible) .play-badge {
+  animation: none;
+  scale: 1.08;
+  box-shadow: 0 0 26px 4px rgb(210 255 90 / 0.6);
+}
+[data-still] .play-badge { animation: none; }
+
+/* Sektionsüberschriften der Startseite heizen beim Reinscrollen auf (scrollgekoppelt, ohne Unterstützung statisch) */
+@keyframes heat-in {
+  from {
+    opacity: 0.35;
+    filter: brightness(1.7);
+    text-shadow: 0 0 30px rgb(168 166 255 / 0.9), 0 0 4px rgb(255 255 255 / 0.8);
+  }
+  to {
+    opacity: 1;
+    filter: brightness(1);
+    text-shadow: 0 0 0 transparent, 0 0 0 transparent;
+  }
+}
+@keyframes heat-in-peach {
+  from {
+    opacity: 0.35;
+    filter: brightness(1.7);
+    text-shadow: 0 0 30px rgb(255 168 122 / 0.9), 0 0 4px rgb(255 235 220 / 0.8);
+  }
+  to {
+    opacity: 1;
+    filter: brightness(1);
+    text-shadow: 0 0 0 transparent, 0 0 0 transparent;
+  }
+}
+@supports (animation-timeline: view()) {
+  .heat-in {
+    animation: heat-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 80%;
+  }
+  .heat-in-peach { animation-name: heat-in-peach; }
+}
+[data-still] .heat-in { animation: none; }
+
 /* Thermal-Foil-Karten: kippen und glänzen; die Cover selbst bleiben unverändert */
 .foil {
   --x: 50%;
