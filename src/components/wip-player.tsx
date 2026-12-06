@@ -5,6 +5,8 @@ import { Waveform, formatTime } from "@/components/waveform";
 import { CopyLinkButton, ShareButton } from "@/components/share-button";
 import Link from "next/link";
 import { ArrowIcon, BackIcon, DownloadIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, VolumeIcon } from "@/components/icons";
+import { Spark } from "@/components/spark";
+import { StatusLabel } from "@/components/status-label";
 import { Equalizer } from "@/components/equalizer";
 import { texte } from "@/content/texte";
 import { ReactHint } from "@/components/now-playing";
@@ -138,18 +140,37 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
           {solo ? null : (
             <h2 className="min-w-0 break-words text-2xl sm:text-4xl">{track.title}</h2>
           )}
-          <p className="font-mono text-xs text-muted">
-            {(track.versionCount ?? 1) > 1 ? `v${track.version} · ` : ""}
-            {track.format.toUpperCase()} · {formatDate(track.uploadedAt)}
+          <p className="flex flex-wrap items-center gap-x-2 font-mono text-xs text-muted">
+            <StatusLabel status={track.status} />
+            <span>
+              {(track.versionCount ?? 1) > 1 ? `v${track.version} · ` : ""}
+              {track.format.toUpperCase()} · {formatDate(track.uploadedAt)}
+            </span>
           </p>
         </div>
 
         <div className="mt-6">
-          <Waveform tall={solo} data={waveform} live={active} duration={duration} onSeek={seek} label={`${track.title}: Position`} />
+          <Waveform tall={solo} data={waveform} markers={track.markers} live={active} duration={duration} onSeek={seek} label={`${track.title}: Position`} />
           <div className="mt-1 flex justify-between font-mono text-xs tabular-nums text-muted">
             <Elapsed live={active} />
             <span>{formatTime(duration)}</span>
           </div>
+          {track.markers?.length ? (
+            <ol aria-label={texte.stash.kapitel} className="mt-2 flex flex-wrap gap-2">
+              {track.markers.map((m, i) => (
+                <li key={i}>
+                  <button
+                    type="button"
+                    className="foot-toggle"
+                    aria-label={`${texte.stash.kapitelSpringen} ${formatTime(m.t)}: ${m.label}`}
+                    onClick={() => seek(m.t)}
+                  >
+                    <span className="tabular-nums text-accent-2">{formatTime(m.t)}</span> {m.label}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          ) : null}
         </div>
 
         <div ref={controlsRef} className="mt-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 sm:justify-between">
@@ -221,6 +242,11 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
 
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
           {(solo && ended) || shared ? null : <ShareButton path={`/stash/wip/${track.slug}`} title={track.title} />}
+          {track.status === "released" && track.releasedVideoId ? (
+            <Link href={`/beats/v/${track.releasedVideoId}`} className="btn btn-ghost btn-sm">
+              {texte.stash.zumBeat} <ArrowIcon />
+            </Link>
+          ) : null}
           {track.download ? (
             <a href={audioDownloadUrl(track.slug, track.shareToken, track.audioVersion)} className="btn btn-ghost btn-sm">
               <DownloadIcon /> {texte.stash.download}
@@ -265,6 +291,31 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
             </ol>
           </details>
         ) : null}
+
+        {solo && (track.lyrics || track.credits?.length) ? (
+          <details className="mt-4 border-t border-line pt-2">
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold">{texte.stash.lyricsCredits}</summary>
+            {track.credits?.length ? (
+              <div className="mt-2">
+                <h3 className="text-lg">{texte.stash.credits}</h3>
+                <dl className="mt-2 space-y-1 text-sm">
+                  {track.credits.map((c, i) => (
+                    <div key={i} className="flex flex-wrap gap-x-3">
+                      <dt className="text-muted">{c.rolle}</dt>
+                      <dd className="break-words">{c.name}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ) : null}
+            {track.lyrics ? (
+              <div className="mt-4">
+                <h3 className="text-lg">{texte.stash.lyrics}</h3>
+                <p className="mt-2 max-w-prose whitespace-pre-line break-words text-muted">{track.lyrics}</p>
+              </div>
+            ) : null}
+          </details>
+        ) : null}
       </section>
 
       {isList ? (
@@ -289,8 +340,12 @@ export function WipPlayer({ tracks: given, solo }: { tracks: WipTrack[]; /** Ein
                       {(t.versionCount ?? 1) > 1 ? <span className="shrink-0 font-mono text-xs text-muted">v{t.version}</span> : null}
                       {isNew(t.uploadedAt) ? <span className="tape-note shrink-0">{texte.stash.neu}</span> : null}
                     </span>
-                    <span className="block font-mono text-xs text-muted">{formatDate(t.uploadedAt)}</span>
+                    <span className="mt-0.5 flex items-center gap-2 font-mono text-xs text-muted">
+                      {formatDate(t.uploadedAt)}
+                      <StatusLabel status={t.status} />
+                    </span>
                   </span>
+                  {t.spark ? <Spark values={t.spark} /> : null}
                   {t.duration ? <span className="font-mono text-sm tabular-nums text-muted">{formatTime(t.duration)}</span> : null}
                 </button>
                 <CopyLinkButton path={`/stash/wip/${t.slug}`} title={t.title} />

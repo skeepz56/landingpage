@@ -1,8 +1,17 @@
 import {
   AUDIO_TYPES,
+  DEFAULT_STATUS,
+  LYRICS_MAX,
   MAX_VERSION,
   VERSION_NOTE_MAX,
+  isStatus,
   isToken,
+  isVideoId,
+  readCredits,
+  readMarkers,
+  type Credit,
+  type Marker,
+  type WipStatus,
   parseVersionPath,
   versionPathFor,
   type WipFormat,
@@ -43,6 +52,13 @@ export interface WipMeta {
   /** Index der persönlichen Links, damit der Besitzer sie ohne list() sieht */
   shares: string[];
   versions: WipVersion[];
+  /** Arbeitsstand; fehlt er in meta.json, gilt "arbeit" */
+  status: WipStatus;
+  /** YouTube-ID des fertigen Beats (nur sinnvoll bei "released") */
+  releasedVideoId?: string;
+  lyrics?: string;
+  credits: Credit[];
+  markers: Marker[];
   /** n der aktuellen Version */
   current: number;
   /** Höchste je vergebene n, damit ein gelöschter Pfad nie wiederverwendet wird (Browser-Cache) */
@@ -133,6 +149,11 @@ export function parseMeta(slug: string, value: unknown): WipMeta | null {
     openLink: m.openLink !== false,
     shares: Array.isArray(m.shares) ? m.shares.filter(isToken) : [],
     notes: typeof m.notes === "string" ? m.notes : undefined,
+    status: isStatus(m.status) ? m.status : DEFAULT_STATUS,
+    releasedVideoId: isVideoId(m.releasedVideoId) ? m.releasedVideoId : undefined,
+    lyrics: typeof m.lyrics === "string" && m.lyrics.trim() ? m.lyrics.slice(0, LYRICS_MAX) : undefined,
+    credits: readCredits(m.credits),
+    markers: readMarkers(m.markers),
     versions,
     current,
     lastN: typeof m.lastN === "number" && Number.isInteger(m.lastN) ? Math.max(m.lastN, maxN) : maxN,
@@ -186,4 +207,19 @@ export function withVersionNote(meta: WipMeta, n: number, note: string): WipMeta
 export function withoutVersion(meta: WipMeta, n: number): WipMeta | null {
   if (n === meta.current || meta.versions.length < 2 || !meta.versions.some((v) => v.n === n)) return null;
   return mirror({ ...meta, versions: meta.versions.filter((v) => v.n !== n) });
+}
+
+/** Spark-Punkte je Track für die Playlist (Standard: 60), damit nicht die ganze Waveform in jede Zeile geht. */
+export function sparkline(waveform: WaveformData | undefined, points = 60): number[] | undefined {
+  const peak = waveform?.peak;
+  if (!peak?.length) return undefined;
+  const out: number[] = [];
+  for (let i = 0; i < points; i++) {
+    const start = Math.floor((i * peak.length) / points);
+    const end = Math.max(start + 1, Math.floor(((i + 1) * peak.length) / points));
+    let max = 0;
+    for (let j = start; j < end; j++) max = Math.max(max, peak[j] ?? 0);
+    out.push(max);
+  }
+  return out;
 }

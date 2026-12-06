@@ -39,6 +39,7 @@ ein Token aus, der Browser lädt direkt in den privaten Blob-Store (bis 200 MB),
 | `PATCH /api/ids/tracks/<id>` | `title`, `notes`, `download`, `listed`; `uploadedAt` und Waveform bleiben |
 | `DELETE /api/ids/tracks/<id>` | löscht Audio und `meta.json` |
 
+`PATCH` nimmt zusätzlich `status`, `releasedVideoId`, `lyrics`, `credits`, `markers` (siehe „Status, Lyrics, Credits, Marker“).
 Titel höchstens 200, Notiz höchstens 1000 Zeichen. Das Passwort wird nirgends im Browser gespeichert.
 
 **Wiedergabe:** `/stash/wip/<id>/audio` reicht Range-Anfragen durch. Download nur, wenn erlaubt.
@@ -86,6 +87,39 @@ die Waveform wird im Browser berechnet), „Zur aktuellen machen“ und „Lösc
 | `GET /api/ids/tracks` | je Track `versions` (ohne Waveform), `current`, `nextVersion` |
 
 Ändern gleichzeitig zwei Tabs dieselbe `meta.json`, gewinnt der letzte Schreibzugriff (wie bei den Links, nicht abgesichert).
+
+## Status, Lyrics, Credits, Marker
+
+Zusätzliche Felder in `meta.json`, alle optional und rückwärtskompatibel (fehlt ein Feld, gilt der Standard; keine Migration):
+
+| Feld | Bedeutung |
+| --- | --- |
+| `status` | `idee`, `arbeit` (Standard), `mix`, `fertig`, `released` |
+| `releasedVideoId` | 11-stellige YouTube-ID; bei `released` zeigt der Track „Zum Beat“ (`/beats/v/<id>`), und `/beats/<slug>` verweist auf die frühe Version, wenn der Track öffentlich ist (`listed` und `openLink`) |
+| `lyrics` | Text, höchstens 5000 Zeichen |
+| `credits` | `[{ rolle, name }]`, höchstens 10, je Feld höchstens 60 Zeichen |
+| `markers` | `[{ t, label }]`, höchstens 20, `t` in Sekunden (0 bis 86400), Label höchstens 40 Zeichen; wird nach `t` sortiert |
+
+Eingaben (`PATCH /api/ids/tracks/<id>`) werden streng geprüft (400 bei Fehlern, nie stilles Kürzen); leere Werte (`""`, `[]`) entfernen das Feld.
+Gespeichertes wird nachsichtig gelesen (Ungültiges fällt weg). Im Track-Manager: Credits eine Zeile je Eintrag „Rolle: Name“,
+Marker „1:24 Drop“. Lyrics und Credits gehen nur an Einzelseiten (nicht in die Playlist); Marker, Status und die 60-Punkte-Sparkline (`spark`, aus der Waveform
+berechnet, nicht gespeichert) gehen in jede Liste. Statusfilter auf `/stash` liegt in der Adresse (`?status=mix`).
+
+## Gerade dran
+
+Karte auf der Startseite im Hero-Bereich, gepflegt im Upload-Bereich („Gerade dran“). Privater Blob `site/now.json`:
+`{ text (höchstens 120 Zeichen), bpm? (40–300), slug? (Stash-Track als Snippet-Link, nur sichtbar, wenn der Track öffentlich ist), hidden, updatedAt }`.
+Lesen mit `"use cache"` und Tag `now` (`src/lib/now-storage.ts`), Speichern löscht den Tag. Ohne Eintrag oder bei `hidden` erscheint keine Karte.
+
+| Aufruf | Wirkung |
+| --- | --- |
+| `GET /api/ids/now` | aktueller Stand, immer frisch (nur Besitzer) |
+| `PUT /api/ids/now` | `{ text, bpm?, slug?, hidden? }` speichert (400 bei ungültigen Angaben) |
+
+## RSS
+
+`/feed.xml` (RSS 2.0): neueste Beats (Detailseiten) und öffentliche Stash-Tracks (`listed` und `openLink`), neueste zuerst, höchstens 40 Einträge,
+Cache-Header `s-maxage=3600`. Fällt der Speicher aus, enthält der Feed nur die Beats. `<link rel="alternate">` im Layout, Link im Footer.
 
 ## Persönliche Links
 

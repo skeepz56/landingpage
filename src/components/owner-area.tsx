@@ -2,9 +2,11 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { BulkUpload } from "@/components/bulk-upload";
+import { NowEditor } from "@/components/now-editor";
 import { TrackManager } from "@/components/track-manager";
 import { texte } from "@/content/texte";
 import { errorKind, ownerFetch } from "@/lib/owner-api";
+import type { Now } from "@/lib/now-input";
 import type { OwnerStats, OwnerTrack } from "@/lib/types";
 
 const t = texte.verwaltung;
@@ -14,6 +16,7 @@ export function OwnerArea() {
   const [password, setPassword] = useState("");
   const [tracks, setTracks] = useState<OwnerTrack[] | null>(null);
   const [stats, setStats] = useState<OwnerStats | null>(null);
+  const [now, setNow] = useState<Now | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -32,6 +35,9 @@ export function OwnerArea() {
       const statsRes = await ownerFetch("/api/ids/stats", secret).catch(() => null);
       const next = statsRes ? ((await statsRes.json().catch(() => null)) as OwnerStats | null) : null;
       if (id === request.current) setStats(next);
+      const nowRes = await ownerFetch("/api/ids/now", secret).catch(() => null);
+      const nowBody = nowRes ? ((await nowRes.json().catch(() => null)) as { now: Now | null } | null) : null;
+      if (id === request.current) setNow(nowBody?.now ?? null);
     } catch (err) {
       if (id !== request.current) return;
       const kind = errorKind(err);
@@ -75,6 +81,8 @@ export function OwnerArea() {
         </div>
         {error ? <p role="alert" className="mt-3 text-danger">{error}</p> : null}
       </form>
+
+      {tracks ? <NowEditor now={now} tracks={tracks} requirePassword={requirePassword} onSaved={setNow} /> : null}
 
       <BulkUpload
         password={password}

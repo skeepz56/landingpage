@@ -31,3 +31,5 @@ export const CheckIcon = (p: P) => <Icon {...p}><path {...stroke} d="m5 12.5 4.5
 export const CloseIcon = (p: P) => <Icon {...p}><path {...stroke} d="M6 6l12 12M18 6 6 18" /></Icon>;
 export const StarIcon = (p: P) => <Icon {...p}><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z" /></Icon>;
 export const ShareIcon = (p: P) => <Icon {...p}><path {...stroke} d="M5 12v7h14v-7M12 3v12M8 7l4-4 4 4" /></Icon>;
+export const ChevronDownIcon = (p: P) => <Icon {...p}><path {...stroke} d="m6 9 6 6 6-6" /></Icon>;
+export const RssIcon = (p: P) => <Icon {...p}><path {...stroke} d="M5 5a14 14 0 0 1 14 14M5 11a8 8 0 0 1 8 8" /><circle cx="6" cy="18" r="1.6" /></Icon>;

@@ -10,6 +10,7 @@ import { WipPlayer } from "@/components/wip-player";
 import { YouTubeEmbed } from "@/components/youtube-embed";
 import { HeroTitle } from "@/components/hero-title";
 import { Tapes } from "@/components/tapes";
+import { NowCard } from "@/components/now-card";
 import { LiveCard } from "@/components/live-card";
 import { NowPlaying, VideoEqualizer } from "@/components/now-playing";
 import { BeatNameLink } from "@/components/beat-name-link";
@@ -46,6 +47,9 @@ export default async function Home() {
                 {texte.start.knopfStash}
               </Link>
             </div>
+            <Suspense fallback={null}>
+              <NowCard step={3} />
+            </Suspense>
           </div>
 
           {newest ? (

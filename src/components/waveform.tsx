@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { usePlayerTime } from "@/components/player-provider";
+import { effects } from "@/lib/effects";
 import type { WaveformData } from "@/lib/types";
+import type { Marker } from "@/lib/wip-format";
 
 export function formatTime(seconds?: number): string {
   if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -41,11 +43,17 @@ interface Props {
   label: string;
   onSeek: (seconds: number) => void;
   tall?: boolean;
+  /** Kapitel-Marker: kleine Ticks an der Waveform (die klickbare Liste steht im Player). */
+  markers?: Marker[];
 }
+
+/** Dauer, in der die Hüllkurve beim ersten Zeichnen aus der Mittellinie wächst. */
+const DEVELOP_MS = 500;
+const easeOut = (p: number) => 1 - (1 - p) ** 3;
 
 const HEAT = ["#a8a6ff", "#72f2f2", "#d2ff5a", "#ffa87a"];
 
-export function Waveform({ data, live, duration, label, onSeek, tall }: Props) {
+export function Waveform({ data, live, duration, label, onSeek, tall, markers }: Props) {
   const time = usePlayerTime();
   const current = live ? time : 0;
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -88,58 +96,121 @@ export function Waveform({ data, live, duration, label, onSeek, tall }: Props) {
     gradients.current = null;
   }, [size, dpr]);
 
+  /** Wachstum der Hüllkurve 0–1 (Entwicklung beim ersten Zeichnen); ohne Animation sofort 1. */
+  const grow = useRef(1);
+  /** Für welche Daten die Entwicklung schon lief (Größenänderung startet sie nicht neu). */
+  const grownFor = useRef<WaveformData | undefined>(undefined);
+  const drawRef = useRef<() => void>(() => {});
+
   // Pro Frame: Clip und Abspielposition, mehr nicht.
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx || !size.w) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, size.w, size.h);
+    // Im Stash-Raum leuchten Playhead und Marker in Peach, sonst in Violett/Lime.
+    const stash = !!canvas.closest('[data-zone="stash"]');
+    const glow = stash ? "#ffa87a" : "#a8a6ff";
+    const tick = stash ? "#ffa87a" : "#d2ff5a";
 
-    if (!paths) {
-      // Keine gespeicherte Analyse: nur eine ruhige Zeitachse, keine erfundene Waveform.
-      ctx.fillStyle = "#4a4460";
-      ctx.fillRect(0, size.h * 0.62 - 1, size.w, 2);
-      ctx.fillStyle = "#d2ff5a";
-      ctx.fillRect(0, size.h * 0.62 - 1, size.w * progress, 2);
-      return;
-    }
+    drawRef.current = () => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, size.w, size.h);
 
-    if (!gradients.current || gradients.current.w !== size.w || gradients.current.resolution !== resolution) {
-      const heat = (alpha: string) => {
-        const gradient = ctx.createLinearGradient(0, 0, size.w * resolution, 0);
-        HEAT.forEach((c, i) => gradient.addColorStop(i / 3, c + alpha));
-        return gradient;
+      if (!paths) {
+        // Keine gespeicherte Analyse: nur eine ruhige Zeitachse, keine erfundene Waveform.
+        ctx.fillStyle = "#4a4460";
+        ctx.fillRect(0, size.h * 0.62 - 1, size.w, 2);
+        ctx.fillStyle = "#d2ff5a";
+        ctx.fillRect(0, size.h * 0.62 - 1, size.w * progress, 2);
+        return;
+      }
+
+      if (!gradients.current || gradients.current.w !== size.w || gradients.current.resolution !== resolution) {
+        const heat = (alpha: string) => {
+          const gradient = ctx.createLinearGradient(0, 0, size.w * resolution, 0);
+          HEAT.forEach((c, i) => gradient.addColorStop(i / 3, c + alpha));
+          return gradient;
+        };
+        gradients.current = { w: size.w, resolution, soft: heat("99"), full: heat("ff") };
+      }
+      const { soft, full } = gradients.current;
+      const scale = 1 / resolution;
+      const mid = size.h * 0.62;
+      const paint = (from: number, to: number, peakColor: string | CanvasGradient, rmsColor: string | CanvasGradient) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(from, 0, Math.max(0, to - from), size.h);
+        ctx.clip();
+        // Entwicklung: Hüllkurve wächst vertikal aus der Mittellinie.
+        ctx.translate(0, mid);
+        ctx.scale(scale, grow.current);
+        ctx.translate(0, -mid);
+        ctx.fillStyle = peakColor;
+        ctx.fill(paths.peak);
+        ctx.fillStyle = rmsColor;
+        ctx.fill(paths.rms);
+        ctx.restore();
       };
-      gradients.current = { w: size.w, resolution, soft: heat("99"), full: heat("ff") };
-    }
-    const { soft, full } = gradients.current;
-    const scale = 1 / resolution;
-    const paint = (from: number, to: number, peakColor: string | CanvasGradient, rmsColor: string | CanvasGradient) => {
+
+      const played = size.w * progress;
+      paint(0, played, soft, full);
+      paint(played, size.w, "#463f52", "#7d7590");
+      if (hover != null) {
+        const x = size.w * hover;
+        if (x > played) paint(played, x, "#6d6690", "#b9b0ff");
+        ctx.fillStyle = "#f4f0ff";
+        ctx.fillRect(x - 0.5, 0, 1, size.h);
+      }
+
+      if (markers?.length && duration > 0) {
+        ctx.fillStyle = tick;
+        for (const m of markers) {
+          if (m.t <= duration) ctx.fillRect(Math.min(size.w - 2, Math.max(0, (m.t / duration) * size.w - 1)), 0, 2, 8);
+        }
+      }
+
+      // Playhead mit Glow (shadowBlur nur hier); im React-Modus pulsiert er leicht mit --beat.
+      const root = document.documentElement;
+      const beat = root.hasAttribute("data-reactive") && !effects.still() ? Math.min(1, Number(root.style.getPropertyValue("--beat")) || 0) : 0;
+      const width = 2 + beat * 1.5;
       ctx.save();
-      ctx.beginPath();
-      ctx.rect(from, 0, Math.max(0, to - from), size.h);
-      ctx.clip();
-      ctx.scale(scale, 1);
-      ctx.fillStyle = peakColor;
-      ctx.fill(paths.peak);
-      ctx.fillStyle = rmsColor;
-      ctx.fill(paths.rms);
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = 6 + beat * 10;
+      ctx.fillStyle = "#f4f0ff";
+      ctx.fillRect(Math.min(size.w - width, Math.max(0, played - width / 2)), 0, width, size.h);
       ctx.restore();
     };
+    drawRef.current();
+  }, [paths, size, dpr, resolution, progress, hover, markers, duration]);
 
-    const played = size.w * progress;
-    paint(0, played, soft, full);
-    paint(played, size.w, "#463f52", "#7d7590");
-    if (hover != null) {
-      const x = size.w * hover;
-      if (x > played) paint(played, x, "#6d6690", "#b9b0ff");
-      ctx.fillStyle = "#f4f0ff";
-      ctx.fillRect(x - 0.5, 0, 1, size.h);
+  // Entwicklung: kommen Daten an (oder wechselt der Track), wächst die Hüllkurve in ~500 ms aus der Mittellinie.
+  useEffect(() => {
+    if (!paths || grownFor.current === data) return;
+    grownFor.current = data;
+    if (effects.still()) {
+      grow.current = 1;
+      return;
     }
-    ctx.fillStyle = "#f4f0ff";
-    ctx.fillRect(Math.max(0, played - 1), 0, 2, size.h);
-  }, [paths, size, dpr, resolution, progress, hover]);
+    grow.current = 0;
+    drawRef.current();
+    const began = performance.now();
+    let frame = 0;
+    let finished = false;
+    const step = (now: number) => {
+      const p = Math.min(1, (now - began) / DEVELOP_MS);
+      grow.current = easeOut(p);
+      drawRef.current();
+      finished = p >= 1;
+      if (!finished) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(frame);
+      grow.current = 1;
+      // Abgebrochen (Größenänderung, Unmount): beim nächsten Lauf neu entwickeln.
+      if (!finished) grownFor.current = undefined;
+    };
+  }, [paths, data]);
 
   const ratio = (e: PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -190,7 +261,7 @@ export function Waveform({ data, live, duration, label, onSeek, tall }: Props) {
       {hover != null && duration > 0 ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 -translate-x-1/2 rounded bg-ink px-1.5 py-0.5 font-mono text-xs text-bg"
+          className="wave-time pointer-events-none absolute top-0 -translate-x-1/2 rounded px-1.5 py-0.5 font-mono text-xs"
           style={{ left: `clamp(1.5rem, ${hover * 100}%, calc(100% - 1.5rem))` }}
         >
           {formatTime(hover * duration)}

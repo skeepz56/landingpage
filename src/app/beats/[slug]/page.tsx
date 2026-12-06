@@ -1,5 +1,7 @@
 import { texte } from "@/content/texte";
 import { BackLink } from "@/components/back-link";
+import Link from "next/link";
+import { connection } from "next/server";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
 import { YouTubeEmbed } from "@/components/youtube-embed";
@@ -7,10 +9,11 @@ import { LiveCard } from "@/components/live-card";
 import { NowPlaying, VideoEqualizer } from "@/components/now-playing";
 import { BeatNeighbour } from "@/components/beat-neighbour";
 import { BeatPager } from "@/components/beat-pager";
-import { ExternalIcon } from "@/components/icons";
+import { ArrowIcon, ExternalIcon } from "@/components/icons";
 import { JsonLd } from "@/components/json-ld";
 import { siteConfig } from "@/config/site";
 import { getBeats } from "@/lib/youtube";
+import { listPublicWip } from "@/lib/ids-storage";
 import { resolveSlug } from "@/lib/beat-sources";
 import { beatName, formatBeatDate } from "@/lib/beat-text";
 
@@ -38,6 +41,20 @@ export async function generateMetadata({ params }: Props) {
     alternates: { canonical: url },
     openGraph: { title: beat.title, description, url },
   };
+}
+
+/** Verweist auf die frühe Version im Stash, wenn ein öffentlicher Track auf dieses Video zeigt. */
+async function EarlyVersion({ videoId }: { videoId: string }) {
+  await connection();
+  const found = (await listPublicWip().catch(() => [])).find((m) => m.releasedVideoId === videoId);
+  if (!found) return null;
+  return (
+    <p>
+      <Link href={`/stash/wip/${found.slug}`} className="inline-flex min-h-11 items-center gap-1 text-accent-3 underline">
+        {texte.stash.fruehVersion} <ArrowIcon />
+      </Link>
+    </p>
+  );
 }
 
 async function Detail({ params }: Props) {
@@ -92,6 +109,11 @@ async function Detail({ params }: Props) {
         <a href={beat.youtubeUrl} target="_blank" rel="noopener noreferrer" className="btn btn-lime">
           {texte.beats.youtube} <ExternalIcon />
         </a>
+      </div>
+      <div className="mt-2">
+        <Suspense fallback={null}>
+          <EarlyVersion videoId={beat.youtubeId} />
+        </Suspense>
       </div>
       <p className="mt-8 max-w-prose border-t border-line pt-4 text-sm text-muted">
         {texte.beats.hinweisFree}

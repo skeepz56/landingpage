@@ -4,7 +4,7 @@ import { texte } from "@/content/texte";
 import { EffectsToggle } from "@/components/effects-toggle";
 import { ShortcutsButton } from "@/components/shortcuts-dialog";
 import { SoundToggle } from "@/components/sound-toggle";
-import { ExternalIcon } from "@/components/icons";
+import { ExternalIcon, RssIcon } from "@/components/icons";
 
 async function currentYear(): Promise<number> {
   "use cache";
@@ -26,6 +26,9 @@ export async function SiteFooter() {
             YouTube <ExternalIcon />
           </a>
           <Link href="/datenschutz" className={link}>Datenschutz</Link>
+          <a href="/feed.xml" title={texte.fusszeile.rssTitel} className={link}>
+            {texte.fusszeile.rss} <RssIcon />
+          </a>
           <EffectsToggle />
           <SoundToggle />
           <ShortcutsButton />
