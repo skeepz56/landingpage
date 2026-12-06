@@ -78,6 +78,8 @@ export const reactive = {
     }
     listeners.forEach((l) => l());
   },
+  /** Läuft gerade Musik (WIP-Track oder Video)? Dann darf die Seite flüssiger animieren. */
+  active: () => !!video || (!!playing && !playing.paused),
   /** Vom Player bei jedem Start aufgerufen. */
   playing(element: HTMLMediaElement) {
     playing = element;

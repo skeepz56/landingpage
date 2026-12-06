@@ -32,17 +32,23 @@ export function HeroTitle({ lines }: { lines: string[] }) {
     if (!box || !view || !heading || !g || window.matchMedia("(forced-colors: active)").matches) return;
 
     const layer = () => document.createElement("canvas");
-    const heat = layer();
     const color = layer();
     const mask = layer();
     const outline = layer();
     const letters = layer();
-    const h = heat.getContext("2d", { willReadFrequently: true })!;
+    /** Leuchtrand der Buchstaben: ändert sich nur beim Vermessen, daher einmal vorgerendert statt shadowBlur pro Frame. */
+    const glow = layer();
     const c = color.getContext("2d")!;
+    const gl = glow.getContext("2d")!;
     const m = mask.getContext("2d")!;
     const o = outline.getContext("2d")!;
     const l = letters.getContext("2d")!;
 
+    /** Wärme je Pixel (0–255) im Speicher: kein getImageData pro Frame. */
+    let heat = new Float32Array(0);
+    let heatW = 0;
+    let heatH = 0;
+    let out: ImageData | null = null;
     let width = 0;
     let height = 0;
     let ready = false;
@@ -56,20 +62,26 @@ export function HeroTitle({ lines }: { lines: string[] }) {
     /** Lage der Schrift im Canvas, damit die Wärme über den Buchstaben wandert. */
     let area = { x: 0, y: 0, w: 0, h: 0 };
 
+    /** Weiche Wärmequelle: linearer Abfall bis zum Radius, additiv. */
     function blob(x: number, y: number, r: number, alpha: number) {
-      const gradient = h.createRadialGradient(x, y, 0, x, y, r);
-      gradient.addColorStop(0, `rgba(255,255,255,${alpha})`);
-      gradient.addColorStop(1, "rgba(255,255,255,0)");
-      h.fillStyle = gradient;
-      h.fillRect(x - r, y - r, r * 2, r * 2);
+      const x0 = Math.max(0, Math.floor(x - r));
+      const x1 = Math.min(heatW - 1, Math.ceil(x + r));
+      const y0 = Math.max(0, Math.floor(y - r));
+      const y1 = Math.min(heatH - 1, Math.ceil(y + r));
+      for (let py = y0; py <= y1; py++) {
+        for (let px = x0; px <= x1; px++) {
+          const d = Math.hypot(px - x, py - y);
+          if (d < r) {
+            const i = py * heatW + px;
+            heat[i] = Math.min(255, heat[i] + 255 * alpha * (1 - d / r));
+          }
+        }
+      }
     }
 
     function paint() {
       time += 0.033;
-      h.globalCompositeOperation = "source-over";
-      h.fillStyle = "rgba(0,0,0,0.065)";
-      h.fillRect(0, 0, heat.width, heat.height);
-      h.globalCompositeOperation = "lighter";
+      for (let i = 0; i < heat.length; i++) heat[i] *= 0.935;
       const r = Math.max(9, (area.h / SCALE) * 0.2);
       if (performance.now() - moved < 1800) blob(pointer.x / SCALE, pointer.y / SCALE, r, 0.4);
       else {
@@ -78,19 +90,18 @@ export function HeroTitle({ lines }: { lines: string[] }) {
         blob(...at(0.5 + 0.4 * Math.cos(time * 0.53), 0.5 + 0.34 * Math.cos(time * 0.91)), r, 0.15);
       }
 
-      const data = h.getImageData(0, 0, heat.width, heat.height).data;
-      const out = c.createImageData(heat.width, heat.height);
-      for (let i = 0; i < data.length; i += 4) {
-        const v = data[i];
+      const px = out!.data;
+      for (let n = 0, i = 0; n < heat.length; n++, i += 4) {
+        const v = Math.round(heat[n]);
         const rgb = LUT[v];
-        out.data[i] = rgb[0];
-        out.data[i + 1] = rgb[1];
-        out.data[i + 2] = rgb[2];
+        px[i] = rgb[0];
+        px[i + 1] = rgb[1];
+        px[i + 2] = rgb[2];
         // Sanfte Alpha-Kurve: kein harter Einsatz, die heißeste Stufe wird weich erreicht.
         const t = v / 255;
-        out.data[i + 3] = 255 * Math.min(1, t * 1.5) ** 1.15 * (1 - 0.15 * t * t);
+        px[i + 3] = 255 * Math.min(1, t * 1.5) ** 1.15 * (1 - 0.15 * t * t);
       }
-      c.putImageData(out, 0, 0);
+      c.putImageData(out!, 0, 0);
 
       // Buchstaben: dunkler violetter Kern, darüber die Wärme.
       l.globalCompositeOperation = "source-over";
@@ -108,10 +119,8 @@ export function HeroTitle({ lines }: { lines: string[] }) {
       g!.drawImage(color, 0, 0, view!.width, view!.height);
       g!.filter = "none";
       g!.globalAlpha = 1;
-      g!.shadowColor = "rgba(127,107,255,0.95)";
-      g!.shadowBlur = 38;
+      g!.drawImage(glow, 0, 0);
       g!.drawImage(letters, 0, 0);
-      g!.shadowBlur = 0;
       g!.drawImage(outline, 0, 0);
     }
 
@@ -124,16 +133,18 @@ export function HeroTitle({ lines }: { lines: string[] }) {
       ready = false;
       delete box!.dataset.live;
       if (!width || !height) return;
-      view!.width = mask.width = outline.width = letters.width = Math.round(width * dpr);
-      view!.height = mask.height = outline.height = letters.height = Math.round(height * dpr);
+      view!.width = mask.width = outline.width = letters.width = glow.width = Math.round(width * dpr);
+      view!.height = mask.height = outline.height = letters.height = glow.height = Math.round(height * dpr);
       soft = `blur(${(SCALE * dpr * 0.7).toFixed(1)}px)`;
       for (const ctx of [l, g!]) {
         // Größenänderung setzt den Zustand zurück: hier neu einstellen.
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
       }
-      heat.width = color.width = Math.ceil(width / SCALE);
-      heat.height = color.height = Math.ceil(height / SCALE);
+      heatW = color.width = Math.ceil(width / SCALE);
+      heatH = color.height = Math.ceil(height / SCALE);
+      heat = new Float32Array(heatW * heatH);
+      out = c.createImageData(heatW, heatH);
 
       const frame = view!.getBoundingClientRect();
       const style = getComputedStyle(heading!);
@@ -170,6 +181,14 @@ export function HeroTitle({ lines }: { lines: string[] }) {
         }
       }
       area = { x: left, y: top, w: right - left, h: bottom - top };
+      // Nur der Schein: die Schrift liegt außerhalb des Bildes, ihr Schatten wird zurückversetzt hineingelegt.
+      gl.clearRect(0, 0, glow.width, glow.height);
+      gl.shadowColor = "rgba(127,107,255,0.95)";
+      gl.shadowBlur = 38;
+      gl.shadowOffsetX = glow.width;
+      gl.drawImage(mask, -glow.width, 0);
+      gl.shadowColor = "transparent";
+      gl.shadowOffsetX = 0;
       ready = Number.isFinite(top);
     }
 
