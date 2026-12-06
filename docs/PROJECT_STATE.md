@@ -9,7 +9,13 @@ Stand: 2026-12-06
 - Branch `feat/vercel-analytics`: Vercel Web Analytics eingebaut (`src/components/analytics.tsx`),
   Seiten unter `/ids` werden nicht gezählt, Datenschutztext angepasst.
 
+- Branch `feat/alle-beats`: alle Beats über die YouTube Data API (Rückfall: Archiv + RSS), Shorts und
+  Nicht-Beats aussortiert, neue Namenserkennung, Filter auf `/beats`, Filmkorn als PNG (`public/grain.png`)
+  statt SVG-Filter (vermuteter Auslöser eines grauen Rechtecks beim Scrollen, nicht bestätigt).
+
 ## Offen
+- [ ] `YOUTUBE_API_KEY` in Vercel für Production und Preview setzen, danach Beat-Liste und Namen prüfen
+- [ ] Grafikfehler (graues Rauschen über Beat-Karte) auf dem Vorschau-Deployment prüfen
 - [ ] Web Analytics im Vercel-Dashboard für das Projekt `landingpage` aktivieren (danach neu deployen)
 - [ ] Upload-Passwort `VERFIZIERUNG` in Vercel durch langen Zufallswert ersetzen
 - [ ] Upload und echte Tracks auf dem Vorschau-Deployment testen

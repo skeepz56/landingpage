@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { Beat } from "@/lib/types";
 import { YouTubeEmbed } from "@/components/youtube-embed";
-import { formatBeatDate, splitTitle } from "@/lib/beat-text";
+import { beatName, formatBeatDate } from "@/lib/beat-text";
 
 export function BeatCard({ beat }: { beat: Beat }) {
-  const { name, rest } = splitTitle(beat.title);
+  const { name, rest } = beatName(beat);
   return (
     <article className="flex h-full flex-col">
       <YouTubeEmbed videoId={beat.youtubeId} title={beat.title} thumbnail={beat.thumbnail} />

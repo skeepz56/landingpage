@@ -30,6 +30,20 @@ export const texte = {
     intro: "Neue Uploads vom YouTube-Kanal erscheinen hier automatisch.",
     hinweisFree: "„FREE“ steht so im Titel und ist keine vollständige Lizenzzusage.",
     youtube: "Auf YouTube öffnen",
+    filter: {
+      suche: "Suche",
+      suchePlatzhalter: "Name, Artist oder Stil",
+      sortieren: "Sortieren",
+      sortierung: { neu: "Neueste", alt: "Älteste", az: "A–Z" },
+      jahr: "Jahr",
+      alleJahre: "Alle",
+      nurFree: "Nur „FREE“-Titel",
+      von: "von",
+      angezeigt: "angezeigt",
+      mehrLaden: "Mehr laden",
+      leerTitel: "Keine Treffer",
+      leerText: "Probier einen anderen Suchbegriff oder setz die Filter zurück.",
+    },
   },
 
   wip: {
