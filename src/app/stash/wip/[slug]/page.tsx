@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { readWipMeta, toPublicTrack } from "@/lib/ids-storage";
+import { trackId } from "@/lib/wip-format";
 import { WipPlayer } from "@/components/wip-player";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -11,8 +12,8 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const meta = await readWipMeta(slug).catch(() => null);
-  const title = meta ? `${meta.title} (WIP)` : "Work in Progress";
-  const description = "Unfertiger Track von skeepz zum Reinhören.";
+  const title = meta ? `${texte.stash.id} ${trackId(meta.slug)}` : texte.stash.titel;
+  const description = texte.stash.metaEinzel;
   return {
     title,
     description,
@@ -28,11 +29,16 @@ async function Detail({ params }: Props) {
   if (!meta) notFound();
   return (
     <>
-      <h1 className="thermal break-words text-[clamp(2rem,9.5vw,5rem)] uppercase">{meta.title}</h1>
-      <p className="mb-6 mt-3 text-lg text-muted">{texte.wip.von}</p>
+      <h1 className="thermal break-words font-mono text-[clamp(2rem,9.5vw,5rem)] uppercase">
+        {texte.stash.id} {trackId(meta.slug)}
+      </h1>
+      <p className="mb-6 mt-3 break-words text-lg text-muted">
+        {meta.title}
+        <span className="block text-base">{texte.stash.von}</span>
+      </p>
       <WipPlayer key={meta.slug} tracks={[toPublicTrack(meta)]} solo />
       <p className="mt-6 max-w-prose text-sm text-muted">
-        {texte.wip.einzelHinweis}
+        {texte.stash.einzelHinweis}
       </p>
     </>
   );
@@ -41,8 +47,8 @@ async function Detail({ params }: Props) {
 export default function WipPage({ params }: Props) {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-      <Link href="/ids" className="mb-6 inline-flex min-h-11 items-center text-muted underline hover:text-ink">
-        {texte.wip.zurueck}
+      <Link href="/stash" className="mb-6 inline-flex min-h-11 items-center text-muted underline hover:text-ink">
+        {texte.stash.zurueck}
       </Link>
       <Suspense fallback={<div className="player h-96 rounded-3xl" />}>
         <Detail params={params} />

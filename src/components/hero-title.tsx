@@ -11,8 +11,8 @@ const LUT = Array.from({ length: 256 }, (_, i) => {
   const a = Math.min(STOPS.length - 2, Math.floor(t));
   return STOPS[a].map((v, k) => v + (STOPS[a + 1][k] - v) * (t - a));
 });
-/** Die Wärme wird in 1/6 der Auflösung gerechnet: weich und billig. */
-const SCALE = 6;
+/** Die Wärme wird in 1/3 der Auflösung gerechnet und beim Hochskalieren weichgezeichnet. */
+const SCALE = 3;
 
 /**
  * Großer Titel als Wärmebild: Zeiger oder Finger hinterlassen eine Spur, sonst wandert die Wärme selbst.
@@ -46,6 +46,8 @@ export function HeroTitle({ lines }: { lines: string[] }) {
     let width = 0;
     let height = 0;
     let ready = false;
+    /** Weichzeichner beim Hochskalieren; hängt von Skalierung und Pixeldichte ab. */
+    let soft = "none";
     let dead = false;
     let time = 0;
     let last = 0;
@@ -84,7 +86,9 @@ export function HeroTitle({ lines }: { lines: string[] }) {
         out.data[i] = rgb[0];
         out.data[i + 1] = rgb[1];
         out.data[i + 2] = rgb[2];
-        out.data[i + 3] = Math.min(255, v * 1.6);
+        // Sanfte Alpha-Kurve: kein harter Einsatz, die heißeste Stufe wird weich erreicht.
+        const t = v / 255;
+        out.data[i + 3] = 255 * Math.min(1, t * 1.5) ** 1.15 * (1 - 0.15 * t * t);
       }
       c.putImageData(out, 0, 0);
 
@@ -92,13 +96,17 @@ export function HeroTitle({ lines }: { lines: string[] }) {
       l.globalCompositeOperation = "source-over";
       l.fillStyle = "#241c52";
       l.fillRect(0, 0, letters.width, letters.height);
+      l.filter = soft;
       l.drawImage(color, 0, 0, letters.width, letters.height);
+      l.filter = "none";
       l.globalCompositeOperation = "destination-in";
       l.drawImage(mask, 0, 0);
 
       g!.clearRect(0, 0, view!.width, view!.height);
       g!.globalAlpha = 0.3;
+      g!.filter = soft;
       g!.drawImage(color, 0, 0, view!.width, view!.height);
+      g!.filter = "none";
       g!.globalAlpha = 1;
       g!.shadowColor = "rgba(127,107,255,0.95)";
       g!.shadowBlur = 38;
@@ -118,6 +126,12 @@ export function HeroTitle({ lines }: { lines: string[] }) {
       if (!width || !height) return;
       view!.width = mask.width = outline.width = letters.width = Math.round(width * dpr);
       view!.height = mask.height = outline.height = letters.height = Math.round(height * dpr);
+      soft = `blur(${(SCALE * dpr * 0.7).toFixed(1)}px)`;
+      for (const ctx of [l, g!]) {
+        // Größenänderung setzt den Zustand zurück: hier neu einstellen.
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+      }
       heat.width = color.width = Math.ceil(width / SCALE);
       heat.height = color.height = Math.ceil(height / SCALE);
 

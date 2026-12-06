@@ -17,6 +17,8 @@ import { ArrowIcon } from "@/components/icons";
 
 const shell = "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8";
 const heading = "text-[clamp(2rem,6vw,3.8rem)]";
+/** Gleichmäßiger vertikaler Rhythmus zwischen den Sektionen. */
+const rhythm = "py-14 sm:py-20";
 
 export default async function Home() {
   const beats = await getBeats();
@@ -26,17 +28,17 @@ export default async function Home() {
     <main>
       <section>
         <HeroTitle lines={[texte.start.titelZeile1, texte.start.titelZeile2]} />
-        <div className={`${shell} grid items-start gap-10 pb-12 lg:grid-cols-[1.05fr_0.95fr]`}>
+        <div className={`${shell} grid items-center gap-8 pb-14 sm:pb-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12`}>
           <div className="min-w-0">
-            <p className="max-w-md text-lg text-muted">
+            <p className="max-w-md text-lg text-pretty text-muted">
               {texte.start.intro}
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-5 flex flex-wrap gap-3">
               <Link href="/beats" className="btn btn-lime">
                 {texte.start.knopfBeats} ({beats.length})
               </Link>
-              <Link href="/ids" className="btn btn-ghost">
-                {texte.start.knopfWip}
+              <Link href="/stash" className="btn btn-ghost">
+                {texte.start.knopfStash}
               </Link>
             </div>
           </div>
@@ -61,8 +63,8 @@ export default async function Home() {
 
       <Tapes names={beats.filter((b) => b.name || splitTitle(b.title).found).map((b) => beatName(b).name)} />
 
-      <section aria-labelledby="beats-heading" className={`${shell} py-16`}>
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <section aria-labelledby="beats-heading" className={`${shell} ${rhythm}`}>
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-10">
           <h2 id="beats-heading" className={heading}>
             {texte.start.ueberschriftBeats}
           </h2>
@@ -79,21 +81,21 @@ export default async function Home() {
         </ul>
       </section>
 
-      {/* data-nosnippet: WIP-Titel sollen nicht in Suchergebnissen auftauchen */}
-      <section aria-labelledby="wip-heading" data-nosnippet="">
-        <div className={`${shell} py-16`}>
+      {/* data-nosnippet: Stash-Titel sollen nicht in Suchergebnissen auftauchen */}
+      <section aria-labelledby="stash-heading" data-nosnippet="">
+        <div className={`${shell} ${rhythm}`}>
           <div className="flex flex-wrap items-end justify-between gap-4 border-t-2 border-accent-3 pt-8">
             <div>
-              <h2 id="wip-heading" className="text-[clamp(5rem,22vw,11rem)] leading-[0.9] text-accent-3">
-                {texte.start.ueberschriftWip}
+              <h2 id="stash-heading" className={`${heading} text-accent-3`}>
+                {texte.start.ueberschriftStash}
               </h2>
-              <p className="mt-3 max-w-md text-muted">{texte.start.textWip}</p>
+              <p className="mt-3 max-w-md text-muted">{texte.start.textStash}</p>
             </div>
-            <Link href="/ids" className="btn btn-ghost">
-              {texte.start.knopfAlleWip} <ArrowIcon />
+            <Link href="/stash" className="btn btn-ghost">
+              {texte.start.knopfAlleStash} <ArrowIcon />
             </Link>
           </div>
-          <div className="mt-8">
+          <div className="mt-8 sm:mt-10">
             <Suspense fallback={<div className="player h-80 rounded-3xl" />}>
               <LatestWip />
             </Suspense>
@@ -114,7 +116,7 @@ async function LatestWip() {
   if (!tracks?.length) {
     return (
       <p className="player p-6 text-muted">
-        {tracks ? texte.start.wipLeer : texte.start.wipFehler}
+        {tracks ? texte.start.stashLeer : texte.start.stashFehler}
       </p>
     );
   }

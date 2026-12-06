@@ -73,5 +73,5 @@ export async function PUT(req: Request) {
     console.error("Speichern fehlgeschlagen", error);
     return Response.json({ error: "Speichern fehlgeschlagen." }, { status: 500 });
   }
-  return Response.json({ shareUrl: `${new URL(req.url).origin}/ids/wip/${slug}` }, { status: 201 });
+  return Response.json({ shareUrl: `${new URL(req.url).origin}/stash/wip/${slug}` }, { status: 201 });
 }

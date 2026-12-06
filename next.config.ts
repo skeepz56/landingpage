@@ -9,7 +9,9 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/ids/wip", destination: "/ids", permanent: false },
+      { source: "/ids/wip", destination: "/stash", permanent: true },
+      { source: "/ids/:path*", destination: "/stash/:path*", permanent: true },
+      { source: "/ids", destination: "/stash", permanent: true },
       { source: "/kontakt", destination: "/", permanent: false },
       { source: "/impressum", destination: "/", permanent: false },
     ];
@@ -17,6 +19,8 @@ const nextConfig: NextConfig = {
   async headers() {
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
     return [
+      { source: "/stash", headers: noindex },
+      { source: "/stash/:path*", headers: noindex },
       { source: "/ids", headers: noindex },
       { source: "/ids/:path*", headers: noindex },
     ];

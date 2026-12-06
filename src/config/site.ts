@@ -24,7 +24,7 @@ export const siteConfig = {
   nav: [
     { label: texte.menue.start, href: "/" },
     { label: texte.menue.beats, href: "/beats" },
-    { label: texte.menue.wip, href: "/ids" },
+    { label: texte.menue.stash, href: "/stash" },
   ],
 } as const;
 

@@ -6,17 +6,17 @@
  */
 export const texte = {
   /** Beschreibung für Suchmaschinen und Link-Vorschauen */
-  beschreibung: "skeepz: Beats von YouTube und unfertige Tracks zum Reinhören. Hobbyprojekt.",
+  beschreibung: "skeepz macht Beats. Hier hörst du, was ich auf YouTube veröffentliche, und im Stash, was noch nicht draußen ist.",
 
-  menue: { start: "Start", beats: "Beats", wip: "Tracks", reaktiv: "React" },
+  menue: { start: "Start", beats: "Beats", stash: "Stash", reaktiv: "React" },
 
-  /** Die beiden Schalter oben: React (Musik) und Effekte (Bewegung) */
+  /** Die beiden Schalter: React (Musik, oben) und Effekte (Bewegung, unten im Footer) */
   effekte: {
     name: "Effekte",
     anhalten: "Effekte anhalten",
     fortsetzen: "Effekte fortsetzen",
-    reaktTitel: "Die Seite reagiert auf laufende Musik",
-    reaktHinweis: "Die Seite reagiert jetzt auf die Musik. Abschalten: „React“ oben.",
+    reaktTitel: "Die Seite tanzt zur Musik mit",
+    reaktHinweis: "Die Seite tanzt jetzt zur Musik mit. Ausschalten kannst du das oben mit dem Balken-Knopf.",
   },
 
   /** Anzeige unter einem gestarteten YouTube-Video */
@@ -25,22 +25,22 @@ export const texte = {
   start: {
     titelZeile1: "Beats,",
     titelZeile2: "Musik & mehr.",
-    intro: "Alles, was auf YouTube läuft, und unveröffentlichte Tracks.",
+    intro: "Ich mache Beats. Hier hörst du, was auf YouTube läuft, und im Stash, was noch keiner kennt.",
     knopfBeats: "Alle Beats",
-    knopfWip: "Unreleased",
+    knopfStash: "Zum Stash",
     neuesterBeat: "Neuester Beat",
-    ueberschriftBeats: "Frisch vom Kanal",
-    ueberschriftWip: "IDs",
-    textWip: "Demos und Halbfertiges. Hören, teilen, Feedback schicken.",
-    knopfAlleWip: "Alle WIPs",
-    wipLeer: "Gerade liegt nichts in der Werkstatt.",
-    wipFehler: "Die WIP-Tracks sind gerade nicht erreichbar.",
+    ueberschriftBeats: "Frisch gedroppt",
+    ueberschriftStash: "Stash",
+    textStash: "Hier findest du meine unveröffentlichten Tracks.",
+    knopfAlleStash: "Ganzen Stash öffnen",
+    stashLeer: "Im Moment liegt hier nichts. Schau bald wieder vorbei.",
+    stashFehler: "Der Stash ist gerade nicht erreichbar. Versuch es später nochmal.",
   },
 
   beats: {
     titel: "Alle Beats",
-    intro: "Neue Uploads vom YouTube-Kanal erscheinen hier automatisch.",
-    hinweisFree: "„FREE“ steht so im Titel und ist keine vollständige Lizenzzusage.",
+    intro: "Alles, was ich auf YouTube droppe.",
+    hinweisFree: "„FREE“ steht so im Titel, ist aber keine Lizenz.",
     youtube: "Auf YouTube öffnen",
     zufall: "Zufalls-Beat",
     weitere: "Weitere Beats",
@@ -63,30 +63,36 @@ export const texte = {
     },
   },
 
-  wip: {
-    titel: "Unreleased Secret Stash",
-    intro: "Work in Progress, unreleased oder geheim",
-    von: "Unfertiger Track von skeepz",
+  stash: {
+    titel: "Stash",
+    intro: "Hier findest du meine unveröffentlichten Tracks.",
+    von: "Aus dem Stash von skeepz",
+    metaBeschreibung: "Unveröffentlichte Tracks von skeepz zum Reinhören.",
+    metaEinzel: "Ein unveröffentlichter Track von skeepz.",
+    id: "ID",
+    listeLabel: "Alle Tracks im Stash",
+    download: "Herunterladen",
+    audioFehler: "Der Track lässt sich gerade nicht abspielen. Lade die Seite neu und versuch es nochmal.",
     hochladen: "Track hochladen",
     hochladenHinweis: "(nur mit Passwort)",
-    leerTitel: "Noch keine Tracks",
-    leerText: "Sobald etwas hochgeladen ist, steht es hier.",
+    leerTitel: "Noch leer",
+    leerText: "Gerade liegt hier nichts. Schau bald wieder vorbei.",
     fehlerTitel: "Nicht erreichbar",
-    fehlerText: "Die Tracks konnten nicht geladen werden. Bitte die Seite neu laden.",
-    einzelHinweis: "Unfertiger Stand. Nicht weiterveröffentlichen, die Rechte bleiben bei skeepz.",
-    zurueck: "Alle WIP-Tracks",
+    fehlerText: "Der Stash lässt sich gerade nicht laden. Lade die Seite einfach neu.",
+    einzelHinweis: "Noch nicht draußen – bitte nicht weiterverbreiten.",
+    zurueck: "Zurück zum Stash",
     teilen: "Link teilen",
     kopiert: "Link kopiert",
     linkKopieren: "Link kopieren",
     manuell: "Link markieren und kopieren:",
   },
 
-  /** Schwebende Leiste unten, wenn ein WIP-Track läuft */
+  /** Schwebende Leiste unten, wenn ein Stash-Track läuft */
   miniPlayer: {
     name: "Mini-Player",
-    zumTrack: "Zum Track",
+    zumTrack: "Zum Track im Stash",
     schliessen: "Player schließen",
-    fehler: "Audio konnte nicht geladen werden",
+    fehler: "Der Track lässt sich gerade nicht abspielen.",
   },
 
   upload: {
@@ -100,7 +106,7 @@ export const texte = {
     hinzugefuegt: "Dateien in der Liste",
     fuerAlle: "Für alle Dateien",
     download: "Download erlauben",
-    sichtbar: "In der Playlist zeigen",
+    sichtbar: "Im Stash zeigen",
     sichtbarHinweis: "Ausgeschaltet heißt: nur per Link erreichbar.",
     titelFeld: "Titel",
     notiz: "Notiz für Hörer (optional)",
@@ -109,7 +115,7 @@ export const texte = {
     erneut: "Erneut versuchen",
     entfernen: "Entfernen",
     ausListe: "Aus Liste nehmen",
-    zurPlaylist: "Zur Playlist",
+    zurPlaylist: "Zum Stash",
     bereit: "Bereit",
     wartet: "Wartet",
     analyse: "Waveform wird berechnet…",
@@ -132,14 +138,15 @@ export const texte = {
   },
 
   verwaltung: {
-    titel: "Deine Tracks",
+    titel: "Deine Stash-Tracks",
     laden: "Tracks anzeigen",
     neuLaden: "Liste neu laden",
     laedt: "Lädt…",
     hinweis: "Gib oben das Passwort ein, um alle Tracks zu sehen.",
     leer: "Noch keine Tracks.",
     nurLink: "Nur per Link",
-    inPlaylist: "In der Playlist",
+    inPlaylist: "Im Stash",
+    id: "ID",
     mitDownload: "Download an",
     bearbeiten: "Bearbeiten",
     speichern: "Speichern",
@@ -163,13 +170,13 @@ export const texte = {
   nichtGefunden: {
     code: "404",
     titel: "Hier läuft nichts",
-    text: "Diese Seite gibt es nicht (mehr).",
+    text: "Diese Seite gibt es nicht. Vielleicht ist der Link alt oder hat einen Tippfehler.",
     start: "Zur Startseite",
     beats: "Alle Beats",
   },
 
   fusszeile: {
-    hinweis: "Privates Hobbyprojekt, nicht kommerziell. Rechte bleiben bei den jeweiligen Rechteinhabern.",
+    hinweis: "Mein Hobbyprojekt, nicht kommerziell. Die Rechte an der Musik liegen bei den jeweiligen Rechteinhabern.",
   },
 
   datenschutz: [
@@ -179,7 +186,7 @@ export const texte = {
     },
     {
       titel: "Statistik",
-      text: "Wenn du die Seite besuchst, erfasst Vercel Web Analytics ohne Cookies zum Beispiel Seitenaufrufe, Zeitpunkt, verweisende Seite (Referrer), ungefähren Standort (Land, Region, Stadt), Gerätetyp, Betriebssystem und Browser. Vercel verarbeitet diese Daten und zeigt sie als zusammengefasste Statistik. Die WIP-Seiten unter /ids werden dabei nicht gezählt.",
+      text: "Wenn du die Seite besuchst, erfasst Vercel Web Analytics ohne Cookies zum Beispiel Seitenaufrufe, Zeitpunkt, verweisende Seite (Referrer), ungefähren Standort (Land, Region, Stadt), Gerätetyp, Betriebssystem und Browser. Vercel verarbeitet diese Daten und zeigt sie als zusammengefasste Statistik. Die Stash-Seiten unter /stash werden dabei nicht gezählt.",
     },
     {
       titel: "YouTube",

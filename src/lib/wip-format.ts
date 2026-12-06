@@ -32,3 +32,8 @@ export function isSlug(value: unknown): value is string {
 export function audioPathFor(slug: string, format: WipFormat): string {
   return `${WIP_PREFIX}/${slug}/audio.${format}`;
 }
+
+/** Sichtbare Kennung eines unveröffentlichten Tracks: die ersten 4 Hex-Zeichen der Kennung, groß. */
+export function trackId(slug: string): string {
+  return slug.replace(/-/g, "").slice(0, 4).toUpperCase();
+}

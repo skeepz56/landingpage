@@ -50,15 +50,27 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes }: Pro
   useEffect(() => {
     if (!loaded) return;
     let state = -1;
+    let heard = false;
+    const send = (message: object) =>
+      frame.current?.contentWindow?.postMessage(JSON.stringify(message), ORIGIN);
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || typeof event.data !== "string") return;
-      let info: { playerState?: number; currentTime?: number } | undefined;
+      let data: { info?: unknown };
       try {
-        info = JSON.parse(event.data).info;
+        data = JSON.parse(event.data);
       } catch {
         return;
       }
-      if (!info || typeof info !== "object") return;
+      // Der Player schickt "infoDelivery" (info = Objekt) und "onStateChange" (info = Zahl).
+      let info: { playerState?: number; currentTime?: number } | undefined;
+      if (typeof data.info === "number") info = { playerState: data.info };
+      else if (data.info && typeof data.info === "object") info = data.info;
+      if (!info) return;
+      if (!heard) {
+        heard = true;
+        window.clearInterval(hello);
+        send({ event: "command", func: "addEventListener", args: ["onStateChange"] });
+      }
       if (typeof info.playerState === "number" && info.playerState !== state) {
         state = info.playerState;
         if (state === 1) {
@@ -75,18 +87,18 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes }: Pro
         reactive.videoPlaying(videoId, info.currentTime, bpm.videos[videoId] || 0);
       }
     };
-    window.addEventListener("message", onMessage);
     // Nie zwei Quellen gleichzeitig: Video und WIP-Track pausieren sich gegenseitig.
     pause();
-    const stopVideo = () =>
-      frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "pauseVideo", args: [] }), ORIGIN);
+    const stopVideo = () => send({ event: "command", func: "pauseVideo", args: [] });
     window.addEventListener(WIP_PLAY_EVENT, stopVideo);
     // Der Player antwortet erst, wenn er geladen ist: kurz wiederholt anmelden.
     let tries = 0;
+    // Sobald die erste Nachricht des Players ankommt, ist die Anmeldung geglückt.
     const hello = window.setInterval(() => {
-      frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: videoId }), ORIGIN);
-      if (++tries >= 20) window.clearInterval(hello);
+      send({ event: "listening", id: videoId, channel: "widget" });
+      if (++tries >= 60) window.clearInterval(hello);
     }, 500);
+    window.addEventListener("message", onMessage);
     return () => {
       window.removeEventListener("message", onMessage);
       window.removeEventListener(WIP_PLAY_EVENT, stopVideo);
@@ -105,7 +117,7 @@ export function YouTubeEmbed({ videoId, title, thumbnail, priority, hiRes }: Pro
         {loaded ? (
           <iframe
             ref={frame}
-            src={`${ORIGIN}/embed/${videoId}?autoplay=1&rel=0&enablejsapi=1`}
+            src={`${ORIGIN}/embed/${videoId}?autoplay=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
             title={title}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen

@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Projekt
 
-- **Zweck:** Beat-Portfolio mit YouTube-Import und WIP-Player (siehe README).
+- **Zweck:** Beat-Portfolio mit YouTube-Import und Stash-Player (siehe README).
 - **Stack:** Next.js 16.5 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS 4.
 - **Package Manager:** npm.
 - **Hosting:** Vercel Hobby, Quelle: persönliches GitHub-Repo.
@@ -32,7 +32,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Struktur
 
-- `src/app/` — Routen
+- `src/app/` — Routen (`/stash` = unveröffentlichte Tracks, API unter `/api/ids`)
 - `src/components/` — UI, Player
 - `src/lib/` — YouTube-Feed, Blob-Speicher, Waveform
 - `src/config/site.ts` — zentrale Inhalte: Name, Beschreibung, E-Mail, Navigation

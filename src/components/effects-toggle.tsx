@@ -15,7 +15,7 @@ export function EffectsToggle() {
 
   const label = paused ? texte.effekte.fortsetzen : texte.effekte.anhalten;
   return (
-    <button type="button" onClick={() => effects.setPaused(!paused)} className="reactive-toggle effects-toggle" aria-label={label} title={label}>
+    <button type="button" onClick={() => effects.setPaused(!paused)} className="effects-toggle" aria-label={label} title={label}>
       {paused ? <PlayIcon className="size-3.5" /> : <PauseIcon className="size-3.5" />}
       <span>{texte.effekte.name}</span>
     </button>

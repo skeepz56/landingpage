@@ -27,12 +27,17 @@ export function LiveCard({ videoId, foil, className = "", children }: Props) {
     const y = (e.clientY - box.top) / box.height;
     el.style.setProperty("--x", `${x * 100}%`);
     el.style.setProperty("--y", `${y * 100}%`);
-    el.style.setProperty("--rx", `${(0.5 - y) * 10}deg`);
-    el.style.setProperty("--ry", `${(x - 0.5) * 12}deg`);
+    el.style.setProperty("--rx", `${(0.5 - y) * 16}deg`);
+    el.style.setProperty("--ry", `${(x - 0.5) * 18}deg`);
   };
 
   const leave = (e: PointerEvent<HTMLDivElement>) => {
-    for (const name of ["--x", "--y", "--rx", "--ry"]) e.currentTarget.style.removeProperty(name);
+    const el = e.currentTarget;
+    // Winkel auf 0 setzen statt entfernen: die Karte federt weich zurück.
+    el.style.setProperty("--rx", "0deg");
+    el.style.setProperty("--ry", "0deg");
+    el.style.removeProperty("--x");
+    el.style.removeProperty("--y");
   };
 
   return (

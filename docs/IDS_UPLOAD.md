@@ -2,16 +2,16 @@
 
 | Adresse | Inhalt |
 | --- | --- |
-| `/ids` | Playlist der sichtbaren WIP-Tracks |
-| `/ids/wip/<id>` | Link zu einem Track (zum Verschicken) |
-| `/ids/upload` | Upload und Verwaltung mit Passwort |
+| `/stash` | Playlist der sichtbaren WIP-Tracks |
+| `/stash/wip/<id>` | Link zu einem Track (zum Verschicken) |
+| `/stash/upload` | Upload und Verwaltung mit Passwort |
 
 **Sichtbarkeit je Track:** „In der Playlist zeigen“ (`listed`, Standard an; Tracks ohne das Feld
-gelten als sichtbar) oder „nur per Link“. Versteckte Tracks fehlen auf `/ids` und der Startseite;
+gelten als sichtbar) oder „nur per Link“. Versteckte Tracks fehlen auf `/stash` und der Startseite;
 Link und Audio funktionieren weiter. Für Besucherlisten immer `listPublicWip()` benutzen,
 `listWip()` enthält alles und ist nur für den Besitzer.
 
-**Nicht privat:** `/ids` ist nicht indexiert (`noindex` als Meta-Tag und Header). Wer den Link zu
+**Nicht privat:** `/stash` ist nicht indexiert (`noindex` als Meta-Tag und Header). Wer den Link zu
 einem Track kennt, sieht und hört ihn, auch wenn er „nur per Link“ ist.
 
 **Upload (mehrere Dateien):** Auswählen oder hineinziehen, eine Zeile pro Datei. Die Dateien laufen
@@ -38,7 +38,7 @@ ein Token aus, der Browser lädt direkt in den privaten Blob-Store (bis 200 MB),
 
 Titel höchstens 200, Notiz höchstens 1000 Zeichen. Das Passwort wird nirgends im Browser gespeichert.
 
-**Wiedergabe:** `/ids/wip/<id>/audio` reicht Range-Anfragen durch. Download nur, wenn erlaubt.
+**Wiedergabe:** `/stash/wip/<id>/audio` reicht Range-Anfragen durch. Download nur, wenn erlaubt.
 
 **Cache:** `meta.json` wird am CDN-Cache vorbei gelesen, Änderungen und Löschungen erscheinen beim
 nächsten Aufruf. Audio darf der Browser eines Hörers bis zu 1 Stunde zwischenspeichern.

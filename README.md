@@ -22,7 +22,7 @@ npm run build
 | `BLOB_READ_WRITE_TOKEN` | privater Blob-Store für WIP-Tracks |
 | `YOUTUBE_API_KEY` | Schlüssel für die YouTube Data API v3: damit erscheinen alle Beats des Kanals. In Vercel für Production und Preview setzen, danach neu deployen. Nur serverseitig, nie mit `NEXT_PUBLIC_` |
 
-Ohne diese Variablen läuft die Seite; der WIP-Bereich meldet "nicht erreichbar", bei den Beats
+Ohne diese Variablen läuft die Seite; der Stash-Bereich meldet "nicht erreichbar", bei den Beats
 erscheinen nur Archiv und die neuesten Uploads.
 
 Schlüssel anlegen: Google Cloud Console, Projekt wählen, "YouTube Data API v3" aktivieren, API-Schlüssel
@@ -39,4 +39,4 @@ erstellen und auf diese API einschränken. Lokal in `.env.local` (wird nicht ein
   <https://github.com/skeepz56/landingpage/edit/main/src/content/texte.ts> (Text ändern, commit, Vercel deployt).
 - **React-Modus bei YouTube:** Tempo je Beat in `src/content/bpm.ts` eintragen.
 - Privates, nicht kommerzielles Hobbyprojekt: keine Anfragen- und keine Impressumsseite.
-- WIP-Tracks: Upload unter `/ids/upload`, Details in `docs/IDS_UPLOAD.md`.
+- Stash-Tracks (früher WIP/IDs): Upload unter `/stash/upload`, Details in `docs/IDS_UPLOAD.md`.
