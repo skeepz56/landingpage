@@ -11,6 +11,7 @@ import { TabTitle } from "@/components/tab-title";
 import { ShortcutsDialog } from "@/components/shortcuts-dialog";
 import { SiteAnalytics } from "@/components/analytics";
 import { rootMetadata, siteConfig } from "@/config/site";
+import { texte } from "@/content/texte";
 
 // Eigene Variablennamen, damit sie nicht mit den Tailwind-Theme-Tokens kollidieren.
 const display = Dela_Gothic_One({ variable: "--font-big", subsets: ["latin"], weight: "400", display: "swap" });
@@ -23,6 +24,9 @@ export const viewport: Viewport = { themeColor: "#0e0c10" };
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={siteConfig.lang} className={`${display.variable} ${body.variable} ${mono.variable}`}>
+      <head>
+        <link rel="alternate" type="application/rss+xml" title={texte.fusszeile.rssTitel} href="/feed.xml" />
+      </head>
       <body className="flex min-h-dvh flex-col antialiased">
         <a href="#inhalt" className="skip-link">
           Zum Inhalt springen
