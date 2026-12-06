@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 import { LightField } from "@/components/light-field";
 import { PlayerProvider } from "@/components/player-provider";
 import { MiniPlayer } from "@/components/mini-player";
+import { SiteAnalytics } from "@/components/analytics";
 import { rootMetadata, siteConfig } from "@/config/site";
 
 // Eigene Variablennamen, damit sie nicht mit den Tailwind-Theme-Tokens kollidieren.
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteFooter />
           <MiniPlayer />
         </PlayerProvider>
+        <SiteAnalytics />
       </body>
     </html>
   );
