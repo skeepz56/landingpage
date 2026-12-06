@@ -87,6 +87,19 @@ body {
     var(--color-bg);
 }
 
+/* Visualizer: Lichtfeld füllt die Bühne statt das Fenster (siehe LightField stage) */
+.light-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: var(--color-bg);
+}
+.visualizer { background: var(--color-bg); }
+.visualizer:fullscreen { overflow-y: auto; }
+
 /* Filmkorn nur auf dem Hintergrund (über dem Lichtfeld, unter dem Inhalt). Liegt es über
    YouTube-Videos, zeichnet Chromium beim Scrollen graue Rauschblöcke. */
 body::after {

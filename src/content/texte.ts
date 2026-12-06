@@ -368,6 +368,19 @@ export const texte = {
     player: "Radio-Player",
   },
 
+  /** Vollbild-Visualizer (/visualizer) */
+  visualizer: {
+    titel: "Visualizer",
+    knopf: "Vollbild-Visualizer",
+    vollbild: "Vollbild",
+    vollbildEnde: "Vollbild beenden",
+    reactAus: "React ist aus, der Ring bleibt ruhig.",
+    reactAn: "React einschalten",
+    ring: "Waveform-Ring, folgt dem Beat",
+    zurueck: "Zurück",
+    meta: "Vollbild-Visualizer für einen Track von skeepz.",
+  },
+
   /** Seite für Adressen, die es nicht gibt */
   fehler: {
     titel: "Da ist was schiefgelaufen",

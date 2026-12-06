@@ -131,6 +131,9 @@ async function Detail({ params }: Props) {
         <a href={beat.youtubeUrl} target="_blank" rel="noopener noreferrer" className="btn btn-lime">
           {texte.beats.youtube} <ExternalIcon />
         </a>
+        <Link href={`/visualizer?beat=${beat.youtubeId}`} className="btn btn-ghost">
+          {texte.visualizer.knopf} <ArrowIcon />
+        </Link>
       </div>
       <div className="mt-2">
         <Suspense fallback={null}>

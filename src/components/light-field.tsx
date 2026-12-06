@@ -49,7 +49,11 @@ void main() {
   gl_FragColor = vec4(color, 1.0);
 }`;
 
-export function LightField() {
+/**
+ * `stage`: zweite, eingebettete Instanz (Visualizer-Vollbild). Sie schreibt nichts in `:root`, sondern liest --beat und --hue,
+ * die das globale Lichtfeld setzt, und füllt ihren Eltern-Container statt das Fenster.
+ */
+export function LightField({ stage = false }: { stage?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const on = useReactive();
   const paused = usePaused();
@@ -64,7 +68,7 @@ export function LightField() {
     const gl = canvas.getContext("webgl", { antialias: false, alpha: false, powerPreference: "low-power" });
     const reacting = on && !paused;
     const kept = state.current;
-    root.toggleAttribute("data-reactive", reacting);
+    if (!stage) root.toggleAttribute("data-reactive", reacting);
 
     // Touch-Geräte: noch gröber, spart Akku.
     const scale = window.matchMedia("(pointer: coarse)").matches ? 0.3 : 0.4;
@@ -121,6 +125,18 @@ export function LightField() {
       if (now - last < (reacting && reactive.active() ? 33 : 83)) return;
       const delta = Math.min(0.1, (now - last) / 1000);
       last = now;
+      if (stage) {
+        const style = getComputedStyle(root);
+        const given = parseFloat(style.getPropertyValue("--beat"));
+        beat = reacting && Number.isFinite(given) ? given : 0;
+        const turn = parseFloat(style.getPropertyValue("--hue"));
+        if (Number.isFinite(turn)) hue = turn;
+        time += delta * (on ? 1 + beat * 2 : 1);
+        kept.time = time;
+        kept.hue = hue;
+        draw(calm ? 8 : time, calm ? 0 : beat, hue);
+        return;
+      }
       const punch = reacting ? reactive.punch() : 0;
       // Schnell anschlagen, langsam ausklingen: pulsiert, ohne zu flackern.
       beat += (punch - beat) * (punch > beat ? 0.55 : 0.18);
@@ -177,11 +193,13 @@ export function LightField() {
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", restored);
       document.removeEventListener("visibilitychange", visibility);
-      root.style.removeProperty("--beat");
-      root.style.removeProperty("--hue");
+      if (!stage) {
+        root.style.removeProperty("--beat");
+        root.style.removeProperty("--hue");
+      }
       if (gl && program) gl.deleteProgram(program);
     };
-  }, [on, paused]);
+  }, [on, paused, stage]);
 
-  return <canvas ref={ref} aria-hidden="true" className="light-field" />;
+  return <canvas ref={ref} aria-hidden="true" className={stage ? "light-stage" : "light-field"} />;
 }
