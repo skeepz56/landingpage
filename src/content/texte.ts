@@ -27,7 +27,7 @@ export const texte = {
     titelZeile2: "Musik & mehr.",
     intro: "Alles, was auf YouTube läuft, und unveröffentlichte Tracks.",
     knopfBeats: "Alle Beats",
-    knopfWip: "Work in Progress",
+    knopfWip: "Unreleased",
     neuesterBeat: "Neuester Beat",
     ueberschriftBeats: "Frisch vom Kanal",
     ueberschriftWip: "IDs",
@@ -64,8 +64,8 @@ export const texte = {
   },
 
   wip: {
-    titel: "Work in Progress",
-    intro: "Unfertige Beats, Skizzen und Demos. Teilbar per Link.",
+    titel: "Unreleased Secret Stash",
+    intro: "Work in Progress, unreleased oder geheim",
     von: "Unfertiger Track von skeepz",
     hochladen: "Track hochladen",
     hochladenHinweis: "(nur mit Passwort)",
