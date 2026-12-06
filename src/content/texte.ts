@@ -234,7 +234,11 @@ export const texte = {
     },
     {
       titel: "Statistik",
-      text: "Wenn du die Seite besuchst, erfasst Vercel Web Analytics ohne Cookies zum Beispiel Seitenaufrufe, Zeitpunkt, verweisende Seite (Referrer), ungefähren Standort (Land, Region, Stadt), Gerätetyp, Betriebssystem und Browser. Vercel verarbeitet diese Daten und zeigt sie als zusammengefasste Statistik. Die Stash-Seiten unter /stash werden dabei nicht gezählt.",
+      text: "Wenn du die Seite besuchst, erfasst Vercel Web Analytics ohne Cookies zum Beispiel Seitenaufrufe, Zeitpunkt, verweisende Seite (Referrer), ungefähren Standort (Land, Region, Stadt), Gerätetyp, Betriebssystem und Browser. Vercel verarbeitet diese Daten und zeigt sie als zusammengefasste Statistik. Die Stash-Seiten unter /stash und persönliche Links unter /s/ werden dabei nicht gezählt.",
+    },
+    {
+      titel: "Hörzähler im Stash",
+      text: "Im Stash zählt ein anonymer Hörzähler, wie oft ein Track gestartet und wie weit er gehört wird (Start, 25, 50, 75 und 100 Prozent). Dafür werden nur Zähler und der Zeitpunkt des letzten Hörens gespeichert, ohne Cookies und ohne IP-Adresse. Zum Schutz vor Missbrauch begrenzt der Server die Anfragen pro Minute; dafür wird kurz eine gehashte Kennung aus IP-Adresse und Datum verwendet, die sich täglich ändert, nicht zurückgerechnet werden kann und nach wenigen Minuten gelöscht wird. Dienstleister ist Upstash (Redis, Upstash, Inc.).",
     },
     {
       titel: "YouTube",
