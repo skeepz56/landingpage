@@ -6,6 +6,7 @@ import { texte } from "@/content/texte";
 import { errorKind, ownerFetch } from "@/lib/owner-api";
 import { NOTES_MAX, TITLE_MAX } from "@/lib/wip-format";
 import { TrackLinks, StatLine } from "@/components/track-links";
+import { TrackVersions } from "@/components/track-versions";
 import type { OwnerStats, OwnerTrack } from "@/lib/types";
 
 const t = texte.verwaltung;
@@ -157,6 +158,7 @@ function TrackItem({
           <h3 className="break-words text-lg">{track.title}</h3>
           <p className="mt-1 font-mono text-xs text-muted">
             {track.format.toUpperCase()} · {formatDate(track.uploadedAt)}
+            {track.versions.length > 1 ? ` · v${track.current} (${track.versions.length} ${t.versionen})` : ""}
           </p>
           <p className="mt-1 text-sm">
             <span className={track.listed ? "text-muted" : "font-semibold text-accent-3"}>{track.listed ? t.inPlaylist : t.nurLink}</span>
@@ -226,6 +228,7 @@ function TrackItem({
         </div>
       )}
       {error ? <p role="alert" className="mt-3 text-danger">{error}</p> : null}
+      {mode === "view" ? <TrackVersions track={track} requirePassword={requirePassword} announce={announce} onChanged={onSaved} /> : null}
       {mode === "view" ? <TrackLinks track={track} stats={stats} requirePassword={requirePassword} announce={announce} /> : null}
     </li>
   );
