@@ -36,8 +36,8 @@ export function Tapes({ names }: { names: string[] }) {
   }, []);
 
   if (!names.length) return null;
-  // Jede Kopie muss breiter als der Bildschirm sein.
-  const filled = Array.from({ length: Math.max(names.length, 12) }, (_, i) => names[i % names.length]);
+  // Das Band ist 150 % breit; jede Kopie muss mindestens halb so breit sein, damit nie eine Lücke entsteht.
+  const filled = Array.from({ length: Math.max(names.length, 36) }, (_, i) => names[i % names.length]);
 
   return (
     <div ref={root} aria-hidden="true" className="tapes">

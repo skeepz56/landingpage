@@ -28,7 +28,7 @@ export default async function Home() {
     <main>
       <section>
         <HeroTitle lines={[texte.start.titelZeile1, texte.start.titelZeile2]} />
-        <div className={`${shell} grid items-center gap-8 pb-14 sm:pb-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12`}>
+        <div className={`${shell} grid items-center gap-8 mt-8 pb-14 sm:mt-12 sm:pb-20 lg:mt-16 lg:grid-cols-[minmax(0,24rem)_minmax(0,29rem)] lg:justify-center lg:gap-14`}>
           <div className="min-w-0">
             <p className="max-w-md text-lg text-pretty text-muted">
               {texte.start.intro}
@@ -44,17 +44,17 @@ export default async function Home() {
           </div>
 
           {newest ? (
-            <LiveCard videoId={newest.youtubeId} className="hero-beat halo panel min-w-0 p-3 sm:p-4">
+            <LiveCard videoId={newest.youtubeId} className="hero-beat halo panel min-w-0 p-2.5 sm:p-3">
               <YouTubeEmbed videoId={newest.youtubeId} title={newest.title} thumbnail={newest.thumbnail} priority />
               <div className="flex items-end justify-between gap-4 px-1 pt-3">
                 <div className="min-w-0">
-                  <h2 className="break-words text-4xl">
+                  <h2 className="break-words text-3xl">
                     <BeatNameLink id={newest.youtubeId} slug={newest.slug} name={beatName(newest).name} className="flex min-h-11 items-center hover:underline" />
                   </h2>
                   <p className="mt-1 text-sm font-bold">{texte.start.neuesterBeat}</p>
                   <NowPlaying videoId={newest.youtubeId} />
                 </div>
-                <VideoEqualizer videoId={newest.youtubeId} className="h-14 w-24" />
+                <VideoEqualizer videoId={newest.youtubeId} className="h-12 w-20" />
               </div>
             </LiveCard>
           ) : null}
