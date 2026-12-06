@@ -616,6 +616,11 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
   font-size: 0.72rem;
   rotate: -2.5deg;
 }
+.tape-lime {
+  background: var(--color-accent-2);
+  rotate: 3deg;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+}
 .tape-pop {
   position: absolute;
   top: -0.9rem;
@@ -870,6 +875,14 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
   opacity: calc(0.5 + var(--beat, 0) * 0.5);
 }
 .foil[data-loaded] { transition: none; }
+/* Touch: einmaliger Glanz-Sweep (kein Kippen); auch der Thermal-Scan des Zufalls-Beats nutzt ihn */
+@keyframes foil-sweep {
+  0% { opacity: 0; background-position: 0 0, 0% 50%; }
+  35% { opacity: 0.8; }
+  100% { opacity: 0; background-position: 0 0, 100% 50%; }
+}
+.foil[data-sweep]::after { animation: foil-sweep 650ms var(--ease-out) both; }
+[data-still] .foil[data-sweep]::after { animation: none; }
 .foil[data-loaded]::after { content: none; }
 .player[data-playing] { border-color: var(--color-accent-2); }
 [data-still] .foil { transform: none; }
@@ -911,6 +924,13 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
 .tape:last-child { top: var(--t2); background: var(--color-accent); rotate: 2.5deg; }
 .tape-run { display: inline-block; }
 .tape-name { display: inline-flex; align-items: center; vertical-align: top; }
+/* Name unter dem Zeiger: Thermal-Outline (dunkler Kern, heller Rand, Schein). Rein visuell. */
+.tape-name[data-hot] {
+  color: var(--color-accent-ink);
+  -webkit-text-stroke: 1.5px #fff;
+  paint-order: stroke fill;
+  text-shadow: 0 0 3px #fff, 0 0 12px hsl(250 100% 72%), 0 0 26px hsl(250 90% 58%);
+}
 .tape-star { width: 0.6em; height: 0.6em; margin-inline: 0.5em; }
 
 .ctl-solo { width: 6rem; height: 6rem; }
