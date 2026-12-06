@@ -798,6 +798,44 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
 }
 [data-still] .heat-in { animation: none; }
 
+/* Filterergebnisse blenden sanft ein: nur die ersten 24 Karten, nur neu eingefügte (die anderen bleiben stehen).
+   Das Attribut data-fade setzt die Liste erst nach der ersten Filteränderung. */
+.beat-grid[data-fade] > li:nth-child(-n + 24) {
+  transition: opacity 320ms var(--ease-out), translate 320ms var(--ease-out);
+}
+@starting-style {
+  .beat-grid[data-fade] > li:nth-child(-n + 24) { opacity: 0; translate: 0 0.6rem; }
+}
+[data-still] .beat-grid > li { transition: none !important; }
+
+/* Zufalls-Beat als Thermal-Scan: die Welle (foil-sweep) springt von Karte zu Karte und landet in Lime */
+[data-scan] .foil {
+  border-color: var(--color-accent-4);
+  box-shadow: 0 0 28px rgb(114 242 242 / 0.4);
+}
+[data-scan] .foil::after { animation: foil-sweep 320ms var(--ease-out) both; }
+[data-scan="hit"] .foil {
+  border-color: var(--color-accent-2);
+  box-shadow: 0 0 40px rgb(210 255 90 / 0.55);
+}
+
+/* Wärmestrich am Listenende beim Nachladen */
+.heat-line {
+  height: 2px;
+  margin-top: 2rem;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #a8a6ff, #ffa87a 60%, #fff4e6, transparent);
+  opacity: 0;
+  transform-origin: left;
+}
+.heat-line[data-on] { animation: heat-line 800ms var(--ease-out) both; }
+@keyframes heat-line {
+  0% { opacity: 0; transform: scaleX(0.05); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+[data-still] .heat-line { animation: none; }
+
 /* Thermal-Foil-Karten: kippen und glänzen; die Cover selbst bleiben unverändert */
 .foil {
   --x: 50%;
