@@ -1,0 +1,49 @@
+"use client";
+
+import type { PointerEvent, ReactNode } from "react";
+import { effects } from "@/lib/effects";
+import { useVideo } from "@/lib/playback";
+
+interface Props {
+  videoId: string;
+  foil?: boolean;
+  className?: string;
+  children: ReactNode;
+}
+
+/**
+ * Rahmen um ein Video: markiert "geladen" und "läuft". Mit `foil` kippt und glänzt er unter
+ * dem Zeiger, aber nie, während sein Video geladen ist.
+ */
+export function LiveCard({ videoId, foil, className = "", children }: Props) {
+  const video = useVideo();
+  const loaded = video?.id === videoId;
+
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    if (loaded || e.pointerType === "touch" || effects.still()) return;
+    const el = e.currentTarget;
+    const box = el.getBoundingClientRect();
+    const x = (e.clientX - box.left) / box.width;
+    const y = (e.clientY - box.top) / box.height;
+    el.style.setProperty("--x", `${x * 100}%`);
+    el.style.setProperty("--y", `${y * 100}%`);
+    el.style.setProperty("--rx", `${(0.5 - y) * 10}deg`);
+    el.style.setProperty("--ry", `${(x - 0.5) * 12}deg`);
+  };
+
+  const leave = (e: PointerEvent<HTMLDivElement>) => {
+    for (const name of ["--x", "--y", "--rx", "--ry"]) e.currentTarget.style.removeProperty(name);
+  };
+
+  return (
+    <div
+      className={`${foil ? "foil" : ""} ${className}`}
+      data-loaded={loaded || undefined}
+      data-playing={(loaded && video.playing) || undefined}
+      onPointerMove={foil ? move : undefined}
+      onPointerLeave={foil ? leave : undefined}
+    >
+      {children}
+    </div>
+  );
+}

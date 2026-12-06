@@ -1,23 +1,27 @@
-import Link from "next/link";
 import type { Beat } from "@/lib/types";
 import { YouTubeEmbed } from "@/components/youtube-embed";
+import { LiveCard } from "@/components/live-card";
+import { NowPlaying } from "@/components/now-playing";
+import { BeatNameLink } from "@/components/beat-name-link";
 import { beatName, formatBeatDate } from "@/lib/beat-text";
 
 export function BeatCard({ beat }: { beat: Beat }) {
   const { name, rest } = beatName(beat);
   return (
-    <article className="flex h-full flex-col">
-      <YouTubeEmbed videoId={beat.youtubeId} title={beat.title} thumbnail={beat.thumbnail} />
-      <h3 className="mt-3 break-words text-xl">
-        <Link href={`/beats/${beat.slug}`} className="hover:text-accent-2">
-          {name}
-        </Link>
-      </h3>
-      {rest ? <p className="mt-1 line-clamp-2 text-sm text-muted">{rest}</p> : null}
-      <p className="mt-auto flex items-center gap-3 pt-2 font-mono text-xs text-muted">
-        {formatBeatDate(beat.publishedAt)}
-        {beat.free ? <span className="rounded-sm bg-accent-2 px-1.5 py-0.5 font-bold text-bg">FREE</span> : null}
-      </p>
+    <article className="h-full">
+      <LiveCard videoId={beat.youtubeId} foil className="flex h-full flex-col">
+        <YouTubeEmbed videoId={beat.youtubeId} title={beat.title} thumbnail={beat.thumbnail} />
+        <h3 className="mt-2 break-words text-xl">
+          <BeatNameLink id={beat.youtubeId} slug={beat.slug} name={name} className="flex min-h-11 items-center hover:text-accent-2" />
+        </h3>
+        <p className="flex items-center gap-3 font-mono text-xs text-muted">
+          {formatBeatDate(beat.publishedAt)}
+          {beat.free ? <span className="rounded-sm border border-line-strong px-1.5 py-0.5">FREE</span> : null}
+        </p>
+        <NowPlaying videoId={beat.youtubeId} />
+        {/* Beschreibung nur bei Zeiger oder Fokus; auf Touch steht sie auf der Detailseite. */}
+        {rest ? <p className="card-rest mt-2 line-clamp-2 text-sm text-muted">{rest}</p> : null}
+      </LiveCard>
     </article>
   );
 }

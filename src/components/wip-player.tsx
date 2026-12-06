@@ -5,6 +5,7 @@ import { Waveform, formatTime } from "@/components/waveform";
 import { CopyLinkButton, ShareButton } from "@/components/share-button";
 import { BackIcon, DownloadIcon, ForwardIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, VolumeIcon } from "@/components/icons";
 import { decodeAudio } from "@/lib/waveform";
+import { ReactHint } from "@/components/now-playing";
 import { audioUrl, usePlayer } from "@/components/player-provider";
 import type { WaveformData, WipTrack } from "@/lib/types";
 
@@ -14,7 +15,7 @@ const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "short", year: "numeric", timeZone: "Europe/Berlin" });
 
 /** Ein Player mit großer Waveform; bei mehreren Tracks darunter die Playlist. */
-export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
+export function WipPlayer({ tracks, solo }: { tracks: WipTrack[]; /** Einzelseite: Name steht darüber, alles größer. */ solo?: boolean }) {
   const player = usePlayer();
   const { cue, adopt, register, started } = player;
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -104,24 +105,17 @@ export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
       <section
         aria-label={`Player: ${track.title}`}
         className="player halo p-4 sm:p-7"
-        onKeyDown={(e) => {
-          const target = e.target as HTMLElement;
-          if (target.closest("input, a")) return;
-          if (e.key === "m") player.toggleMute();
-          else if (e.key === "k" || (e.key === " " && !target.closest("button"))) toggle();
-          else return;
-          e.preventDefault();
-        }}
+        data-playing={playing || undefined}
       >
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-          <h2 className="min-w-0 break-words text-2xl sm:text-4xl">{track.title}</h2>
+          {solo ? null : <h2 className="min-w-0 break-words text-2xl sm:text-4xl">{track.title}</h2>}
           <p className="font-mono text-xs text-muted">
             {track.format.toUpperCase()} · {formatDate(track.uploadedAt)}
           </p>
         </div>
 
         <div className="mt-6">
-          <Waveform data={waveform} current={current} duration={duration} onSeek={seek} label={`${track.title}: Position`} />
+          <Waveform tall={solo} data={waveform} current={current} duration={duration} onSeek={seek} label={`${track.title}: Position`} />
           <div className="mt-1 flex justify-between font-mono text-xs tabular-nums text-muted">
             <span>{formatTime(current)}</span>
             <span>{formatTime(duration)}</span>
@@ -138,8 +132,8 @@ export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
             <button type="button" className="ctl" aria-label={`${SKIP} Sekunden zurück`} onClick={() => seek(current - SKIP)}>
               <BackIcon className="size-5" />
             </button>
-            <button type="button" className="ctl-main" aria-label={playing ? "Pause" : "Abspielen"} aria-busy={loading} onClick={toggle}>
-              {playing ? <PauseIcon className="size-6" /> : <PlayIcon className="ml-0.5 size-6" />}
+            <button type="button" className={solo ? "ctl-main ctl-solo" : "ctl-main"} aria-label={playing ? "Pause" : "Abspielen"} aria-busy={loading} onClick={toggle}>
+              {playing ? <PauseIcon className={solo ? "size-9" : "size-6"} /> : <PlayIcon className={solo ? "ml-1 size-9" : "ml-0.5 size-6"} />}
             </button>
             <button type="button" className="ctl" aria-label={`${SKIP} Sekunden vor`} onClick={() => seek(current + SKIP)}>
               <ForwardIcon className="size-5" />
@@ -173,6 +167,8 @@ export function WipPlayer({ tracks }: { tracks: WipTrack[] }) {
         <p role="status" className={failed || loading ? "mt-2 text-center text-sm text-muted" : "sr-only"}>
           {failed ? <span className="text-danger">Audio konnte nicht geladen werden. Seite neu laden und erneut versuchen.</span> : loading ? "Lädt…" : ""}
         </p>
+
+        {active ? <ReactHint /> : null}
 
         {track.notes ? <p className="mt-3 max-w-prose whitespace-pre-line text-muted">{track.notes}</p> : null}
 

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { reactive } from "@/lib/reactive";
 import { useReactive } from "@/components/reactive-toggle";
+import { usePaused } from "@/lib/effects";
 
 const VERTEX = "attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }";
 
@@ -43,7 +44,7 @@ void main() {
   float t = source(uv, vec2(max_uv.x * 1.02, max_uv.y * 1.04), vec2(0.85, 1.25), 0.62, 0.0);
   t = max(t, 0.82 * source(uv, vec2(-0.08, max_uv.y * 0.02), vec2(1.2, 0.9), 0.46, 2.4));
   vec3 color = thermal(t * (0.86 + beat * 0.14));
-  // Im Reaktiv-Modus gedämpft, damit Text darüber lesbar bleibt.
+  // Gedämpft, damit Text darüber lesbar bleibt.
   color = mix(vec3(0.055, 0.047, 0.063), rotateHue(color, hue), dim);
   gl_FragColor = vec4(color, 1.0);
 }`;
@@ -51,6 +52,9 @@ void main() {
 export function LightField() {
   const ref = useRef<HTMLCanvasElement>(null);
   const on = useReactive();
+  const paused = usePaused();
+  /** Stand der Wellen, damit Anhalten das Bild einfriert statt zurückzusetzen. */
+  const state = useRef({ time: 8, hue: 0 });
 
   useEffect(() => {
     const canvas = ref.current;
@@ -58,7 +62,9 @@ export function LightField() {
     const root = document.documentElement;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const gl = canvas.getContext("webgl", { antialias: false, alpha: false, powerPreference: "low-power" });
-    root.toggleAttribute("data-reactive", on);
+    const reacting = on && !paused;
+    const kept = state.current;
+    root.toggleAttribute("data-reactive", reacting);
 
     let draw = (time: number, beat: number, hue: number) => void [time, beat, hue];
     let program: WebGLProgram | null = null;
@@ -92,15 +98,15 @@ export function LightField() {
           gl.uniform1f(uTime, time);
           gl.uniform1f(uBeat, beat);
           gl.uniform1f(uHue, (hue * Math.PI) / 180);
-          gl.uniform1f(uDim, on ? 0.6 + beat * 0.15 : 0.9);
+          // Nie dunkler als im Ruhezustand, bei Schlägen heller.
+          gl.uniform1f(uDim, 0.9 + (reacting ? beat * 0.1 : 0));
           gl.drawArrays(gl.TRIANGLES, 0, 3);
         };
       }
     }
 
     let beat = 0;
-    let hue = 0;
-    let time = 8;
+    let { hue, time } = kept;
     let last = 0;
     let frame = 0;
     const render = (now: number) => {
@@ -108,20 +114,22 @@ export function LightField() {
       if (now - last < 33) return;
       const delta = Math.min(0.1, (now - last) / 1000);
       last = now;
-      const punch = on ? reactive.punch() : 0;
+      const punch = reacting ? reactive.punch() : 0;
       // Schnell anschlagen, langsam ausklingen: pulsiert, ohne zu flackern.
       beat += (punch - beat) * (punch > beat ? 0.55 : 0.18);
       time += delta * (on ? 1 + beat * 2 : 1);
-      if (on) {
+      if (reacting) {
         hue = (hue + delta * (4 + beat * 45)) % 360;
         root.style.setProperty("--beat", calm ? "0" : beat.toFixed(3));
         root.style.setProperty("--hue", hue.toFixed(1));
       }
+      kept.time = time;
+      kept.hue = hue;
       draw(calm ? 8 : time, calm ? 0 : beat, hue);
     };
 
-    const still = () => draw(8, 0, 0);
-    if (calm && !on) {
+    const still = () => draw(calm ? 8 : kept.time, 0, kept.hue);
+    if (paused || (calm && !on)) {
       still();
       window.addEventListener("resize", still);
     } else {
@@ -135,7 +143,7 @@ export function LightField() {
       root.style.removeProperty("--hue");
       if (gl && program) gl.deleteProgram(program);
     };
-  }, [on]);
+  }, [on, paused]);
 
   return <canvas ref={ref} aria-hidden="true" className="light-field" />;
 }

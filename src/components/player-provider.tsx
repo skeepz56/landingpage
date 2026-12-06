@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { reactive } from "@/lib/reactive";
+import { playback } from "@/lib/playback";
 import type { WipTrack } from "@/lib/types";
 import { siteConfig } from "@/config/site";
 
@@ -148,6 +149,36 @@ function usePlayerState() {
     navigator.mediaSession.setActionHandler("previoustrack", () => step(-1, true));
     navigator.mediaSession.setActionHandler("nexttrack", () => step(1, true));
   }, [track, play, pause, step]);
+
+  // K / Leertaste = Play, M = Stumm; überall, solange man nicht tippt oder auf einem Bedienelement steht.
+  const hasTrack = !!track;
+  const inView = shown.length > 0;
+  useEffect(() => {
+    if (!hasTrack) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if ((key !== "k" && key !== "m" && key !== " ") || playback.get()?.playing) return;
+      // Nur mit großem Player auf der Seite oder laufender Mini-Leiste.
+      const big = [...document.querySelectorAll<HTMLElement>("section.player")].some((el) => el.offsetParent);
+      if (!started && !big) return;
+      // Leertaste scrollt weiter, solange die Steuerung nicht im Bild ist und nichts gestartet wurde.
+      if (key === " " && !started && !inView) return;
+      const control = (e.target as Element).closest?.(
+        "button, a, input, textarea, select, summary, [contenteditable], [role=button], [role=slider], [role=option]",
+      );
+      if (control) {
+        // Innerhalb des Players gelten K und M auch auf Knöpfen und der Waveform.
+        if (!control.closest(".player") || control.matches("a, input, textarea, select")) return;
+        if (key === " " && control.matches("button")) return;
+      }
+      if (key === "m") toggleMute();
+      else toggle();
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [hasTrack, started, inView, toggle, toggleMute]);
 
   const element = (
     <audio

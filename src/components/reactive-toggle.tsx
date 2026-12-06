@@ -14,14 +14,14 @@ export function ReactiveToggle() {
       aria-pressed={on}
       onClick={reactive.toggle}
       className="reactive-toggle"
-      title="Die Seite reagiert auf laufende Musik"
+      title={texte.effekte.reaktTitel}
     >
       <span aria-hidden="true" className="reactive-bars">
         <i />
         <i />
         <i />
       </span>
-      <span className="max-[400px]:sr-only">{texte.menue.reaktiv}</span>
+      <span>{texte.menue.reaktiv}</span>
     </button>
   );
 }

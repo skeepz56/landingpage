@@ -38,9 +38,10 @@ interface Props {
   duration: number;
   label: string;
   onSeek: (seconds: number) => void;
+  tall?: boolean;
 }
 
-export function Waveform({ data, current, duration, label, onSeek }: Props) {
+export function Waveform({ data, current, duration, label, onSeek, tall }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState<number | null>(null);
@@ -157,7 +158,7 @@ export function Waveform({ data, current, duration, label, onSeek }: Props) {
         onSeek(next);
       }}
     >
-      <canvas ref={canvasRef} aria-hidden="true" className="block h-24 w-full sm:h-32" />
+      <canvas ref={canvasRef} aria-hidden="true" className={`block w-full ${tall ? "h-[clamp(7rem,20svh,12rem)]" : "h-24 sm:h-32"}`} />
       {hover != null && duration > 0 ? (
         <span
           aria-hidden="true"
