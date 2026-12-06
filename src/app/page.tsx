@@ -11,6 +11,7 @@ import { YouTubeEmbed } from "@/components/youtube-embed";
 import { HeroTitle } from "@/components/hero-title";
 import { Tapes } from "@/components/tapes";
 import { NowCard } from "@/components/now-card";
+import { StatsBand } from "@/components/stats-band";
 import { RadioButton } from "@/components/radio";
 import { LiveCard } from "@/components/live-card";
 import { NowPlaying, VideoEqualizer } from "@/components/now-playing";
@@ -73,6 +74,10 @@ export default async function Home() {
       </section>
 
       <Tapes names={beats.filter((b) => b.name || splitTitle(b.title).found).slice(0, 30).map((b) => beatName(b).name)} />
+
+      <Suspense fallback={null}>
+        <StatsBand beats={beats} />
+      </Suspense>
 
       <section aria-labelledby="beats-heading" className={`${shell} ${rhythm}`}>
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-10">

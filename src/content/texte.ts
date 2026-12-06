@@ -8,7 +8,7 @@ export const texte = {
   /** Beschreibung für Suchmaschinen und Link-Vorschauen */
   beschreibung: "skeepz macht Beats. Hier hörst du, was ich auf YouTube veröffentliche, und im Stash, was noch nicht draußen ist.",
 
-  menue: { start: "Start", beats: "Beats", stash: "Stash", reaktiv: "React" },
+  menue: { start: "Start", beats: "Beats", story: "Story", about: "About", stash: "Stash", reaktiv: "React" },
 
   /** Die beiden Schalter: React (Musik, oben) und Effekte (Bewegung, unten im Footer) */
   effekte: {
@@ -379,6 +379,65 @@ export const texte = {
     ring: "Waveform-Ring, folgt dem Beat",
     zurueck: "Zurück",
     meta: "Vollbild-Visualizer für einen Track von skeepz.",
+  },
+
+  /** Stats-Band auf der Startseite */
+  stats: {
+    titel: "Zahlen",
+    gesamt: "Beats gesamt",
+    dieserJahr: "Beats dieses Jahr",
+    stunden: "Stunden Musik",
+    bpm: "Häufigstes Tempo",
+    bpmEinheit: "BPM",
+    bpmAnzahl: "Beats",
+    monat: "Aktivster Monat",
+    rueckblick: "Rückblick",
+  },
+
+  /** Jahresrückblick /wrapped/[jahr] */
+  wrapped: {
+    titel: "Rückblick",
+    meta: "Das Beat-Jahr von skeepz in Zahlen.",
+    anzahl: "Beats veröffentlicht",
+    beat: "Beat",
+    beats: "Beats",
+    monat: "Aktivster Monat",
+    laengster: "Längster Beat",
+    stimmung: "Lieblings-Stimmung",
+    neuester: "Neuester Beat des Jahres",
+    mal: "mal",
+    ende: "Mehr davon",
+    alleBeats: "Alle Beats",
+    story: "Die ganze Story",
+    weiter: "Weiter nach unten",
+    andereJahre: "Andere Jahre",
+    og: "BEAT-RÜCKBLICK",
+  },
+
+  /** Story (/story) */
+  story: {
+    titel: "Story",
+    meta: "Das Beat-Archiv von skeepz nach Jahren: erster Beat, Meilensteine und Ereignisse.",
+    intro: "Wie sich das Archiv Jahr für Jahr gefüllt hat.",
+    leer: "Noch keine Beats im Archiv.",
+    beats: "Beats",
+    beat: "Beat",
+    ersterBeat: "Erster Beat des Jahres",
+    ersteVeroeffentlichung: "Erste Veröffentlichung",
+    meilenstein: ". Beat",
+    zumBeat: "Zum Beat",
+  },
+
+  /** About (/about); die Inhalte stehen in src/content/about.ts */
+  about: {
+    titel: "About",
+    meta: "Über skeepz: Setup und wie ein Beat entsteht.",
+    leer: "Hier steht bald mehr über mich. Bis dahin: die Beats und der YouTube-Kanal.",
+    portraet: "Kurzporträt",
+    gear: "Setup",
+    entstehung: "Wie ein Beat entsteht",
+    zuBeats: "Zu den Beats",
+    zuYoutube: "YouTube-Kanal",
   },
 
   /** Seite für Adressen, die es nicht gibt */

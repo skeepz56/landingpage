@@ -100,6 +100,19 @@ body {
 .visualizer { background: var(--color-bg); }
 .visualizer:fullscreen { overflow-y: auto; }
 
+/* Rückblick: Folien mit Scroll-Snap (nur "proximity", damit hohe Inhalte und Tastatur nicht festhängen) */
+:root:has(.wrapped-slides) { scroll-snap-type: y proximity; }
+.wrapped-slide {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6rem 1rem 3rem;
+  text-align: center;
+  scroll-snap-align: start;
+}
+
 /* Filmkorn nur auf dem Hintergrund (über dem Lichtfeld, unter dem Inhalt). Liegt es über
    YouTube-Videos, zeichnet Chromium beim Scrollen graue Rauschblöcke. */
 body::after {
