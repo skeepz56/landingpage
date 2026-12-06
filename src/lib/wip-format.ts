@@ -1,6 +1,8 @@
 /** Von Client und Server genutzt. */
 export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 export const WIP_PREFIX = "ids/wip";
+export const SHARE_PREFIX = "ids/shares";
+export const LABEL_MAX = 60;
 export const TITLE_MAX = 200;
 export const NOTES_MAX = 1000;
 
@@ -31,4 +33,11 @@ export function isSlug(value: unknown): value is string {
 
 export function audioPathFor(slug: string, format: WipFormat): string {
   return `${WIP_PREFIX}/${slug}/audio.${format}`;
+}
+
+/** 128 Bit, base64url (22 Zeichen). */
+const TOKEN = /^[A-Za-z0-9_-]{22}$/;
+
+export function isToken(value: unknown): value is string {
+  return typeof value === "string" && TOKEN.test(value);
 }

@@ -35,10 +35,16 @@ export interface WipTrack {
   notes?: string;
   duration?: number;
   waveform?: WaveformData;
+  /** Gesetzt auf /s/<token>: Audio und Download laufen über den persönlichen Link. */
+  shareToken?: string;
 }
 
 /** Angaben für die Verwaltung; geht nur an den angemeldeten Besitzer (ohne Waveform). */
 export interface OwnerTrack extends Omit<WipTrack, "waveform"> {
   /** false = "nur per Link": erscheint in keiner Liste */
   listed: boolean;
+  /** false = /stash/wip/<id> ist gesperrt, nur persönliche Links funktionieren */
+  openLink: boolean;
+  /** Tokens der persönlichen Links (Index; Details in ids/shares/<token>.json) */
+  shares: string[];
 }

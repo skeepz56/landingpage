@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   } catch {
     meta = undefined; // Speicherfehler: Seite trotzdem ausliefern
   }
-  if (meta === null) notFound(); // echter 404-Status statt Soft-404
+  if (meta === null || meta?.openLink === false) notFound(); // echter 404-Status statt Soft-404
   const title = meta ? meta.title : texte.stash.titel;
   const description = texte.stash.metaEinzel;
   return {
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 async function Detail({ params }: Props) {
   const { slug } = await params;
   const meta = await readWipMeta(slug);
-  if (!meta) notFound();
+  if (!meta || !meta.openLink) notFound();
   return (
     <>
       <h1 className="thermal break-words text-[clamp(2rem,9.5vw,5rem)] uppercase">{meta.title}</h1>

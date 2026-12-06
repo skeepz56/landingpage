@@ -34,7 +34,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const { slug } = await params;
   const meta = await readWipMeta(slug).catch(() => null);
   // Unbekannter Slug oder Speicherfehler: das allgemeine Bild.
-  if (!meta) return Generic();
+  if (!meta || !meta.openLink) return Generic();
 
   const title = meta.title.toUpperCase();
   const fontSize = title.length > 28 ? 78 : title.length > 16 ? 104 : 140;

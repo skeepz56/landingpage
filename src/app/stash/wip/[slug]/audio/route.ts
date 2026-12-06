@@ -1,10 +1,15 @@
 import { openWipAudio } from "@/lib/ids-storage";
+import { validShareFor } from "@/lib/shares";
 
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const wantsDownload = new URL(req.url).searchParams.get("download") === "1";
+  const url = new URL(req.url);
+  const wantsDownload = url.searchParams.get("download") === "1";
+  const k = url.searchParams.get("k");
+  // Persönlicher Link (?k=): nur gültig für genau diesen Track.
+  const share = k ? await validShareFor(k, slug) : null;
 
-  const audio = await openWipAudio(slug, wantsDownload ? null : req.headers.get("range"));
+  const audio = await openWipAudio(slug, wantsDownload ? null : req.headers.get("range"), share);
   if (!audio) return new Response("Not found", { status: 404 });
   if (wantsDownload && !audio.downloadable) {
     return new Response("Download nicht freigegeben", { status: 403 });
@@ -15,7 +20,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     "X-Content-Type-Options": "nosniff",
     "Content-Disposition": `${wantsDownload ? "attachment" : "inline"}; filename="${audio.filename}"`,
     "Accept-Ranges": "bytes",
-    "Cache-Control": "private, max-age=3600",
+    // Persönliche Links sollen nach einem Widerruf schnell enden.
+    "Cache-Control": audio.viaShare ? "private, max-age=60" : "private, max-age=3600",
     "X-Robots-Tag": "noindex, nofollow",
   });
   if (audio.contentLength) headers.set("Content-Length", audio.contentLength);
