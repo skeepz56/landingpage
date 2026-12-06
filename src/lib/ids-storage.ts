@@ -1,67 +1,74 @@
 import { cache } from "react";
 import { cacheLife, cacheTag } from "next/cache";
 import { BlobNotFoundError, del, get, head, list, put } from "@vercel/blob";
-import { AUDIO_TYPES, SHARE_PREFIX, WIP_PREFIX, audioPathFor, isSlug, isToken, type WipFormat } from "@/lib/wip-format";
+import { AUDIO_TYPES, SHARE_PREFIX, WIP_PREFIX, audioPathFor, isSlug, versionPathFor, type WipFormat } from "@/lib/wip-format";
 import type { Share } from "@/lib/shares";
 import type { OwnerTrack, WaveformData, WipTrack } from "@/lib/types";
+import {
+  currentVersion,
+  nextVersionNumber,
+  parseMeta,
+  serializeVersions,
+  withCurrent,
+  withVersion,
+  withVersionNote,
+  withoutVersion,
+  type WipMeta,
+  type WipVersion,
+} from "@/lib/wip-meta";
 
-/** Server-only. Privater Blob-Store, keine Datenbank: ids/wip/<slug>/{audio.*,meta.json} */
+export type { WipMeta, WipVersion };
+
+/** Server-only. Privater Blob-Store, keine Datenbank: ids/wip/<slug>/{audio.<ext>,v<n>/audio.<ext>,meta.json} */
 function token(): string | undefined {
   return process.env.BLOB_READ_WRITE_TOKEN;
 }
 
-export interface WipMeta extends WipTrack {
-  format: WipFormat;
-  /** false = "nur per Link" */
-  listed: boolean;
-  /** false = nur persönliche Links (/s/<token>) funktionieren; Standard an */
-  openLink: boolean;
-  /** Index der persönlichen Links, damit der Besitzer sie ohne list() sieht */
-  shares: string[];
-  sizeBytes?: number;
-  audioPath: string;
-}
-
-function isWaveform(v: unknown): v is WaveformData {
-  const w = v as WaveformData | undefined;
-  return !!w && Array.isArray(w.peak) && Array.isArray(w.rms) && w.peak.length === w.rms.length;
-}
-
-function parseMeta(slug: string, value: unknown): WipMeta | null {
-  if (!value || typeof value !== "object") return null;
-  const m = value as Record<string, unknown>;
-  if (typeof m.title !== "string" || typeof m.uploadedAt !== "string") return null;
-  if (typeof m.format !== "string" || !Object.hasOwn(AUDIO_TYPES, m.format)) return null;
-  const format = m.format as WipFormat;
+/**
+ * Nur Felder, die der Browser sehen darf. Format, Datum, Länge und Waveform gehören zur aktuellen Version.
+ * Mit withVersions (Einzelseiten) kommen alle Versionen samt Waveform mit.
+ */
+export function toPublicTrack(m: WipMeta, withVersions = false): WipTrack {
+  const cur = currentVersion(m);
+  const multi = m.versions.length > 1;
   return {
-    slug,
+    slug: m.slug,
     title: m.title,
-    format,
-    uploadedAt: m.uploadedAt,
-    download: m.download === true,
-    // Ältere Uploads haben das Feld nicht und bleiben sichtbar.
-    listed: m.listed !== false,
-    openLink: m.openLink !== false,
-    shares: Array.isArray(m.shares) ? m.shares.filter(isToken) : [],
-    notes: typeof m.notes === "string" ? m.notes : undefined,
-    duration: typeof m.duration === "number" ? m.duration : undefined,
-    waveform: isWaveform(m.waveform) ? m.waveform : undefined,
-    sizeBytes: typeof m.sizeBytes === "number" ? m.sizeBytes : undefined,
-    // Pfad aus Slug + Format abgeleitet, nie aus Dateiinhalt übernommen.
-    audioPath: audioPathFor(slug, format),
+    format: cur.format,
+    uploadedAt: cur.uploadedAt,
+    download: m.download,
+    notes: m.notes,
+    duration: cur.duration,
+    waveform: cur.waveform,
+    version: cur.n,
+    versionCount: m.versions.length,
+    // Explizit angefragte Version, damit ein Wechsel der aktuellen Version nie aus dem Browser-Cache kommt.
+    audioVersion: multi || cur.n !== 1 ? cur.n : undefined,
+    versions: withVersions && multi
+      ? m.versions.map(({ n, format, uploadedAt, note, duration, waveform }) => ({ n, format, uploadedAt, note, duration, waveform }))
+      : undefined,
   };
-}
-
-/** Nur Felder, die der Browser sehen darf. */
-export function toPublicTrack(m: WipMeta): WipTrack {
-  const { slug, title, format, uploadedAt, download, notes, duration, waveform } = m;
-  return { slug, title, format, uploadedAt, download, notes, duration, waveform };
 }
 
 /** Nur für den Besitzer. */
 export function toOwnerTrack(m: WipMeta): OwnerTrack {
-  const { slug, title, format, uploadedAt, download, notes, duration, listed, openLink, shares } = m;
-  return { slug, title, format, uploadedAt, download, notes, duration, listed, openLink, shares };
+  const { slug, title, uploadedAt, download, notes, listed, openLink, shares } = m;
+  const cur = currentVersion(m);
+  return {
+    slug,
+    title,
+    format: cur.format,
+    uploadedAt,
+    download,
+    notes,
+    duration: cur.duration,
+    listed,
+    openLink,
+    shares,
+    versions: m.versions.map(({ n, format, uploadedAt, note, duration, sizeBytes }) => ({ n, format, uploadedAt, note, duration, sizeBytes })),
+    current: cur.n,
+    nextVersion: nextVersionNumber(m),
+  };
 }
 
 const metaPath = (slug: string) => `${WIP_PREFIX}/${slug}/meta.json`;
@@ -131,34 +138,171 @@ export async function listPublicWip(): Promise<WipMeta[]> {
   return (await listWip()).filter((m) => m.listed && m.openLink);
 }
 
+/** Was in meta.json außerhalb der Versionen steht. */
+const storedBase = (m: WipMeta) => ({
+  slug: m.slug,
+  title: m.title,
+  uploadedAt: m.uploadedAt,
+  download: m.download,
+  notes: m.notes,
+  listed: m.listed,
+  openLink: m.openLink,
+  shares: m.shares,
+});
+
+/** Bestandstracks kennen den Pfad ihrer ersten Version nicht: einmal im Speicher nachsehen. */
+const legacyPaths = new Map<string, string>();
+
+async function findLegacyPath(slug: string): Promise<string | undefined> {
+  const known = legacyPaths.get(slug);
+  if (known) return known;
+  // Bestehende Uploads können eine andere Dateiendung haben (z. B. .wave/.aif).
+  const { blobs } = await list({ prefix: `${WIP_PREFIX}/${slug}/audio.`, token: token() });
+  const found = blobs[0]?.pathname;
+  if (found) legacyPaths.set(slug, found);
+  return found;
+}
+
+/** Pfad der Audiodatei einer Version; für v1 von Bestandstracks per list() als Rückfall. */
+async function versionPath(meta: WipMeta, v: WipVersion): Promise<string | undefined> {
+  return v.path ?? (await findLegacyPath(meta.slug));
+}
+
 /**
- * Schreibt meta.json zu einer bereits direkt hochgeladenen Audiodatei.
+ * Schreibt meta.json zu einer bereits direkt hochgeladenen Audiodatei (erste Version eines neuen Tracks).
  * Wiederholbar: ein zweiter Aufruf behält das ursprüngliche Upload-Datum.
  * Gibt false zurück, wenn die Audiodatei fehlt.
  */
-export async function saveWipMeta(
-  input: Omit<WipMeta, "audioPath" | "sizeBytes" | "uploadedAt" | "shares" | "openLink">,
-): Promise<boolean> {
-  const audioPath = audioPathFor(input.slug, input.format);
+export async function saveWipMeta(input: {
+  slug: string;
+  title: string;
+  format: WipFormat;
+  notes?: string;
+  download: boolean;
+  listed: boolean;
+  duration?: number;
+  waveform?: WaveformData;
+}): Promise<boolean> {
+  const path = audioPathFor(input.slug, input.format);
   let sizeBytes: number;
   try {
-    sizeBytes = (await head(audioPath, { token: token() })).size;
+    sizeBytes = (await head(path, { token: token() })).size;
   } catch (error) {
     if (error instanceof BlobNotFoundError) return false;
     throw error;
   }
   const previous = await readWipMeta(input.slug);
-  const meta: WipMeta = {
-    ...input,
+  const now = new Date().toISOString();
+  const version: WipVersion = {
+    n: 1,
+    path,
+    format: input.format,
+    uploadedAt: previous?.uploadedAt ?? now,
+    duration: input.duration,
+    waveform: input.waveform,
+    sizeBytes,
+  };
+  const base: WipMeta = {
+    slug: input.slug,
+    title: input.title,
+    uploadedAt: previous?.uploadedAt ?? now,
+    download: input.download,
+    notes: input.notes,
+    listed: input.listed,
     // Ein erneutes Speichern darf persönliche Links und die Sperre des offenen Links nicht verlieren.
     openLink: previous?.openLink ?? true,
     shares: previous?.shares ?? [],
-    audioPath,
-    sizeBytes,
-    uploadedAt: previous?.uploadedAt ?? new Date().toISOString(),
+    versions: previous?.versions ?? [version],
+    current: previous?.current ?? 1,
+    lastN: previous?.lastN ?? 1,
+    format: input.format,
   };
-  await writeMeta(input.slug, meta);
+  const meta = withVersion(base, version);
+  await writeMeta(input.slug, serializeVersions(storedBase(meta), meta));
   return true;
+}
+
+export type VersionResult = { meta: WipMeta } | { error: "track" | "audio" | "version" | "invalid" };
+
+/** Speichert und liefert die gespeicherten Daten; raw behält alle Felder, die nicht zu Versionen gehören. */
+async function commitVersions(raw: Record<string, unknown>, meta: WipMeta): Promise<WipMeta> {
+  await writeMeta(meta.slug, serializeVersions(raw, meta));
+  return meta;
+}
+
+/**
+ * Hängt eine bereits direkt hochgeladene Audiodatei als neue Version an und macht sie aktuell.
+ * Wiederholbar: gibt es die Nummer schon, werden ihre Angaben ersetzt.
+ */
+export async function saveWipVersion(
+  slug: string,
+  input: { n: number; format: WipFormat; note?: string; duration?: number; waveform?: WaveformData },
+): Promise<VersionResult> {
+  const raw = await readRawMeta(slug);
+  const meta = raw ? parseMeta(slug, raw) : null;
+  if (!raw || !meta) return { error: "track" };
+  // Eine bereits vergebene Nummer (auch eine gelöschte) wird nie für neues Audio benutzt.
+  if (input.n < 2 || (input.n <= meta.lastN && !meta.versions.some((v) => v.n === input.n))) return { error: "invalid" };
+  const path = versionPathFor(slug, input.n, input.format);
+  let sizeBytes: number;
+  try {
+    sizeBytes = (await head(path, { token: token() })).size;
+  } catch (error) {
+    if (error instanceof BlobNotFoundError) return { error: "audio" };
+    throw error;
+  }
+  // Die Pfade der Bestands-v1 gleich mit festhalten, damit die Wiedergabe kein list() mehr braucht.
+  const first = meta.versions[0];
+  const legacy = first && !first.path ? await findLegacyPath(slug) : undefined;
+  const base: WipMeta = legacy ? { ...meta, versions: meta.versions.map((v) => (v === first ? { ...v, path: legacy } : v)) } : meta;
+  const next = withVersion(base, {
+    n: input.n,
+    path,
+    format: input.format,
+    uploadedAt: new Date().toISOString(),
+    note: input.note?.trim() || undefined,
+    duration: input.duration,
+    waveform: input.waveform,
+    sizeBytes,
+  });
+  return { meta: await commitVersions(raw, next) };
+}
+
+/** Macht eine vorhandene Version zur aktuellen. */
+export async function setCurrentWipVersion(slug: string, n: number): Promise<VersionResult> {
+  const raw = await readRawMeta(slug);
+  const meta = raw ? parseMeta(slug, raw) : null;
+  if (!raw || !meta) return { error: "track" };
+  const next = withCurrent(meta, n);
+  return next ? { meta: await commitVersions(raw, next) } : { error: "version" };
+}
+
+/** Ändert die Notiz einer Version. */
+export async function setWipVersionNote(slug: string, n: number, note: string): Promise<VersionResult> {
+  const raw = await readRawMeta(slug);
+  const meta = raw ? parseMeta(slug, raw) : null;
+  if (!raw || !meta) return { error: "track" };
+  const next = withVersionNote(meta, n, note);
+  return next ? { meta: await commitVersions(raw, next) } : { error: "version" };
+}
+
+/**
+ * Löscht eine nicht aktuelle Version (Audio und Eintrag); die letzte verbleibende bleibt immer.
+ * Erst der Eintrag, dann das Audio: bricht es dazwischen ab, bleibt höchstens eine unsichtbare Datei,
+ * die beim Löschen des Tracks mitgeht.
+ */
+export async function deleteWipVersion(slug: string, n: number): Promise<VersionResult> {
+  const raw = await readRawMeta(slug);
+  const meta = raw ? parseMeta(slug, raw) : null;
+  if (!raw || !meta) return { error: "track" };
+  const target = meta.versions.find((v) => v.n === n);
+  if (!target) return { error: "version" };
+  const next = withoutVersion(meta, n);
+  if (!next) return { error: "invalid" };
+  const path = await versionPath(meta, target);
+  await commitVersions(raw, next);
+  if (path) await del(path, { token: token() });
+  return { meta: next };
 }
 
 export type WipChanges = Partial<Pick<WipMeta, "title" | "notes" | "download" | "listed" | "openLink">>;
@@ -206,15 +350,18 @@ export async function deleteWip(slug: string, onlyOrphan = false): Promise<"dele
   return "deleted";
 }
 
-/** Audio-Stream aus dem privaten Store; reicht Range-Anfragen durch (Springen im Track). */
-export async function openWipAudio(slug: string, range: string | null, share: Share | null = null) {
+/**
+ * Audio-Stream aus dem privaten Store; reicht Range-Anfragen durch (Springen im Track).
+ * Ohne version die aktuelle Version. null, wenn Track oder Version fehlen oder der Zugriff gesperrt ist.
+ */
+export async function openWipAudio(slug: string, range: string | null, share: Share | null = null, version?: number) {
   const meta = await readWipMeta(slug);
   if (!meta) return null;
   // Gesperrter offener Link: nur mit gültigem persönlichem Link genau dieses Tracks (vom Aufrufer geprüft).
   if (!meta.openLink && !share) return null;
-  // Bestehende Uploads können eine andere Dateiendung haben (z. B. .wave/.aif).
-  const { blobs } = await list({ prefix: `${WIP_PREFIX}/${slug}/audio.`, token: token() });
-  const pathname = blobs[0]?.pathname;
+  const v = version === undefined ? currentVersion(meta) : meta.versions.find((x) => x.n === version);
+  if (!v) return null;
+  const pathname = await versionPath(meta, v);
   if (!pathname) return null;
   const res = await get(pathname, {
     access: "private",
@@ -222,14 +369,15 @@ export async function openWipAudio(slug: string, range: string | null, share: Sh
     headers: range && /^bytes=\d*-\d*$/.test(range) ? { Range: range } : undefined,
   });
   if (!res || res.statusCode !== 200) return null;
+  const name = meta.title.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 80) || slug;
   return {
     stream: res.stream,
-    contentType: AUDIO_TYPES[meta.format],
+    contentType: AUDIO_TYPES[v.format],
     contentRange: res.headers.get("content-range"),
     contentLength: res.headers.get("content-length"),
     // Über einen persönlichen Link entscheidet dessen Download-Freigabe.
     downloadable: share ? share.download : meta.download,
     viaShare: !!share,
-    filename: `${meta.title.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 80) || slug}.${meta.format}`,
+    filename: `${name}${meta.versions.length > 1 ? `_v${v.n}` : ""}.${v.format}`,
   };
 }

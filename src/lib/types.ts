@@ -27,6 +27,16 @@ export interface WaveformData {
   rms: number[];
 }
 
+/** Eine Version eines Tracks für Hörer (nur auf Einzelseiten mitgeliefert). */
+export interface WipVersionInfo {
+  n: number;
+  format: string;
+  uploadedAt: string;
+  note?: string;
+  duration?: number;
+  waveform?: WaveformData;
+}
+
 /** WIP-Track, wie er an den Browser geht (ohne Speicherpfade oder Secrets). */
 export interface WipTrack {
   slug: string;
@@ -37,6 +47,13 @@ export interface WipTrack {
   notes?: string;
   duration?: number;
   waveform?: WaveformData;
+  /** Aktuelle Version (n); Format, Datum, Länge und Waveform oben gehören zu ihr. */
+  version?: number;
+  versionCount?: number;
+  /** Wird ans Audio als ?v=<n> gehängt; fehlt bei Tracks mit nur der ersten Version. */
+  audioVersion?: number;
+  /** Alle Versionen, nur auf Einzelseiten (mit Waveform je Version). */
+  versions?: WipVersionInfo[];
   /** Gesetzt auf /s/<token>: Audio und Download laufen über den persönlichen Link. */
   shareToken?: string;
 }
@@ -49,7 +66,22 @@ export interface OwnerStats {
 }
 
 /** Angaben für die Verwaltung; geht nur an den angemeldeten Besitzer (ohne Waveform). */
-export interface OwnerTrack extends Omit<WipTrack, "waveform"> {
+export interface OwnerVersion {
+  n: number;
+  format: string;
+  uploadedAt: string;
+  note?: string;
+  duration?: number;
+  sizeBytes?: number;
+}
+
+export interface OwnerTrack extends Omit<WipTrack, "waveform" | "version" | "versionCount" | "audioVersion" | "versions"> {
+  /** Alle Versionen, älteste zuerst; ohne Waveform und Pfade */
+  versions: OwnerVersion[];
+  /** n der aktuellen Version */
+  current: number;
+  /** n, unter der die nächste Version hochgeladen wird (nie wiederverwendet) */
+  nextVersion: number;
   /** false = "nur per Link": erscheint in keiner Liste */
   listed: boolean;
   /** false = /stash/wip/<id> ist gesperrt, nur persönliche Links funktionieren */
