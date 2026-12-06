@@ -4,7 +4,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { readWipMeta, toPublicTrack } from "@/lib/ids-storage";
-import { trackId } from "@/lib/wip-format";
 import { WipPlayer } from "@/components/wip-player";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -12,7 +11,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const meta = await readWipMeta(slug).catch(() => null);
-  const title = meta ? `${texte.stash.id} ${trackId(meta.slug)}` : texte.stash.titel;
+  const title = meta ? meta.title : texte.stash.titel;
   const description = texte.stash.metaEinzel;
   return {
     title,
@@ -29,13 +28,8 @@ async function Detail({ params }: Props) {
   if (!meta) notFound();
   return (
     <>
-      <h1 className="thermal break-words font-mono text-[clamp(2rem,9.5vw,5rem)] uppercase">
-        {texte.stash.id} {trackId(meta.slug)}
-      </h1>
-      <p className="mb-6 mt-3 break-words text-lg text-muted">
-        {meta.title}
-        <span className="block text-base">{texte.stash.von}</span>
-      </p>
+      <h1 className="thermal break-words text-[clamp(2rem,9.5vw,5rem)] uppercase">{meta.title}</h1>
+      <p className="mb-6 mt-3 text-lg text-muted">{texte.stash.von}</p>
       <WipPlayer key={meta.slug} tracks={[toPublicTrack(meta)]} solo />
       <p className="mt-6 max-w-prose text-sm text-muted">
         {texte.stash.einzelHinweis}
