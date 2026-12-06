@@ -172,3 +172,18 @@ export function buildBeats(archive: Beat[], live: Video[]): Beat[] {
     .map((beat) => ({ ...beat, free: hasFreeHint(beat.title), name: beatsAuswahl.namen[beat.id] }))
     .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
 }
+
+/** Stabile Adresse eines Beats: bleibt gleich, auch wenn sich der Titel (und damit der Slug) ändert. */
+export const beatStablePath = (youtubeId: string) => `/beats/v/${youtubeId}`;
+
+/**
+ * Beat zu einem Slug. exact=false: nur über die am Ende angehängte Video-ID gefunden
+ * (Slugs gleichnamiger Beats enden auf "-<videoId>"), der Aufrufer leitet auf den aktuellen Slug um.
+ */
+export function resolveSlug(beats: Beat[], slug: string): { beat: Beat; exact: boolean } | undefined {
+  const exact = beats.find((b) => b.slug === slug);
+  if (exact) return { beat: exact, exact: true };
+  const id = slug.match(/-([\w-]{11})$/)?.[1];
+  const byId = id ? beats.find((b) => b.youtubeId === id) : undefined;
+  return byId ? { beat: byId, exact: false } : undefined;
+}

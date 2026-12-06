@@ -45,7 +45,17 @@ Stand: 2026-12-06
   Verwaltung: neue Version hochladen, zur aktuellen machen, löschen. Reine Logik und Selbstprüfung: `src/lib/wip-meta.ts`.
   Noch nicht gegen den echten Blob-Speicher und Bestandsdaten getestet. Datenmodell: docs/IDS_UPLOAD.md.
 
+- Branch `fix/katalog-paket-e`: Owner-Bereich mit Summe der Plays; React-Modus ohne Web Audio (Puls aus gespeicherter Waveform, damit iOS im
+  Hintergrund weiterspielt); stabile Beat-Adresse `/beats/v/<videoId>` (308 auf den Slug) und Umleitung von Slugs mit Video-ID;
+  letztes YouTube-API-Ergebnis als Rückfall in `site/beats-cache.json` (privater Blob, Schreiben nur bei Änderung, höchstens 1×/Stunde je Instanz);
+  LightField 12 fps ohne Musik, Pause bei verdecktem Tab, Context-Verlust, gröber auf Touch; HeroTitle ohne getImageData/shadowBlur pro Frame;
+  Waveform-Analyse beim Upload mit 11 kHz und im Web Worker; vitest (`npm test`) und CI (`.github/workflows/ci.yml`); Doku `/ids` → `/stash`.
+  Bewusst offen: Hörfassung (WAV → AAC) braucht eine Muxer-Abhängigkeit. Echter 404-Status für `/s/<token>` und `/stash/wip/<id>` nicht
+  umgesetzt: Mit Cache Components startet die Antwort mit dem Shell als 200, nur ein Proxy-Check (Blob-Zugriff pro Anfrage) könnte 404 liefern;
+  `notFound()` rendert die 404-Seite mit `noindex`. Playzahlen: nur Gesamtsumme, kein 7-Tage-Wert (Zähler speichert keine Zeitreihe).
+
 ## Offen
+- [ ] iOS: Hintergrundaudio bei gesperrtem Bildschirm auf echtem iPhone prüfen; Waveform-Worker und Beat-Cache (`site/beats-cache.json`) auf dem Vorschau-Deployment prüfen
 - [ ] Versionen auf dem Vorschau-Deployment testen (Bestandstrack: v1 spielt, neue Version hochladen, aktuell setzen, löschen)
 - [ ] Upstash einrichten: Vercel → Storage → Upstash for Redis zum Projekt `landingpage` hinzufügen, danach Redeploy
 - [ ] Persönliche Links und Hörzähler auf dem Vorschau-Deployment testen (echter Blob-Speicher, Upstash)

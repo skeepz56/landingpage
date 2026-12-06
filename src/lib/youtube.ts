@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { beats as archive } from "@/data/beats";
 import { siteConfig } from "@/config/site";
 import { buildBeats, fetchUploads, parseFeed, type Video } from "@/lib/beat-sources";
+import { readBeatsCache, writeBeatsCache } from "@/lib/beats-cache";
 import type { Beat } from "@/lib/types";
 
 const FEED_URL = `https://www.youtube.com/feeds/videos.xml?channel_id=${siteConfig.youtubeChannelId}`;
@@ -15,7 +16,8 @@ async function fetchFeed(): Promise<Video[]> {
 /**
  * Alle Beats, stündlich neu geladen.
  * Mit YOUTUBE_API_KEY: sämtliche Uploads des Kanals über die YouTube Data API.
- * Ohne Schlüssel oder bei API-Fehlern: Archiv im Repo + RSS (nur die neuesten 15);
+ * Bei API-Fehlern: zuerst das zuletzt gespeicherte API-Ergebnis (Blob `site/beats-cache.json`).
+ * Ohne Schlüssel oder ohne Cache: Archiv im Repo + RSS (nur die neuesten 15);
  * fällt auch der Feed aus, bleibt das Archiv sichtbar.
  */
 export async function getBeats(): Promise<Beat[]> {
@@ -27,11 +29,19 @@ export async function getBeats(): Promise<Beat[]> {
   if (apiKey) {
     try {
       const videos = await fetchUploads(apiKey, siteConfig.youtubeChannelId);
+      const result = buildBeats(archive, videos);
+      await writeBeatsCache(result);
       cacheLife("hours");
-      return buildBeats(archive, videos);
+      return result;
     } catch (error) {
       apiFailed = true;
-      console.error("YouTube-API fehlgeschlagen, nutze RSS", error instanceof Error ? error.message : "");
+      console.error("YouTube-API fehlgeschlagen", error instanceof Error ? error.message : "");
+      // Zuerst das letzte erfolgreiche API-Ergebnis, erst dann Archiv + RSS.
+      const cached = await readBeatsCache();
+      if (cached) {
+        cacheLife("minutes");
+        return cached;
+      }
     }
   }
   try {

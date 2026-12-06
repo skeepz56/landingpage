@@ -13,7 +13,7 @@ Jede externe Behauptung: Claim · Quelle · Konfidenz · erlaubte Formulierung �
 | Keine BPM/Key/Genre | nicht im Feed | sicher | nicht anzeigen; Felder optional leer | types.ts |
 | Hosting Vercel + GitHub | Vercel-Projekt `skeepz/landingpage`, public repo | hoch | „gehostet auf Vercel" | Footer/Datenschutz |
 | `youtube-nocookie.com` + Click-to-load + **selbst gehostete Thumbnails** (kein `i.ytimg.com` vor Klick) | Implementierung | hoch | korrekt beschreiben | YouTubeEmbed, /datenschutz |
-| WIP unlisted + noindex | Implementierung robots + meta | hoch | „nicht öffentlich gelistet / nicht indexiert" | /ids, robots.ts |
+| WIP unlisted + noindex | Implementierung robots + meta | hoch | „nicht öffentlich gelistet / nicht indexiert" | /stash, robots.ts |
 | Kein Formular / keine eigenen Cookies (aktuell) | Implementierung | hoch | so schreiben; YouTube-Embed separat | /datenschutz |
 
 **Temporal/`[NEEDS INPUT]`:** eigene Domain, finale Rechtstexte, echte WIP-Dateien, Phase-2-Upload.

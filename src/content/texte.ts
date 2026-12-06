@@ -190,6 +190,7 @@ export const texte = {
     zaehlerAus: "Hörzähler nicht verbunden",
     nochNichtGehoert: "Noch nicht gehört",
     plays: "Plays",
+    gesamt: "Gesamt",
     bisEnde: "bis zum Ende",
     zuletzt: "zuletzt",
     bearbeiten: "Bearbeiten",

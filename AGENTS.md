@@ -29,6 +29,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Build: `npm run build`
 - Start: `npm run start`
 - Lint: `npm run lint`
+- Tests: `npm test` (vitest)
 
 ## Struktur
 

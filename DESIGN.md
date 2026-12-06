@@ -10,7 +10,7 @@ schwere Typo, leuchtende Ränder um große Wörter, harte Kanten. Eigenständig,
 - `.thermal` (dunkler Kern, violetter Halo) nur für Seitentitel (auch 404 und Name eines geteilten WIP-Tracks),
   Hero-Titel und Fußzeilen-Name.
 - Abschnitte der Startseite unterscheiden sich: Tape-Bänder als Trenner (nur an dieser einen Stelle),
-  „IDs“ groß in Peach.
+  „Stash“ groß in Peach.
 - Beat-Cover bleiben unverfärbt: kein Wärmebild- oder Farbfilter.
 - `LightField` (WebGL, 0,4-fache Auflösung) liegt hinter allem; Mitte bleibt dunkel für Text.
 - Flächen: `.panel` / `.player`, `.halo` für das wichtigste Element einer Seite. Radius 0,3–0,5 rem.
@@ -33,7 +33,7 @@ schwere Typo, leuchtende Ränder um große Wörter, harte Kanten. Eigenständig,
 
 ## React-Modus
 Schalter in der Kopfzeile; geht beim ersten Abspielen an, außer er wurde schon bewusst aus- oder
-eingeschaltet. Nie dunkler als im Ruhezustand. Der Bass des laufenden WIP-Tracks setzt `--beat` (0–1) und `--hue`.
+eingeschaltet. Nie dunkler als im Ruhezustand. Der Puls (`--beat` 0–1, `--hue`) wird beim WIP-Track aus der gespeicherten Waveform (Bassband) an `audio.currentTime` abgeleitet, nicht live analysiert: `reactive.ts` nutzt bewusst kein `createMediaElementSource`, damit iOS bei gesperrtem Bildschirm weiterspielt. Ohne gespeicherte Waveform kein Puls.
 YouTube gibt keinen Ton heraus: dort pulsiert die Seite im Tempo aus `src/content/bpm.ts`,
 ohne Eintrag nur langsames, weiches Schwellen. Kein Stroboskop;
 bei `prefers-reduced-motion` nur Farbwechsel, kein Pulsieren.

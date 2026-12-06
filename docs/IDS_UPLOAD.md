@@ -1,4 +1,6 @@
-# Work in Progress
+# Stash (Work in Progress)
+
+> Benennung: Die Seiten heißen `/stash` (früher `/ids`, alte Adressen leiten dauerhaft um). Die API-Routen bleiben bewusst unter `/api/ids/...` und die Blob-Pfade unter `ids/...` (nicht umbenennen: Bestandsdaten). Der Dateiname dieser Doku ist ebenfalls historisch.
 
 | Adresse | Inhalt |
 | --- | --- |

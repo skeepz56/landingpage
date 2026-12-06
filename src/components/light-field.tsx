@@ -66,9 +66,13 @@ export function LightField() {
     const kept = state.current;
     root.toggleAttribute("data-reactive", reacting);
 
+    // Touch-Geräte: noch gröber, spart Akku.
+    const scale = window.matchMedia("(pointer: coarse)").matches ? 0.3 : 0.4;
     let draw = (time: number, beat: number, hue: number) => void [time, beat, hue];
     let program: WebGLProgram | null = null;
-    if (gl) {
+    /** Shader und Puffer aufbauen; nach webglcontextrestored erneut. */
+    function setup() {
+      if (!gl) return;
       program = gl.createProgram()!;
       for (const [type, code] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
         const shader = gl.createShader(type)!;
@@ -87,11 +91,11 @@ export function LightField() {
         const [size, uTime, uBeat, uHue, uDim] = ["size", "time", "beat", "hue", "dim"].map((n) => gl.getUniformLocation(program!, n));
         draw = (time, beat, hue) => {
           // Niedrige Auflösung: weicher Look und kaum GPU-Last.
-          const w = Math.max(1, Math.round(canvas.clientWidth * 0.4));
-          const h = Math.max(1, Math.round(canvas.clientHeight * 0.4));
-          if (canvas.width !== w || canvas.height !== h) {
-            canvas.width = w;
-            canvas.height = h;
+          const w = Math.max(1, Math.round(canvas!.clientWidth * scale));
+          const h = Math.max(1, Math.round(canvas!.clientHeight * scale));
+          if (canvas!.width !== w || canvas!.height !== h) {
+            canvas!.width = w;
+            canvas!.height = h;
             gl.viewport(0, 0, w, h);
           }
           gl.uniform2f(size, w, h);
@@ -104,6 +108,7 @@ export function LightField() {
         };
       }
     }
+    setup();
 
     let beat = 0;
     let { hue, time } = kept;
@@ -111,7 +116,9 @@ export function LightField() {
     let frame = 0;
     const render = (now: number) => {
       frame = requestAnimationFrame(render);
-      if (now - last < 33) return;
+      if (document.hidden) return;
+      // Läuft Musik und reagiert die Seite: 30 fps, sonst genügt eine ruhige, sparsame Rate.
+      if (now - last < (reacting && reactive.active() ? 33 : 83)) return;
       const delta = Math.min(0.1, (now - last) / 1000);
       last = now;
       const punch = reacting ? reactive.punch() : 0;
@@ -128,17 +135,48 @@ export function LightField() {
       draw(calm ? 8 : time, calm ? 0 : beat, hue);
     };
 
+    // Verlorener Grafikkontext (z. B. Hintergrund auf Mobilgeräten): Schleife anhalten, danach neu aufbauen.
+    const lost = (e: Event) => {
+      e.preventDefault();
+      cancelAnimationFrame(frame);
+      frame = 0;
+      draw = () => {};
+    };
+    const restored = () => {
+      setup();
+      last = 0;
+      if (animated && !document.hidden && !frame) frame = requestAnimationFrame(render);
+    };
+    // Verdeckter Tab: nichts zeichnen.
+    const visibility = () => {
+      if (!animated) return;
+      if (document.hidden) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      } else if (!frame) {
+        last = 0;
+        frame = requestAnimationFrame(render);
+      }
+    };
+    const animated = !(paused || (calm && !on));
+    canvas.addEventListener("webglcontextlost", lost);
+    canvas.addEventListener("webglcontextrestored", restored);
+    document.addEventListener("visibilitychange", visibility);
+
     const still = () => draw(calm ? 8 : kept.time, 0, kept.hue);
-    if (paused || (calm && !on)) {
+    if (!animated) {
       still();
       window.addEventListener("resize", still);
-    } else {
+    } else if (!document.hidden) {
       frame = requestAnimationFrame(render);
     }
 
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", still);
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", restored);
+      document.removeEventListener("visibilitychange", visibility);
       root.style.removeProperty("--beat");
       root.style.removeProperty("--hue");
       if (gl && program) gl.deleteProgram(program);

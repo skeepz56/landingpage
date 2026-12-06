@@ -36,6 +36,11 @@ export function TrackManager({ tracks, setTracks, requirePassword, stats }: Prop
         {t.titel}
         {tracks ? ` (${tracks.length})` : ""}
       </h2>
+      {tracks && stats?.connected ? (
+        <p className="mt-2 text-sm text-muted">
+          {t.gesamt}: {tracks.reduce((sum, x) => sum + (stats.tracks[x.slug]?.plays ?? 0), 0)} {t.plays}
+        </p>
+      ) : null}
       {!tracks ? (
         <p className="mt-3 text-muted">{t.hinweis}</p>
       ) : !tracks.length ? (

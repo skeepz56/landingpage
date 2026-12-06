@@ -116,6 +116,7 @@ function usePlayerInternals() {
     setEnded(false);
     listenRef.current = { slug: next, k: wanted?.shareToken, sent: new Set(), last: 0 };
     audio.src = src;
+    reactive.track(wanted?.waveform);
   }, []);
 
   const play = useCallback(() => {
