@@ -649,6 +649,49 @@ select.field option { background: var(--color-surface); color: var(--color-ink);
 }
 [data-still] .skeleton { animation: none; }
 
+/* Nachbar-Beats auf der Detailseite: Foil-Glanz beim Darüberfahren. Cover und Text liegen über dem Glanz (Cover unverfärbt). */
+.neighbour {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 2.75rem;
+  padding: 0.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.6rem;
+  background: rgb(23 20 27 / 0.9);
+  transition: border-color 200ms, box-shadow 400ms var(--ease-out);
+}
+.neighbour[data-dir="prev"] { --dir: -1; }
+.neighbour > * { position: relative; z-index: 1; }
+.neighbour::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms;
+  mix-blend-mode: color-dodge;
+  background: repeating-linear-gradient(115deg, transparent 0 8%, rgb(168 166 255 / 0.3) 14%, rgb(114 242 242 / 0.3) 18%, rgb(210 255 90 / 0.25) 22%, transparent 30%);
+  background-size: 250% 250%;
+  background-position: 0% 50%;
+}
+.neighbour-arrow { transition: translate 180ms var(--ease-out); }
+.neighbour:is(:hover, :focus-visible) {
+  border-color: var(--color-accent);
+  box-shadow: 0 12px 36px rgb(127 107 255 / 0.35);
+}
+.neighbour:is(:hover, :focus-visible)::after { opacity: 0.7; animation: neighbour-sheen 900ms var(--ease-out) both; }
+.neighbour:is(:hover, :focus-visible) .neighbour-arrow { translate: calc(var(--dir, 1) * 4px) 0; }
+@keyframes neighbour-sheen {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+[data-still] .neighbour::after { animation: none !important; }
+[data-still] .neighbour-arrow { translate: none !important; }
+
 /* Zurück-Link: Pfeil rutscht beim Darüberfahren nach links */
 .back-link svg { transition: translate 180ms var(--ease-out); }
 .back-link:hover svg { translate: -3px 0; }
