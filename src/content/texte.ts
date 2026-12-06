@@ -80,7 +80,11 @@ export const texte = {
   datenschutz: [
     {
       titel: "Grundsatz",
-      text: "Diese Seite setzt keine Tracking-Cookies, nutzt keine Analyse-Werkzeuge und hat kein Formular für Besucher.",
+      text: "Diese Seite setzt keine Tracking-Cookies und hat kein Formular für Besucher. Für Besucherstatistiken nutzt sie Vercel Web Analytics.",
+    },
+    {
+      titel: "Statistik",
+      text: "Wenn du die Seite besuchst, erfasst Vercel Web Analytics ohne Cookies zum Beispiel Seitenaufrufe, Zeitpunkt, verweisende Seite (Referrer), ungefähren Standort (Land, Region, Stadt), Gerätetyp, Betriebssystem und Browser. Vercel verarbeitet diese Daten und zeigt sie als zusammengefasste Statistik. Die WIP-Seiten unter /ids werden dabei nicht gezählt.",
     },
     {
       titel: "YouTube",
