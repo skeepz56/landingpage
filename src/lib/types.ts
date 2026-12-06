@@ -5,6 +5,8 @@ export interface Beat {
   /** URL-sicherer Slug für /beats/[slug] */
   slug: string;
   title: string;
+  /** Name von Hand (src/content/beats-auswahl.ts), sonst aus dem Titel erkannt */
+  name?: string;
   youtubeId: string;
   /** ISO-Datum der Veröffentlichung */
   publishedAt: string;

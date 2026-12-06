@@ -6,7 +6,7 @@ import { YouTubeEmbed } from "@/components/youtube-embed";
 import { ExternalIcon } from "@/components/icons";
 import { siteConfig } from "@/config/site";
 import { getBeats } from "@/lib/youtube";
-import { formatBeatDate, splitTitle } from "@/lib/beat-text";
+import { beatName, formatBeatDate } from "@/lib/beat-text";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props) {
 async function Detail({ params }: Props) {
   const beat = await findBeat((await params).slug);
   if (!beat) notFound();
-  const { name, rest } = splitTitle(beat.title);
+  const { name, rest } = beatName(beat);
 
   return (
     <>

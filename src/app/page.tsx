@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { listWip, toPublicTrack } from "@/lib/ids-storage";
 import { getBeats } from "@/lib/youtube";
-import { splitTitle } from "@/lib/beat-text";
+import { beatName } from "@/lib/beat-text";
 import { BeatCard } from "@/components/beat-card";
 import { WipPlayer } from "@/components/wip-player";
 import { YouTubeEmbed } from "@/components/youtube-embed";
@@ -48,7 +48,7 @@ export default async function Home() {
                 <div className="min-w-0">
                   <h2 className="break-words text-4xl">
                     <Link href={`/beats/${newest.slug}`} className="hover:underline">
-                      {splitTitle(newest.title).name}
+                      {beatName(newest).name}
                     </Link>
                   </h2>
                   <p className="mt-1 text-sm font-bold">{texte.start.neuesterBeat}</p>
