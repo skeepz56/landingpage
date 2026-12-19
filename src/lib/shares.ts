@@ -1,11 +1,12 @@
 import { cache } from "react";
 import { randomBytes } from "node:crypto";
-import { del, get, put } from "@vercel/blob";
 import { LABEL_MAX, SHARE_PREFIX, isSlug, isToken } from "@/lib/wip-format";
 import { readRawMeta, readWipMeta, writeMeta } from "@/lib/ids-storage";
+import { kvConfigured } from "@/lib/kv";
+import { readJson, removeJson, shareKey, writeJson } from "@/lib/json-store";
 
 /**
- * Persönliche Links: ids/shares/<token>.json im privaten Blob-Store.
+ * Persönliche Links: Redis-Schlüssel `share:<token>` (früher Blob ids/shares/<token>.json, Lazy-Migration beim Lesen).
  * Index je Track: Feld `shares: string[]` in der meta.json des Tracks (kein list() nötig).
  * Server-only. Tokens nie loggen.
  */
@@ -25,7 +26,6 @@ export type ShareStatus = "aktiv" | "abgelaufen" | "widerrufen";
 export const shareStatus = (s: Share, now = Date.now()): ShareStatus =>
   s.revoked ? "widerrufen" : s.expiresAt && Date.parse(s.expiresAt) <= now ? "abgelaufen" : "aktiv";
 
-const blobToken = () => process.env.BLOB_READ_WRITE_TOKEN;
 const sharePath = (token: string) => `${SHARE_PREFIX}/${token}.json`;
 
 function parseShare(token: string, value: unknown): Share | null {
@@ -46,14 +46,9 @@ function parseShare(token: string, value: unknown): Share | null {
 
 /** Pro Anfrage nur einmal lesen. null, wenn es den Link nicht gibt. */
 export const readShare = cache(async (token: string): Promise<Share | null> => {
-  if (!isToken(token) || !blobToken()) return null;
-  const res = await get(sharePath(token), { access: "private", token: blobToken(), useCache: false });
-  if (!res || res.statusCode !== 200) return null;
-  try {
-    return parseShare(token, JSON.parse(await new Response(res.stream).text()));
-  } catch {
-    return null;
-  }
+  if (!isToken(token) || !kvConfigured()) return null;
+  // Erfundene Token (Bots) nur einen Tag als "nicht vorhanden" merken.
+  return parseShare(token, await readJson(shareKey(token), sharePath(token), { negativeTtl: 86400 }));
 });
 
 /** Der Link, wenn er existiert, nicht widerrufen und nicht abgelaufen ist (optional: für genau diesen Track). */
@@ -65,14 +60,7 @@ export async function validShareFor(token: string, slug?: string): Promise<Share
 
 async function writeShare(share: Share): Promise<void> {
   const { token, ...rest } = share;
-  await put(sharePath(token), JSON.stringify(rest), {
-    access: "private",
-    contentType: "application/json",
-    token: blobToken(),
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    cacheControlMaxAge: 60,
-  });
+  await writeJson(shareKey(token), rest);
 }
 
 /** Alle Links eines Tracks, neueste zuerst. */
@@ -120,7 +108,7 @@ export async function deleteShare(token: string): Promise<boolean> {
   const raw = await readRawMeta(share.slug);
   const meta = await readWipMeta(share.slug);
   if (raw && meta) await writeMeta(share.slug, { ...raw, shares: meta.shares.filter((t) => t !== token) });
-  await del(sharePath(token), { token: blobToken() });
+  await removeJson(shareKey(token));
   return true;
 }
 

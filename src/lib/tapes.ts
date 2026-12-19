@@ -1,7 +1,8 @@
 import { cache } from "react";
 import { randomBytes } from "node:crypto";
-import { del, get, put } from "@vercel/blob";
 import { isToken } from "@/lib/wip-format";
+import { kvConfigured } from "@/lib/kv";
+import { readJson, removeJson, writeJson } from "@/lib/json-store";
 import {
   TAPE_INDEX_PATH,
   parseTape,
@@ -13,35 +14,14 @@ import {
   type TapeInput,
 } from "@/lib/tape-model";
 
-/** Server-only. Tapes im privaten Blob-Store; Tapes-Kennungen nie loggen. */
-const blobToken = () => process.env.BLOB_READ_WRITE_TOKEN;
-
-async function readJson(path: string): Promise<unknown> {
-  if (!blobToken()) return null;
-  const res = await get(path, { access: "private", token: blobToken(), useCache: false });
-  if (!res || res.statusCode !== 200) return null;
-  try {
-    return JSON.parse(await new Response(res.stream).text());
-  } catch {
-    return null;
-  }
-}
-
-async function writeJson(path: string, value: object): Promise<void> {
-  await put(path, JSON.stringify(value), {
-    access: "private",
-    contentType: "application/json",
-    token: blobToken(),
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    cacheControlMaxAge: 60,
-  });
-}
+/** Server-only. Tapes in Redis (`tape:<id>`, Index `tape:index`; früher Blob ids/tapes/…, Lazy-Migration beim Lesen). Kennungen nie loggen. */
+const tapeKey = (id: string) => `tape:${id}`;
+const INDEX_KEY = "tape:index";
 
 /** Pro Anfrage nur einmal lesen. null, wenn es den Tape nicht gibt. */
 export const readTape = cache(async (id: string): Promise<Tape | null> => {
-  if (!isToken(id)) return null;
-  return parseTape(id, await readJson(tapePath(id)));
+  if (!isToken(id) || !kvConfigured()) return null;
+  return parseTape(id, await readJson(tapeKey(id), tapePath(id), { negativeTtl: 86400 }));
 });
 
 /** Der Tape, wenn er existiert, nicht abgelaufen ist und (optional) diesen Track enthält. */
@@ -53,7 +33,7 @@ export async function validTapeFor(id: string, slug?: string): Promise<Tape | nu
 }
 
 async function readIndex(): Promise<string[]> {
-  return parseTapeIndex(await readJson(TAPE_INDEX_PATH));
+  return parseTapeIndex(await readJson(INDEX_KEY, TAPE_INDEX_PATH));
 }
 
 /** Alle Tapes, neueste zuerst (eine Index-Datei plus je Tape eine Datei). */
@@ -66,8 +46,8 @@ export async function createTape(input: TapeInput): Promise<Tape> {
   const tape: Tape = { id: randomBytes(16).toString("base64url"), ...input, createdAt: new Date().toISOString() };
   const { id, ...rest } = tape;
   // Erst die Datei, dann der Index: bricht es ab, bleibt höchstens eine unauffindbare Datei.
-  await writeJson(tapePath(id), rest);
-  await writeJson(TAPE_INDEX_PATH, { ids: [...(await readIndex()), id] });
+  await writeJson(tapeKey(id), rest);
+  await writeJson(INDEX_KEY, { ids: [...(await readIndex()), id] });
   return tape;
 }
 
@@ -78,7 +58,7 @@ export async function updateTape(id: string, input: TapeInput): Promise<Tape | n
   const next: Tape = { ...current, ...input };
   const { id: _id, ...rest } = next;
   void _id;
-  await writeJson(tapePath(id), rest);
+  await writeJson(tapeKey(id), rest);
   return next;
 }
 
@@ -86,7 +66,7 @@ export async function updateTape(id: string, input: TapeInput): Promise<Tape | n
 export async function deleteTape(id: string): Promise<boolean> {
   const current = await readTape(id);
   if (!current) return false;
-  await writeJson(TAPE_INDEX_PATH, { ids: (await readIndex()).filter((x) => x !== id) });
-  await del(tapePath(id), { token: blobToken() });
+  await writeJson(INDEX_KEY, { ids: (await readIndex()).filter((x) => x !== id) });
+  await removeJson(tapeKey(id));
   return true;
 }

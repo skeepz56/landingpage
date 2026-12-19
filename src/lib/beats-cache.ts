@@ -1,28 +1,27 @@
 import { createHash } from "node:crypto";
-import { get, put } from "@vercel/blob";
 import type { Beat } from "@/lib/types";
+import { kvConfigured } from "@/lib/kv";
+import { readJson, writeJson } from "@/lib/json-store";
 
 /**
- * Server-only. Letztes erfolgreiches Beat-Ergebnis der YouTube-Data-API im privaten Blob-Store,
- * als Rückfall, wenn die API ausfällt (vor Archiv + RSS). Schreiben kostet Advanced Operations:
- * nur bei geänderter Liste und höchstens einmal pro Stunde je Instanz.
+ * Server-only. Letztes erfolgreiches Beat-Ergebnis der YouTube-Data-API in Redis (`site:beats-cache`,
+ * früher Blob `site/beats-cache.json`), als Rückfall, wenn die API ausfällt (vor Archiv + RSS).
+ * Geschrieben wird nur bei geänderter Liste und höchstens einmal pro Stunde je Instanz.
  */
-const PATH = "site/beats-cache.json";
+const KEY = "site:beats-cache";
+const LEGACY_PATH = "site/beats-cache.json";
 const MIN_INTERVAL_MS = 60 * 60 * 1000;
 
-const token = () => process.env.BLOB_READ_WRITE_TOKEN;
 const hashOf = (beats: Beat[]) => createHash("sha256").update(JSON.stringify(beats)).digest("hex");
 
 let lastHash: string | undefined;
 let lastWrite = 0;
 
 export async function readBeatsCache(): Promise<Beat[] | null> {
-  if (!token()) return null;
+  if (!kvConfigured()) return null;
   try {
-    const res = await get(PATH, { access: "private", token: token(), useCache: false });
-    if (!res || res.statusCode !== 200) return null;
-    const value = JSON.parse(await new Response(res.stream).text()) as { beats?: unknown };
-    if (!Array.isArray(value.beats) || !value.beats.length) return null;
+    const value = (await readJson(KEY, LEGACY_PATH)) as { beats?: unknown } | null;
+    if (!value || !Array.isArray(value.beats) || !value.beats.length) return null;
     return value.beats as Beat[];
   } catch (error) {
     console.error("Beat-Cache nicht lesbar", error instanceof Error ? error.message : "");
@@ -31,7 +30,7 @@ export async function readBeatsCache(): Promise<Beat[] | null> {
 }
 
 export async function writeBeatsCache(beats: Beat[]): Promise<void> {
-  if (!token() || !beats.length) return;
+  if (!kvConfigured() || !beats.length) return;
   try {
     const now = Date.now();
     if (now - lastWrite < MIN_INTERVAL_MS && lastHash !== undefined) return;
@@ -39,14 +38,7 @@ export async function writeBeatsCache(beats: Beat[]): Promise<void> {
     // Nach einem Kaltstart den gespeicherten Stand vergleichen, statt blind zu schreiben.
     if (lastHash === undefined) lastHash = (await readBeatsCache().then((b) => b && hashOf(b))) ?? "";
     if (hash === lastHash) return;
-    await put(PATH, JSON.stringify({ savedAt: new Date(now).toISOString(), beats }), {
-      access: "private",
-      contentType: "application/json",
-      token: token(),
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      cacheControlMaxAge: 60,
-    });
+    await writeJson(KEY, { savedAt: new Date(now).toISOString(), beats });
     lastHash = hash;
     lastWrite = now;
   } catch (error) {
@@ -56,12 +48,10 @@ export async function writeBeatsCache(beats: Beat[]): Promise<void> {
 
 /** Nur für das Owner-Dashboard: wann der Cache zuletzt geändert wurde (null, wenn es ihn nicht gibt). */
 export async function readBeatsCacheSavedAt(): Promise<string | null> {
-  if (!token()) return null;
+  if (!kvConfigured()) return null;
   try {
-    const res = await get(PATH, { access: "private", token: token(), useCache: false });
-    if (!res || res.statusCode !== 200) return null;
-    const value = JSON.parse(await new Response(res.stream).text()) as { savedAt?: unknown };
-    return typeof value.savedAt === "string" ? value.savedAt : null;
+    const value = (await readJson(KEY, LEGACY_PATH)) as { savedAt?: unknown } | null;
+    return typeof value?.savedAt === "string" ? value.savedAt : null;
   } catch {
     return null;
   }
