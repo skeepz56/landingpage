@@ -1,7 +1,9 @@
 import { cache } from "react";
 import { cacheLife, cacheTag } from "next/cache";
-import { BlobNotFoundError, del, get, head, list, put } from "@vercel/blob";
-import { AUDIO_TYPES, SHARE_PREFIX, WIP_PREFIX, audioPathFor, filePathFor, isFileName, isSlug, versionPathFor, fileExtOf, FILE_TYPES, type WipFormat } from "@/lib/wip-format";
+import { BlobNotFoundError, del, get, head, list } from "@vercel/blob";
+import { kvConfigured, kvGet, kvMget, kvPipeline, kvSadd, kvSet, kvSmembers } from "@/lib/kv";
+import { decodeStored, listAllBlobs, readJson, removeJson, shareKey } from "@/lib/json-store";
+import { AUDIO_TYPES, WIP_PREFIX, audioPathFor, filePathFor, isFileName, isSlug, versionPathFor, fileExtOf, FILE_TYPES, type WipFormat } from "@/lib/wip-format";
 import type { Share } from "@/lib/shares";
 import type { OwnerTrack, WaveformData, WipTrack } from "@/lib/types";
 import {
@@ -24,7 +26,12 @@ import {
 
 export type { WipMeta, WipVersion };
 
-/** Server-only. Privater Blob-Store, keine Datenbank: ids/wip/<slug>/{audio.<ext>,v<n>/audio.<ext>,meta.json} */
+/**
+ * Server-only. Metadaten (meta.json je Track) liegen in Redis, nicht mehr im Blob-Store:
+ *   wip:meta:<slug> (JSON), wip:index (Set aller Slugs), wip:index:ready (Marker: Index ist aus dem Blob-Bestand befüllt).
+ * Blob hält nur noch Audio und Anhänge: ids/wip/<slug>/{audio.<ext>,v<n>/audio.<ext>,files/<name>}.
+ * Die alte ids/wip/<slug>/meta.json wird beim ersten Lesen einmalig nach Redis übernommen (siehe json-store.ts).
+ */
 function token(): string | undefined {
   return process.env.BLOB_READ_WRITE_TOKEN;
 }
@@ -92,59 +99,63 @@ export function toOwnerTrack(m: WipMeta): OwnerTrack {
 }
 
 const metaPath = (slug: string) => `${WIP_PREFIX}/${slug}/meta.json`;
+export const metaKey = (slug: string) => `wip:meta:${slug}`;
+export const WIP_INDEX_KEY = "wip:index";
+export const WIP_INDEX_READY_KEY = "wip:index:ready";
 
-/** Gespeichertes JSON unverändert; null, wenn es fehlt oder unlesbar ist. */
+/** Gespeichertes JSON unverändert; null, wenn es fehlt oder unlesbar ist. Wirft bei Speicherfehlern. */
 export async function readRawMeta(slug: string): Promise<Record<string, unknown> | null> {
-  if (!isSlug(slug) || !token()) return null;
-  // useCache: false, sonst zeigt der CDN-Cache nach Bearbeiten oder Löschen noch den alten Stand.
-  const res = await get(metaPath(slug), { access: "private", token: token(), useCache: false });
-  if (!res || res.statusCode !== 200) return null;
-  try {
-    const value: unknown = JSON.parse(await new Response(res.stream).text());
-    return value && typeof value === "object" ? (value as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
+  if (!isSlug(slug) || !kvConfigured()) return null;
+  // Erratbare Kennungen nur einen Tag als "nicht vorhanden" merken.
+  const value = await readJson(metaKey(slug), metaPath(slug), { negativeTtl: 86400 });
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
 export async function writeMeta(slug: string, value: object): Promise<void> {
-  await put(metaPath(slug), JSON.stringify(value), {
-    access: "private",
-    contentType: "application/json",
-    token: token(),
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    cacheControlMaxAge: 60,
-  });
+  await kvPipeline([
+    ["SET", metaKey(slug), JSON.stringify(value)],
+    ["SADD", WIP_INDEX_KEY, slug],
+  ]);
 }
 
-/** Pro Anfrage nur einmal lesen: Detailseite und Metadaten teilen sich meta.json. */
+/** Pro Anfrage nur einmal lesen: Detailseite und Metadaten teilen sich die Meta. */
 export const readWipMeta = cache(async (slug: string): Promise<WipMeta | null> => {
   return parseMeta(slug, await readRawMeta(slug));
 });
+
+/** Trägt die Slugs aller Tracks im Blob-Bestand in den Index ein (einmalig, per list()). */
+export async function backfillWipIndex(): Promise<string[]> {
+  const slugs = (await listAllBlobs(`${WIP_PREFIX}/`))
+    .map((b) => b.pathname.match(/^ids\/wip\/([^/]+)\/meta\.json$/)?.[1])
+    .filter((s): s is string => !!s && isSlug(s));
+  for (let i = 0; i < slugs.length; i += 100) await kvSadd(WIP_INDEX_KEY, ...slugs.slice(i, i + 100));
+  await kvSet(WIP_INDEX_READY_KEY, new Date().toISOString());
+  return slugs;
+}
 
 /**
  * Alle WIPs inklusive "nur per Link", neueste zuerst. Nur für den Besitzer;
  * für Besucher listPublicWip() benutzen.
  * Wirft bei Speicherfehlern, damit "leer" nie "kaputt" bedeutet.
+ * Keine Blob-Zugriffe im Normalbetrieb: IDs aus dem Index, Metas mit einem MGET.
  */
 export async function listWip(): Promise<WipMeta[]> {
-  if (!token()) throw new Error("BLOB_READ_WRITE_TOKEN fehlt");
-  const slugs: string[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = await list({ prefix: `${WIP_PREFIX}/`, token: token(), cursor });
-    for (const blob of page.blobs) {
-      const match = blob.pathname.match(/^ids\/wip\/([^/]+)\/meta\.json$/);
-      if (match) slugs.push(match[1]);
-    }
-    cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor);
-
-  // Keine Fehler verschlucken: Ein gesperrter oder gestörter Speicher (z. B. Kontingent aufgebraucht)
-  // soll "Nicht erreichbar" zeigen, nicht "Noch leer". Fehlende oder unlesbare meta.json liefert
-  // readRawMeta bereits als null.
-  const metas = await Promise.all(slugs.map((slug) => readWipMeta(slug)));
+  if (!kvConfigured()) throw new Error("Redis nicht konfiguriert (KV_REST_API_URL / KV_REST_API_TOKEN fehlen)");
+  // Solange der Index nie aus dem Blob-Bestand befüllt wurde, einmal list() (danach Marker).
+  if ((await kvGet(WIP_INDEX_READY_KEY)) === null) {
+    if (!process.env.BLOB_READ_WRITE_TOKEN) throw new Error("BLOB_READ_WRITE_TOKEN fehlt");
+    await backfillWipIndex();
+  }
+  const slugs = (await kvSmembers(WIP_INDEX_KEY)).filter(isSlug);
+  const raws = await kvMget(slugs.map(metaKey));
+  const metas = await Promise.all(
+    slugs.map(async (slug, i) => {
+      const stored = decodeStored(raws[i]);
+      // Noch nicht übernommen (Schlüssel fehlt): über den Lese-Rückfall aus dem Blob holen, Fehler werfen.
+      if (stored === undefined) return readWipMeta(slug);
+      return parseMeta(slug, stored);
+    }),
+  );
   return metas
     .filter((m): m is WipMeta => m !== null)
     .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
@@ -364,33 +375,26 @@ export async function updateWipMeta(slug: string, changes: WipChanges): Promise<
 }
 
 /**
- * Löscht alle Dateien eines Tracks. Mit onlyOrphan nur Reste eines abgebrochenen Uploads
- * (Audio ohne meta.json), nie einen fertig gespeicherten Track.
+ * Löscht einen Track: Eintrag in Redis (mit Grabstein, damit eine alte meta.json im Blob ihn nicht wieder
+ * auferstehen lässt), persönliche Links, Index-Eintrag und alle Dateien in Blob. Mit onlyOrphan nur Reste
+ * eines abgebrochenen Uploads (Audio ohne Meta), nie einen fertig gespeicherten Track.
  */
 export async function deleteWip(slug: string, onlyOrphan = false): Promise<"deleted" | "missing" | "exists"> {
   if (!isSlug(slug)) return "missing";
   if (!token()) throw new Error("BLOB_READ_WRITE_TOKEN fehlt");
-  const paths: string[] = [];
-  let cursor: string | undefined;
-  do {
-    // Der Schrägstrich am Ende begrenzt das Löschen auf genau diesen Ordner.
-    const page = await list({ prefix: `${WIP_PREFIX}/${slug}/`, token: token(), cursor });
-    paths.push(...page.blobs.map((b) => b.pathname));
-    cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor);
-
-  if (!paths.length) return "missing";
-  const meta = metaPath(slug);
-  if (onlyOrphan && paths.includes(meta)) return "exists";
-  // Persönliche Links des Tracks gehen mit (sonst blieben Tokens ohne Track zurück).
-  const shares = paths.includes(meta) ? ((await readWipMeta(slug).catch(() => null))?.shares ?? []) : [];
-  if (shares.length) await del(shares.map((t) => `${SHARE_PREFIX}/${t}.json`), { token: token() });
-  // Erst Audio, dann meta.json: bricht es dazwischen ab, steht der Track noch in der Liste
-  // und lässt sich erneut löschen, statt unsichtbare Dateien zu hinterlassen.
-  const files = paths.filter((p) => p !== meta);
-  if (files.length) await del(files, { token: token() });
-  if (paths.includes(meta)) await del(meta, { token: token() });
-  return "deleted";
+  const meta = await readWipMeta(slug);
+  if (onlyOrphan && meta) return "exists";
+  if (meta) {
+    // Erst der Eintrag (der Track verschwindet aus der Liste), dann die Dateien. Bricht es dazwischen ab,
+    // liegen höchstens Dateien ohne Eintrag herum; ein erneutes Löschen räumt sie weg.
+    await Promise.all(meta.shares.map((t) => removeJson(shareKey(t))));
+    await removeJson(metaKey(slug));
+    await kvPipeline([["SREM", WIP_INDEX_KEY, slug]]);
+  }
+  // Der Schrägstrich am Ende begrenzt das Löschen auf genau diesen Ordner.
+  const paths = (await listAllBlobs(`${WIP_PREFIX}/${slug}/`)).map((b) => b.pathname);
+  if (paths.length) await del(paths, { token: token() });
+  return meta || paths.length ? "deleted" : "missing";
 }
 
 /**

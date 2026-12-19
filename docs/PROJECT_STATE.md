@@ -1,8 +1,12 @@
 # Project State
 
-Stand: 2026-12-06
+Stand: 2026-12-19
 
 ## Aktuell
+- Branch `feat/metadaten-redis` (ADR-0003, 2026-12-19): Der Hobby-Blob-Store wurde gesperrt (Kontingent durch Metadaten-Lesezugriffe und `list()` aufgebraucht, frei etwa ab 13.01.).
+  Alle kleinen JSON-Daten (Track-Meta, Index, Links, Tapes, Jetzt/Demnächst, Beat-Angaben, Beat-Cache) liegen jetzt in Upstash Redis; Blob hält nur Audio und Anhänge.
+  Lese-Rückfall übernimmt Bestandsdaten beim ersten Lesen, `POST /api/ids/migrate` übernimmt alles auf einmal inkl. fehlender v1-Audiopfade. Fehlerbehandlung „Nicht erreichbar“ bleibt.
+  Geprüft: vitest (neu: kv, Rückfall, listWip über Index, Übernahme), lint, build. Nicht gegen echtes Upstash/Blob geprüft.
 - Fokus-Entscheidung (2026-12-06, ADR-0002): Der Stash ist der Schwerpunkt, die YouTube-Beats bleiben Archiv und werden nur gepflegt.
   PRODUCT.md, AGENTS.md und DESIGN.md angepasst.
 - Branch `feat/video-lautstaerke`: eigene Lautstärke-Leiste (`src/components/video-volume.tsx`) unter YouTube-Embeds, weil YouTubes Regler im iframe
@@ -91,6 +95,8 @@ Stand: 2026-12-06
   Bewusst offen: Downloads erscheinen nur auf Einzelseiten (nicht auf `/t/`); der Beat-Angaben-Editor nutzt weiter das Passwortfeld statt des Cookies.
 
 ## Offen
+- [ ] Nach Freigabe des Blob-Stores (etwa 13.01.): `POST /api/ids/migrate` einmal als Besitzer aufrufen, danach /stash prüfen; im Vercel-Dashboard prüfen, dass normale Seitenaufrufe keine Blob-Operationen mehr zählen
+- [ ] `feat/metadaten-redis` nach Preview-Prüfung in main mergen (Besitzer entscheidet)
 - [ ] Paket I auf dem Vorschau-Deployment prüfen: Cookie-Login (HTTPS, Abmelden), A/B-Vergleich (Chrome, Safari, iPhone), Tape anlegen/anhören/ablaufen, Anhänge hochladen/freigeben/laden, Dashboard, Aufräumen (nur mit Vorschau beginnen)
 - [ ] Paket H auf dem Vorschau-Deployment prüfen: Beat-Angaben speichern (echter Blob), Filter, Serien/Collabs, Radio mit Autoplay (Safari/iOS), Visualizer-Vollbild, Demnächst-Countdown
 - [ ] Beat-Angaben, `src/content/about.ts` und `src/content/timeline.ts` vom Owner füllen lassen

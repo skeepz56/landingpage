@@ -21,8 +21,9 @@ einem Track kennt, sieht und hört ihn, auch wenn er „nur per Link“ ist.
 **Upload (mehrere Dateien):** Auswählen oder hineinziehen, eine Zeile pro Datei. Die Dateien laufen
 nacheinander; erst dann wird eine Datei gelesen. `POST /api/ids/upload` prüft das Passwort und stellt
 ein Token aus, der Browser lädt direkt in den privaten Blob-Store (bis 200 MB), danach speichert
-`PUT` die `meta.json` samt vorberechneter Waveform. Keine Datenbank:
-`ids/wip/<id>/{audio.<ext>,meta.json}`.
+`PUT` die Meta samt vorberechneter Waveform. **Speicher (seit ADR-0003):** Blob hält nur Audio und Anhänge
+(`ids/wip/<id>/{audio.<ext>,v<n>/audio.<ext>,files/<name>}`), alle JSON-Daten liegen in Upstash Redis (Tabelle unten).
+Blob-Pfade sind unverändert; die alten `meta.json`-Dateien werden beim ersten Lesen einmalig nach Redis übernommen.
 
 - Jede Zeile hat eine feste Kennung. „Erneut versuchen“ überschreibt denselben Pfad; liegt das Audio
   schon im Speicher, werden nur die Angaben gespeichert. `PUT` ist wiederholbar und behält `uploadedAt`.
@@ -38,7 +39,8 @@ ein Token aus, der Browser lädt direkt in den privaten Blob-Store (bis 200 MB),
 | --- | --- |
 | `GET /api/ids/tracks` | alle Tracks, ohne Waveform und Speicherpfade |
 | `PATCH /api/ids/tracks/<id>` | `title`, `notes`, `download`, `listed`; `uploadedAt` und Waveform bleiben |
-| `DELETE /api/ids/tracks/<id>` | löscht Audio und `meta.json` |
+| `DELETE /api/ids/tracks/<id>` | löscht Audio, Anhänge und den Redis-Eintrag |
+| `POST /api/ids/migrate` | einmalige, wiederholbare Übernahme aller alten Blob-JSON-Dateien nach Redis (nur Besitzer, siehe „Speicherort der Daten“) |
 
 `PATCH` nimmt zusätzlich `status`, `releasedVideoId`, `lyrics`, `credits`, `markers` (siehe „Status, Lyrics, Credits, Marker“).
 Titel höchstens 200, Notiz höchstens 1000 Zeichen. Das Passwort wird nirgends im Browser gespeichert.
@@ -46,11 +48,11 @@ Titel höchstens 200, Notiz höchstens 1000 Zeichen. Das Passwort wird nirgends 
 **Wiedergabe:** `/stash/wip/<id>/audio` reicht Range-Anfragen durch. Download nur, wenn erlaubt.
 Optional `?v=<n>` wählt eine Version, ohne Angabe läuft die aktuelle. Zugriffsregeln (offener Link, `?k=`, Download) gelten für alle Versionen gleich.
 
-**Cache:** `meta.json` wird am CDN-Cache vorbei gelesen, Änderungen und Löschungen erscheinen beim
-nächsten Aufruf. Audio darf der Browser eines Hörers bis zu 1 Stunde zwischenspeichern.
+**Cache:** Die Meta kommt direkt aus Redis, Änderungen und Löschungen erscheinen beim
+nächsten Aufruf (kein Blob-Zugriff im Normalbetrieb). Audio darf der Browser eines Hörers bis zu 1 Stunde zwischenspeichern.
 
 **Grenzen:** Wird die Seite während eines Uploads geschlossen (es gibt eine Warnung) oder mit einer
-fehlgeschlagenen Zeile verlassen, kann eine Audiodatei ohne `meta.json` zurückbleiben. Sie erscheint
+fehlgeschlagenen Zeile verlassen, kann eine Audiodatei ohne Meta-Eintrag zurückbleiben. Sie erscheint
 nirgends; entfernen im Vercel-Dashboard unter Storage. Rate-Limit gegen Passwort-Raten gibt es nur als
 1 s Verzögerung.
 
@@ -60,7 +62,24 @@ Ein Track kann mehrere Audio-Versionen haben. Hörer sehen standardmäßig die a
 klappt unter dem Player eine Liste „Versionen (n)“ auf (Nummer, Datum, Notiz), ein Klick spielt die Version mit ihrer
 Waveform. Auf `/stash` erscheint nur die aktuelle Version (Badge `v3`). Der Hörzähler bleibt pro Track.
 
-**Datenmodell** (`ids/wip/<id>/meta.json`):
+**Speicherort der Daten (ADR-0003):**
+
+| Daten | Redis-Schlüssel | früher in Blob |
+| --- | --- | --- |
+| Meta je Track | `wip:meta:<id>` (JSON) | `ids/wip/<id>/meta.json` |
+| Alle Track-IDs | `wip:index` (Set), Marker `wip:index:ready` | `list()` über `ids/wip/` |
+| Persönliche Links | `share:<token>` | `ids/shares/<token>.json` |
+| Tapes | `tape:<id>`, `tape:index` | `ids/tapes/…` |
+| Seiteninhalte | `site:now`, `site:upcoming`, `site:beat-meta`, `site:beats-cache` | `site/*.json` |
+
+- Zugang: `KV_REST_API_URL` / `KV_REST_API_TOKEN` (Fallback `UPSTASH_REDIS_REST_*`), Hülle in `src/lib/kv.ts` (wirft bei Fehlern; der Hörzähler nutzt weiter seine eigene, still scheiternde Hülle).
+- **Lese-Rückfall:** Fehlt ein Schlüssel, liest `src/lib/json-store.ts` einmal die alte Blob-Datei und schreibt sie (nur wenn noch nichts da ist) nach Redis. Ein Blob-Fehler (z. B. gesperrter Store) wird weitergeworfen, nie als „leer“ behandelt. Ein echtes 404 wird als `null` gemerkt (erratbare Schlüssel höchstens 1 Tag), damit der Normalbetrieb keine Blob-Zugriffe braucht.
+- **Löschen** setzt einen Grabstein (`gone`), damit eine noch vorhandene alte Blob-Datei den Eintrag nicht wieder auferstehen lässt.
+- **`listWip()`** liest IDs aus `wip:index` und alle Metas per `MGET`, ohne `list()`. Solange `wip:index:ready` fehlt, füllt es den Index einmal per `list()` aus dem Blob-Bestand. `writeMeta` trägt die ID immer in den Index ein. Bleibt Redis unerreichbar, wirft es und die Seite zeigt „Nicht erreichbar“.
+- **Übernahme:** `POST /api/ids/migrate` (Besitzer, Blob muss erreichbar sein) kopiert alle alten Dateien (Tracks samt fehlendem Audiopfad der ersten Version, Links, Tapes, Seiteninhalte) nach Redis, setzt Index und Marker. Wiederholbar; vorhandene Redis-Werte und Grabsteine bleiben unangetastet. Antwort: Zähler je Gruppe.
+- **Grenzen:** Free-Kontingent Upstash 500.000 Befehle pro Monat. Audio (auch Wiedergabe) bleibt in Blob; Lesen läuft dort über den Cache. Solange Vercel den Blob-Store sperrt, sind Audio-Upload und -Wiedergabe nicht möglich.
+
+**Datenmodell** (Meta je Track, JSON in `wip:meta:<id>`):
 
 - `versions: [{ n, path, format, uploadedAt, note?, duration?, waveform?, sizeBytes? }]` (älteste zuerst), `current: n`,
   `lastN` (höchste je vergebene Nummer: eine gelöschte Nummer wird nie wiederverwendet, sonst könnte ein Browser-Cache
@@ -108,7 +127,7 @@ berechnet, nicht gespeichert) gehen in jede Liste. Statusfilter auf `/stash` lie
 
 ## Gerade dran
 
-Karte auf der Startseite im Hero-Bereich, gepflegt im Upload-Bereich („Gerade dran“). Privater Blob `site/now.json`:
+Karte auf der Startseite im Hero-Bereich, gepflegt im Upload-Bereich („Gerade dran“). Redis `site:now` (früher Blob `site/now.json`):
 `{ text (höchstens 120 Zeichen), bpm? (40–300), slug? (Stash-Track als Snippet-Link, nur sichtbar, wenn der Track öffentlich ist), hidden, updatedAt }`.
 Lesen mit `"use cache"` und Tag `now` (`src/lib/now-storage.ts`), Speichern löscht den Tag. Ohne Eintrag oder bei `hidden` erscheint keine Karte.
 
@@ -119,11 +138,11 @@ Lesen mit `"use cache"` und Tag `now` (`src/lib/now-storage.ts`), Speichern lös
 
 ## Beat-Angaben
 
-Gepflegt unter `/stash/upload/beats` (gleicher Passwort-Flow). Privater Blob `site/beat-meta.json`:
+Gepflegt unter `/stash/upload/beats` (gleicher Passwort-Flow). Redis `site:beat-meta` (früher Blob `site/beat-meta.json`):
 `{ [videoId]: { bpm? (40–220), key? (feste Liste, z. B. "A Moll", "C# Dur"), moods? (höchstens 5 aus src/content/stimmungen.ts),
 series? (höchstens 40 Zeichen), collaborators? (höchstens 5, { name, url? nur https }) } }`. Leere Felder fehlen und werden nicht angezeigt.
 Lesen mit `"use cache"` und Tag `beat-meta` (`src/lib/beat-meta-storage.ts`); `getBeats()` legt die Angaben über die Beats.
-BPM-Rückfall bleibt `src/content/bpm.ts`. Ein Speichern = ein Blob-Schreibvorgang (liest die Map, ändert einen Beat, schreibt zurück).
+BPM-Rückfall bleibt `src/content/bpm.ts`. Ein Speichern = ein Redis-Schreibvorgang (liest die Map, ändert einen Beat, schreibt zurück).
 
 | Aufruf | Wirkung |
 | --- | --- |
@@ -132,7 +151,7 @@ BPM-Rückfall bleibt `src/content/bpm.ts`. Ein Speichern = ein Blob-Schreibvorga
 
 ## Demnächst
 
-Angekündigte Releases, gepflegt im Upload-Bereich. Privater Blob `site/upcoming.json`: `{ items: [{ id, name (höchstens 60), date (ISO), slug? }] (höchstens 10), updatedAt }`.
+Angekündigte Releases, gepflegt im Upload-Bereich. Redis `site:upcoming` (früher Blob `site/upcoming.json`): `{ items: [{ id, name (höchstens 60), date (ISO), slug? }] (höchstens 10), updatedAt }`.
 Lesen mit `"use cache"` und Tag `upcoming` (`src/lib/upcoming-storage.ts`). Startseite: Karte mit Countdown zum nächsten Termin. Abgelaufen:
 existiert ein Beat mit gleichem Namen, steht ein Link da (bis 30 Tage nach dem Termin), sonst verschwindet der Eintrag.
 
@@ -156,7 +175,7 @@ ohne Referrer und nicht in Vercel Analytics. Beim Spielen hängt der Player `?k=
 **Datenmodell** (keine Datenbank, Tokens = 128 Bit `base64url`, 22 Zeichen, nie geloggt):
 
 - `ids/shares/<token>.json`: `{ slug, label, createdAt, expiresAt | null, download, revoked }`
-- Index je Track: Feld `shares: string[]` in `ids/wip/<id>/meta.json`. So braucht der Besitzer kein teures `list()`,
+- Index je Track: Feld `shares: string[]` in der Track-Meta (Redis). So braucht der Besitzer kein teures `list()`,
   Lesen = `meta.json` + je Link eine Datei. Anlegen schreibt erst den Link, dann den Index; Löschen entfernt beides.
   Löscht man den Track, gehen seine Links mit. Gleichzeitiges Bearbeiten (Besitzer in zwei Tabs) kann einen Indexeintrag überschreiben, bewusst nicht abgesichert.
 - `openLink` (Standard `true`, fehlendes Feld = an): bei `false` liefern `/stash/wip/<id>` und sein Vorschaubild 404 bzw. das allgemeine Bild,
@@ -227,7 +246,7 @@ Stelle mit einer 10-ms-Überblendung über `volume`. Kein Web-Audio-Routing (iOS
 ## Persönliche Tapes
 
 Eine Mappe aus Tracks für eine Person unter `/t/<id>`: Titel (höchstens 60 Zeichen), Begrüßung (höchstens 500), Reihenfolge (1–50 Tracks), optional Ablaufdatum.
-Blob `ids/tapes/<id>.json` (`{ title, greeting, slugs, createdAt, expiresAt | null }`, id = 128 Bit base64url wie Share-Tokens), Index `ids/tapes/index.json` (`{ ids: [] }`, wird nur beim Anlegen/Löschen geschrieben).
+Redis `tape:<id>` (früher Blob `ids/tapes/<id>.json`) (`{ title, greeting, slugs, createdAt, expiresAt | null }`, id = 128 Bit base64url wie Share-Tokens), Index `tape:index` (`{ ids: [] }`, wird nur beim Anlegen/Löschen geschrieben).
 Modell und Prüfung: `src/lib/tape-model.ts`, Speicher: `src/lib/tapes.ts`. Die Seite zeigt Titel, Begrüßung und den Player im Playlist-Modus (ohne Teilen-/Kopieren-Knöpfe und ohne Download);
 sie ist `noindex`, `Referrer-Policy: no-referrer`, nicht in Vercel Analytics (`/t/`) und hat ein eigenes Vorschaubild (Titel plus kleine Track-Liste). Ungültig oder abgelaufen zeigt „Tape abgelaufen“.
 
