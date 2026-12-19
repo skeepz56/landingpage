@@ -141,7 +141,10 @@ export async function listWip(): Promise<WipMeta[]> {
     cursor = page.hasMore ? page.cursor : undefined;
   } while (cursor);
 
-  const metas = await Promise.all(slugs.map((slug) => readWipMeta(slug).catch(() => null)));
+  // Keine Fehler verschlucken: Ein gesperrter oder gestörter Speicher (z. B. Kontingent aufgebraucht)
+  // soll "Nicht erreichbar" zeigen, nicht "Noch leer". Fehlende oder unlesbare meta.json liefert
+  // readRawMeta bereits als null.
+  const metas = await Promise.all(slugs.map((slug) => readWipMeta(slug)));
   return metas
     .filter((m): m is WipMeta => m !== null)
     .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
