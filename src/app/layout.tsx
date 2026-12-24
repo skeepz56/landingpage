@@ -26,6 +26,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={siteConfig.lang} className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <head>
+        {/* Bestätigung für Bing Webmaster Tools, muss dauerhaft stehen bleiben. */}
+        <meta name="msvalidate.01" content="5702A0FAC98DEF74CE1407D7EA142728" />
         <link rel="alternate" type="application/rss+xml" title={texte.fusszeile.rssTitel} href="/feed.xml" />
       </head>
       <body className="flex min-h-dvh flex-col antialiased">
